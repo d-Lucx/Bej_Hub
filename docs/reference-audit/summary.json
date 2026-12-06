@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "scope": "Tracked src files; runtime function-like nodes with bodies; declarations/types excluded; no upstream execution",
+  "repositories": [
+    {
+      "name": "Dev-Labs",
+      "sha": "84de86cec913fb82c2c98c5a53f99b5841e9de56",
+      "sourceFiles": 390,
+      "parsedRuntimeFiles": 346,
+      "runtimeFunctions": 6982,
+      "families": {
+        "agents": 13,
+        "product-analytics": 7,
+        "ui-platform": 187,
+        "control": 12,
+        "worker": 15,
+        "schedule": 16,
+        "storage": 13,
+        "integrations": 13,
+        "tasks": 16,
+        "git-ide": 19,
+        "capture-voice": 21,
+        "process": 19,
+        "composition-root": 4,
+        "memory": 13,
+        "release-setup": 16,
+        "usage-observability": 6
+      }
+    },
+    {
+      "name": "munder-difflin",
+      "sha": "6f1ed605b85dc1021d48be29a87bc02b6d5b378b",
+      "sourceFiles": 247,
+      "parsedRuntimeFiles": 225,
+      "runtimeFunctions": 4760,
+      "families": {
+        "product-analytics": 1,
+        "control": 8,
+        "worker": 15,
+        "schedule": 14,
+        "storage": 8,
+        "integrations": 10,
+        "tasks": 13,
+        "git-ide": 12,
+        "capture-voice": 15,
+        "ui-platform": 93,
+        "process": 21,
+        "agents": 6,
+        "composition-root": 3,
+        "memory": 11,
+        "release-setup": 16,
+        "usage-observability": 1
+      }
+    }
+  ]
+}

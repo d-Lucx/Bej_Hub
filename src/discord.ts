@@ -21,7 +21,8 @@ export function chunks(text: string, limit = 1900): string[] {
   return result;
 }
 export function authorized(guild: string | null, channel: string | null, user: string, settings: { DISCORD_GUILD_ID: string; DISCORD_CHANNEL_ID: string; DISCORD_ALLOWED_USER_IDS: string[] }) {
-  return guild === settings.DISCORD_GUILD_ID && channel === settings.DISCORD_CHANNEL_ID && settings.DISCORD_ALLOWED_USER_IDS.includes(user);
+  return settings.DISCORD_ALLOWED_USER_IDS.length===1 && guild === settings.DISCORD_GUILD_ID &&
+    channel === settings.DISCORD_CHANNEL_ID && settings.DISCORD_ALLOWED_USER_IDS[0]===user;
 }
 export class DiscordMessenger implements Messenger {
   private webhook: WebhookClient;

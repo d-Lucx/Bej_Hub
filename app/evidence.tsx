@@ -1,0 +1,3 @@
+export default function Evidence({ mission }: { mission:any }) {
+  return <details className="evidence"><summary>Research evidence & source references</summary><p>{mission.evidence?.text ?? 'No research summary was saved.'}</p>{mission.evidence?.source_kind==='supplied' ? <><p>[S1] Supplied reference. Not independently verified.</p><p className="source-preview">{mission.source_text ?? mission.retry_sources}</p></> : <ul>{mission.evidence?.sources?.map((source:{url:string;title:string},index:number)=><li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer">[{index+1}] {source.title}</a></li>)}</ul>}</details>;
+}

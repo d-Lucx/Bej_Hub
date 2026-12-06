@@ -1,6 +1,6 @@
 # Credentials and local environment (keep the documented template)
 .env*
-!.env.example
+!/.env.example
 .git-credentials
 .netrc
 .npmrc.local
@@ -55,3 +55,15 @@ test-results/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Private database files and staged login copies
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+auth.json

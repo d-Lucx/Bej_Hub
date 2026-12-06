@@ -3,11 +3,11 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { cloudEnabled, cloudRead, cloudWrite } from './cloud-store.ts';
 
-export type BotStatus = { online: boolean; version?: string; mode?: string; model?: string; researchMode?: string; activeMission?: string; updatedAt?: string };
+export type BotStatus = { online: boolean; version?: string; mode?: string; model?: string; researchMode?: string; activeMission?: string; updatedAt?: string; workerSession?: string };
 export function parseBotStatus(value: any, now = Date.now()): BotStatus {
   const updated = Date.parse(value?.updatedAt);
   if (!Number.isFinite(updated) || now - updated > 15000 || updated > now + 5000) return { online: false };
-  return { online: value.online === true, version: value.version, mode: value.mode, model: value.model, researchMode: value.researchMode, activeMission: value.activeMission, updatedAt: value.updatedAt };
+  return { online: value.online === true, version: value.version, mode: value.mode, model: value.model, researchMode: value.researchMode, activeMission: value.activeMission, updatedAt: value.updatedAt, workerSession: value.workerSession };
 }
 export async function readBotStatus(directory = 'data'): Promise<BotStatus> {
   if (cloudEnabled() && directory === 'data') return parseBotStatus(await cloudRead('status', 'bot'));

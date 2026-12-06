@@ -11,9 +11,16 @@ import { DiscordReviews } from './discord-review-sync.js';
 import { readMission } from './mission-store.js';
 import { z } from 'zod';
 import { APP_VERSION } from './version.js';
+import { hogwartsReadCommand } from './hogwarts/discord-office.ts';
+import { readProjects } from './hogwarts/projects.ts';
+import { fetchSecretarySnapshot } from './hogwarts/secretary-client.ts';
+import { hostedOffice } from './hogwarts/connection.ts';
+import { acquireGatewayLease } from './hogwarts/discord-lease.ts';
 
 async function main() {
   const settings = config();
+  const gatewayLease = await acquireGatewayLease({mode:'studio'});
+  process.once('exit',()=>gatewayLease.releaseSync());
   const client = new Client({ intents: [GatewayIntentBits.Guilds] });
   const reviews = new DiscordReviews(client, settings.DISCORD_CHANNEL_ID);
   const messenger = new DiscordMessenger(settings.DISCORD_WEBHOOK_URL, {
@@ -30,14 +37,21 @@ async function main() {
     startWebQueue(studio);
     reviews.start();
     startSupabaseSync();
-    startBotStatus(() => ({ online: client.isReady(), version: APP_VERSION, mode: settings.AI_MODE, model: settings.GEMINI_MODEL, researchMode: settings.RESEARCH_MODE, activeMission: studio.active?.id }));
+    startBotStatus(() => ({ online: client.isReady(), workerSession: studio.workerId, version: APP_VERSION, mode: settings.AI_MODE, model: settings.GEMINI_MODEL, researchMode: settings.RESEARCH_MODE, activeMission: studio.active?.id }));
   });
   client.on(Events.Error, () => console.error('Discord connection error. Check connectivity.'));
   client.on(Events.InteractionCreate, async interaction => {
     if (!interaction.isChatInputCommand() && !interaction.isButton() && !interaction.isModalSubmit()) return;
     try {
       if (!authorized(interaction.guildId, interaction.channelId, interaction.user.id, settings)) {
+        console.warn('Discord authorization denied a legacy office interaction.');
         await interaction.reply({ content: 'This command is restricted to the configured office and allowed users.', flags: MessageFlags.Ephemeral }); return;
+      }
+      if (interaction.isChatInputCommand() && interaction.commandName === 'hogwarts') {
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+        const content = await hogwartsReadCommand({ guildId: interaction.guildId, channelId: interaction.channelId, userId: interaction.user.id }, settings, interaction.options.getString('view') ?? 'status', { readProjects, readSnapshot: fetchSecretarySnapshot, remote: hostedOffice() });
+        await interaction.editReply({ content, allowedMentions: { parse: [] } });
+        return;
       }
       if (interaction.isButton() || interaction.isModalSubmit()) {
         const parts = interaction.customId.split(':');

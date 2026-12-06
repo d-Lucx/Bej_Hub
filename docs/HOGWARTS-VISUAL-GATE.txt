@@ -1,0 +1,119 @@
+gate: checking http://127.0.0.1:3000/hogwarts (software); this takes a few minutes on a CPU Chrome
+gate: 38 FAIL open
+  FAIL hero-fill        main#hw-main > div.hw-mode-banner "Preview · synthetic tasks · no agents ru"  [1440, 390]
+       the next section shows on the first screen: it starts at 248px on a 900px screen (the hero ends at 222px)
+       fix: let the hero fill the first screen alone (min-height: 100svh, less above it): nothing of the next section on load
+  FAIL flush            main#hw-main > div.hw-page-heading > div > p:nth-of-type(2) "Your plan, your team, and the  [1440]
+       its last line sits 1px above the rule on top of div.hw-mode-banner
+       fix: give the section its padding at the edge where the ground changes (the closing call keeps a clear gap above the footer)
+  FAIL flush            div#team > button:nth-of-type(1) "AD Dumbledore Headmaster"  [1440, 390]
+       its button sits -728px above the rule on top of aside.hw-inspector
+       fix: give the section its padding at the edge where the ground changes (the closing call keeps a clear gap above the footer)
+  FAIL nav              (the first screen)  [1440, 390]
+       no nav bar across the top of the first screen (a header with the brand, the section links and the main action)
+       fix: make the nav one bar from the content's left edge to its right edge, with every link and action inside it
+  FAIL cta              section#connections "Connection desk"  [1440, 390]
+       the last section before the footer ends with no button
+       fix: add the action: a button in the hero, one on every priced item, one in the closing section
+  FAIL copy-headline    main#hw-main > div.hw-page-heading > div > h1 "Good work begins here."  [1440]
+       "Good work begins here." does not name what is sold (private ai planning office, private, planning, office, from flags)
+       fix: put the category noun in the h1 (and who it is for, or where), in 2 to 8 words
+  FAIL heading-scale    main#hw-main > div.hw-overview > div:nth-of-type(1) > strong "3 tasks"  [1440, 390]
+       the figure "3 tasks" is set at 29px, larger than the section headings (h2 23px); 2 more like it
+       fix: set figures at the h2 size or under: a stat reads as data, not as the heading
+  FAIL section-gaps     main#hw-main > div.hw-workspace > aside.hw-inspector / section#plan  [1440]
+       229px between these sections, +409% against the median 45px of gaps at a change of ground
+       fix: use one gap between sections (all within 25% of each other)
+  FAIL section-tile     section#connections "Connection desk"  [1440, 390]
+       the section is 159px tall (0.18 screens at 1440x900), shorter than the screen: its tile, held at the page's end (scroll 1060px) shows 159px of it and 483px of the section above, its heading "Today's plan" on screen
+       fix: set every section after the hero to one screen or two (height: calc(var(--h,1) * 100vh)) and fit its content above --padb
+  FAIL moment-none      (the page)  [1440]
+       a software page (--type) deals no moment: every kind carries one, two on a long page (moments.md)
+       fix: deal one (moments.mjs pick --page software) and mount it in its own section
+  FAIL hero-screen      main#hw-main > div.hw-page-heading "A LITTLE MAGIC. A CLEARER DAY.Good work "  [1440]
+       the hero ends at 222px on a 900px screen, 678px above the fold: it ends at the fold, 1px either way (SR-1)
+       fix: make the hero exactly one screen (height: 100svh, its content fitted inside), never taller or shorter
+  FAIL hero-screen      main#hw-main > div.hw-mode-banner "Preview · synthetic tasks · no agents ru"  [1440]
+       652px of the next section shows on the first screen (from 248px on a 900px screen): nothing below the hero shows at load (SR-1)
+       fix: end the hero at the fold so nothing of the next section shows at load (hero height: 100svh)
+  FAIL section-height   main#hw-main > div.hw-preview-controls "Preview stateConnected sampleNo saved pl"  [1440]
+       the section is 44px tall (0 screens), 856px short of one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)
+       fix: set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit
+  FAIL section-height   section#plan "ONE DAY AT A TIMEToday's planPlan date A"  [1440]
+       the section starts at 1260px, 360px below the screen grid (1 x 900px): sections start on whole screens (and 5 more like it: "Preview stateConnected s", "Preview · synthetic task", "A LITTLE MAGIC. A CLEARE") (SR-2)
+       fix: make every section above it exactly one or two screens tall, so this one starts on a whole screen
+  FAIL section-air      main#hw-main > div.hw-mode-banner / main#hw-main > div.hw-preview-controls  [1440]
+       12px of air between the content of these two sections: 128-480px (64-600px WARN) (every gap out of the band at 1440px, top to bottom: 12px after "Preview · synthetic ", 35px after "Preview stateConnect", 54px after "ON Y
+       fix: keep 128-480px of air between the content of neighbouring sections (112-420px on a phone): the sections' padding (--padt, --padb)
+  FAIL section-air      main#hw-main > div.hw-preview-controls / main#hw-main > div.hw-overview  [1440]
+       35px of air between the content of these two sections: 128-480px (64-600px WARN) (SR-3)
+       fix: keep 128-480px of air between the content of neighbouring sections (112-420px on a phone): the sections' padding (--padt, --padb)
+  FAIL section-air      section#plan / section#connections  [1440]
+       43px of air between the content of these two sections: 128-480px (64-600px WARN) (SR-3)
+       fix: keep 128-480px of air between the content of neighbouring sections (112-420px on a phone): the sections' padding (--padt, --padb)
+  FAIL section-air      section#plan > div.hw-plan-tools "All tasksScheduledUnplacedSaved plan · s"  [1440]
+       a bottom border across 100% of the container, between the section's content: sections and their parts are told apart by air and ground, not lines (SR-3)
+       fix: take the rule out: sections and their parts are parted by their ground and the air between them
+  FAIL section-air      section#plan > div.hw-plan-foot "Synthetic previewRead-only · no source o"  [1440]
+       a top border across 100% of the container, between the section's content: sections and their parts are told apart by air and ground, not lines (SR-3)
+       fix: take the rule out: sections and their parts are parted by their ground and the air between them
+  FAIL one-section      section#connections > div > h2 "Connection desk"  [1440]
+       the screen at scroll 900px (stride 1) shows 335px of section 5 and the heading of section 7 whole and the content of 2 sections, over 24px each beside section 6: a screen shows one section (another may peek 8px, 24px WAR
+       fix: make each section exactly one screen or two, so a screen shows one section and no neighbour peeks
+  FAIL one-section      h2#plan-title "Today's plan"  [1440]
+       the screen at scroll 490px (the top of section 5) shows 130px of section 6 and the heading of section 6 whole and the content of 2 sections, over 24px each beside section 5: a screen shows one section (another may peek 8
+       fix: make each section exactly one screen or two, so a screen shows one section and no neighbour peeks
+  FAIL one-section      main#hw-main > div.hw-page-heading "A LITTLE MAGIC. A CLEARER DAY.Good work "  [1440]
+       a <div> sits directly in <main>: every part of <main> is a <section> (SR-4)
+       fix: put every block of <main> in a <section>, and give a band its own section instead of a ground inside one
+  FAIL one-heading      main#hw-main > div.hw-workspace > aside.hw-inspector > h2 "Albus Dumbledore"  [1440]
+       the section holds 2 h2 headings: one per section, first in its .wrap (SR-5)
+       fix: give each section one h2, first in its .wrap, and the hero only its h1
+  FAIL one-heading      h2#plan-title "Today's plan"  [1440]
+       headings of two sections show whole on one screen at 9 of 22 scroll positions (40.9%; at scroll 450, 500, 550, 600px), here with "The Great Hall": at most 3% on a desktop (SR-5)
+       fix: make the sections one screen tall so their headings sit a screen apart and two never share one
+  FAIL container-edges  main#hw-main > div.hw-page-heading "A LITTLE MAGIC. A CLEARER DAY.Good work "  [1440]
+       the content of section 1 runs 272px from the left and 40px from the right (read from its outermost blocks: no .wrap): 272 and 40px are not one margin; the margin is 64-120px at 1440px (one container, equal margins, 2px e
+       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
+  FAIL container-edges  main#hw-main > div.hw-mode-banner "Preview · synthetic tasks · no agents ru"  [1440]
+       the content of section 2 runs 289px from the left and 57px from the right (read from its outermost blocks: no .wrap): the page's container starts at 272px; 289 and 57px are not one margin; the margin is 64-120px at 1440p
+       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
+  FAIL container-edges  main#hw-main > div.hw-preview-controls "Preview stateConnected sampleNo saved pl"  [1440]
+       the content of section 3 runs 272px from the left and 40px from the right (read from its outermost blocks: no .wrap): 272 and 40px are not one margin; the margin is 64-120px at 1440px (one container, equal margins, 2px e
+       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
+  FAIL container-edges  div.hw "Skip to your planBEJ HUBHOGWARTS OFFICEY"  [1440]
+       a <div> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)
+       fix: build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing
+  FAIL container-edges  main#hw-main > div.hw-workspace > aside.hw-inspector > h2 "Albus Dumbledore"  [1440]
+       the h2 starts 884px right of the container's left: every h1 and h2 starts on it, 2px either way (SR-6)
+       fix: start the text on the container's left, or on the one split line every split shares
+  FAIL container-edges  section#hall > div.hw-room-frame > div.hw-room-note > span "Headmaster"  [1440]
+       1 text block starts on a left line at x 1041, 769px from the container's left: text starts on the container's left, or on one split line (x 752, 848, 944) (and 5 more like it: x 302, "Connection desk", "The Great Hall")
+       fix: start the text on the container's left, or on the one split line every split shares
+  FAIL container-edges  section#hall "ROOM 01The Great HallPIXEL / ISOMETRICGr"  [1440]
+       a box over half the container wide runs 272-1115px, not on the container's lines at 272-1400px (SR-6)
+       fix: run the picture or box from the container's left line to its right line, or put it in a row or a split
+  FAIL row-lines        section#plan > div.hw-task-table > div.hw-table-head "TIMETASKASSIGNEEREMINDER"  [1440]
+       a row of 4 items: its first item starts at 295px, the container's left line at 273px; its last item ends at 1377px, the container's right line at 1399px (2px either way) (SR-7)
+       fix: start the row's first item on the container's left line and end its last on the right line, every item one height
+  FAIL flush            main#hw-main > div.hw-page-heading > a.hw-primary "Connect Secretary"  [390]
+       its button sits 0px above the lower edge of div.hw-page-heading, where the ground changes to div.hw-mode-banner
+       fix: give the section its padding at the edge where the ground changes (the closing call keeps a clear gap above the footer)
+  FAIL flush            select#preview-state "Connected sample No saved plan Stale sav"  [390]
+       its first line sits 0px under the top edge of div.hw-preview-controls, where the ground changes
+       fix: give the section its padding at the edge where the ground changes (the closing call keeps a clear gap above the footer)
+  FAIL no-visual        main#hw-main > div.hw-workspace > aside.hw-inspector "Albus Dumbledore"  [390]
+       no picture, effect or mock in this section; a feature section needs a visual
+       fix: give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits
+  FAIL text-only        section#plan "Today's plan"  [390]
+       the section is only text: no picture, icon, mock or effect in it (2 sections like it at this width)
+       fix: give the section a visual: a photograph that fits, the real icons, or a UI fragment on a ground
+  FAIL text-only        section#connections "Connection desk"  [390]
+       the closing section is only text: no picture, icon, mock or effect in it (2 sections like it at this width)
+       fix: give the section a visual: a photograph that fits, the real icons, or a UI fragment on a ground
+  FAIL container        page  [1440, 390]
+       no .wrap
+       fix: put the content in one .wrap
+  32 WARN (not blocking), first: flush main#hw-main > div.hw-mode-banner > butt; flush main#hw-main > div.hw-mode-banner > span; flush main#hw-main > div.hw-overview > div:nth; flush section#hall > div.hw-section-bar > div ; flush section#plan > div.hw-section-bar.hw-pla
+A FAIL you judge false: add {"check": "<id>", "target": "<its where, enough to name that one finding>", "reason": "<why, 12+ characters>"} to .taste-skill/waivers.json (one finding each, 5 at most, never for kit-edited or checker-gaming); it goes in your report. Never edit the kit's files or hide the page from the checker.
+GATE: FAIL 38 (round 1 of 3)

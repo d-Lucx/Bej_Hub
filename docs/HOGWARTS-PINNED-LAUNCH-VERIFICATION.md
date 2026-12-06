@@ -1,0 +1,33 @@
+# Pinned launch preparation — 2026-11-17
+
+## Delivered
+
+`codex-launch.ts` provides controller-only launch review, exact-digest-approved preparation and a one-use native job factory for the research adapter. It is not an HTTP operation, live capability registration or permission to launch a model. The immutable RunStart and brief bind the selected model, policy/profile/approval/input/workspace references and six-minute research limit. Review also pins the executable, credential source identity/content, account fingerprint, generated restricted config, fixed app-server arguments and exact roots.
+
+Review returns no token or full authentication payload. The staged home contains only generated config, supported existing ChatGPT credentials, and empty application-data directories. It does not copy ambient config, hooks, plugins, memories or previous sessions. The child environment is an explicit allowlist without API keys, Discord/Secretary secrets or ambient provider configuration. The original auth directory is explicitly denied to worker tools, as are the fresh CLI home, control directory and supplied private roots. The factory does not begin a thread or model turn; the existing adapter/admission owns that gate.
+
+Preparation first checks private controller authority and the exact review digest. It creates the destination exclusively, refuses previous attempts, rejects a staging parent with untrusted ownership or write/delete/DACL permissions, establishes a protected owner/SYSTEM-only NTFS DACL, and checks all descendant directory ACLs before writing credentials. `windows-launch-privacy.ts` uses security identifiers, verifies ownership/access rules and rejects linked paths. Windows POSIX mode bits are not treated as privacy enforcement. Staged file ACLs are checked again before return and startup. Each PowerShell invocation is hidden, bounded and uses an encoded argument payload and minimal environment.
+
+Before the one-use factory starts the existing native supervisor, it rechecks current authority, source pins, staged bytes, exact directory contents, canonical paths, privacy and root identity. Changed tokens/config/executable, revoked authority, broad ACLs, links or uncertain prior attempts refuse rather than silently restoring state. Public review objects are detached from private launch state. A failed attempt remains unavailable for automatic reuse; partial private preparation is retained for explicit recovery. No cleanup deletes unknown launch homes or writes refreshed credentials back to the original login.
+
+## Verification
+
+Focused tests use synthetic authentication strings, temporary fake binaries, isolated fresh directories and a fake native-start port. NTFS checks run on actual disposable directories; junction fixtures and native supervision tests require host context. A read-only format check of the existing local login confirms supported ChatGPT authentication with no API key; only booleans were emitted. No actual account credentials were copied. No provider/model, service, vault, Outlook or Discord operation occurred.
+
+Independent review identified two important defects: a mutable returned manifest could alter the actual argv, and mode bits alone did not guarantee NTFS privacy. The argv regression was observed failing with an unapproved command before the fix. Returned review state is now detached, and credential staging requires real SID-based DACL protection. A test broadens a disposable home to Everyone-read and verifies zero native starts. A further RED → GREEN regression grants Everyone Modify on the disposable staging parent before review; preparation now refuses before creating a launch directory. Private-parent checks run before staging and native startup. Other tests cover stale source review, exact digest rejection, revoked authority, changed staged credentials/config, interrupted preparation, hardlinks/junctions, one-use startup, source preservation and environment allowlisting.
+
+Final parent verification: **314/314 full host tests pass**, zero failures/skips; core/web TypeScript checks pass. Read-only actual ledger inspection confirms revision 0, zero parents/runs, null activeRunId and no worker lock. No UI/routes changed, so the prior recorded production build remains build evidence. These tests prove preparation/controller behavior, not actual authenticated provider access or the selected pilot's execution.
+
+Independent re-review confirmed both original fixes and passed11/11 tests before the final parent-write regression. Parent final suite includes all12 launch tests. The immediate-parent check does not authenticate the entire ancestor chain: a different writable ancestor can permit replacement of that parent. A verified/trusted complete ancestor chain is a required live controller precondition; current helpers do not claim protection against such concurrent replacement. Live dispatch stays unavailable pending that verification.
+
+## Remaining live gates
+
+- Verify the complete existing ancestor chain against untrusted replacement/delete/DACL access, binding that evidence to the live controller; immediate-parent checks alone are insufficient.
+- Choose an owner-private staging parent satisfying the NTFS ownership/write rules; preparation will not silently change permissions on an existing parent.
+- Bind a real owner-reviewed task/run, sealed snapshot, brief, controller registry and current evidence authority. The factory's authorization callback must validate the exact owner approval plus current run/input scope; a matching digest alone grants no authority.
+- Assemble the exact pilot launch package including account/model, observational thresholds, time allocation, pinned paths/config and credential-copy purpose. Present that concrete package before actual credential staging/model access.
+- Verify real account/model access, provider authentication/refresh behavior and the selected complete OS profile. An isolated copy may refresh independently; there is no automatic synchronization back to the owner's original login.
+- Wire authenticated broker session/grant ownership and actual native/evidence lifecycle through the existing admission path, then run the selected Research stage. Development/check execution and fresh sequential QA remain separate open work.
+- Exercise real cancellation/crash/restart/reconciliation and inspect task artifacts before accepting Phase 2.
+
+This increment does not enable live dispatch, spend money, create a production approval/run or complete the full pilot. Same-account hostile processes/administrators remain outside the private directory's isolation guarantee; worker tools still require the separately verified MXC policy and native supervision.

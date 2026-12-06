@@ -5,6 +5,8 @@ import { officeAccess } from '../src/web-auth.js';
 import { GET as office } from '../app/api/office/route.js';
 import { POST as mission, PATCH as cancel } from '../app/api/missions/route.js';
 import { POST as review } from '../app/api/reviews/route.js';
+import { GET as history } from '../app/api/history/route.js';
+import { GET as preferences, PUT as savePreferences } from '../app/api/preferences/route.js';
 
 const env = { NODE_ENV: 'production', BEJ_PUBLIC_URL: 'https://studio.example.com', BEJ_OWNER_EMAIL: 'owner@example.com', SUPABASE_URL: 'https://project.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test' };
 function user(email = 'owner@example.com') { return { id: 'owner-id', email, email_confirmed_at: '2026-10-23', identities: [{ provider: 'google', identity_data: { email, email_verified: true } }] }; }
@@ -37,7 +39,7 @@ test('all private APIs reject anonymous cloud requests and fail closed without c
   const saved = { ...process.env };
   try {
     Object.assign(process.env, env);
-    for (const [handler, method, path] of [[office, 'GET', 'office'], [mission, 'POST', 'missions'], [cancel, 'PATCH', 'missions'], [review, 'POST', 'reviews']] as const) {
+    for (const [handler, method, path] of [[office, 'GET', 'office'], [mission, 'POST', 'missions'], [cancel, 'PATCH', 'missions'], [review, 'POST', 'reviews'],[history,'GET','history'],[preferences,'GET','preferences'],[savePreferences,'PUT','preferences']] as const) {
       const request = new Request(`${env.BEJ_PUBLIC_URL}/api/${path}`, { method, headers: { host: 'studio.example.com', origin: env.BEJ_PUBLIC_URL }, ...(method === 'GET' ? {} : { body: '{}' }) });
       const response = await handler(request);
       assert.equal(response.status, 401);

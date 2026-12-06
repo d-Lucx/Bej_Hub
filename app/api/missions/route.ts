@@ -1,6 +1,7 @@
 import { enqueue, QueueInput, cancelQueued } from '../../../src/queue-store.ts';
 import { z } from 'zod';
 import { officeAccess } from '../../../src/web-auth.ts';
+import { readPreferences } from '../../../src/preferences.ts';
 export const runtime = 'nodejs';
 export async function POST(request: Request) {
   const access = await officeAccess(request, true);
@@ -15,7 +16,7 @@ async function createMission(request: Request) {
   try { body = JSON.parse(raw); } catch { return Response.json({ error: 'Invalid request.' }, { status: 400 }); }
   const parsed = QueueInput.safeParse(body);
   if (!parsed.success) return Response.json({ error: 'Add a mission (up to 2000 characters) and source text (up to 6000 characters).' }, { status: 400 });
-  const entry = await enqueue(parsed.data);
+  const entry = await enqueue({...parsed.data,brand:parsed.data.brand??(await readPreferences()).brand});
   return Response.json({ id: entry.id, message: 'Mission queued. Keep the Discord bot running to start it.' }, { status: 202 });
 }
 export async function PATCH(request: Request) {

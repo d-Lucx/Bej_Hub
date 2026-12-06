@@ -3,13 +3,15 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { cloudEnabled, cloudList, cloudWrite, rpc } from './cloud-store.ts';
+import { Draft } from './contracts.ts';
+import { Brand } from './preferences.ts';
 
-export const QueueInput = z.object({ prompt: z.string().trim().min(1).max(2000), sources: z.string().trim().min(1).max(6000) }).strict();
-export type QueueEntry = z.infer<typeof QueueInput> & { id: string; status: 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'EXPIRED' | 'CANCELLED' | 'WAITING_APPROVAL' | 'WAITING_CLARIFICATION' | 'REJECTED'; created_at: string; mission_id?: string; error?: string; action?: 'approve' | 'reject' | 'clarify'; response?: string; review_id?: string; review_key?: string };
-export const ReviewInput = z.object({ id: z.uuid(), action: z.enum(['approve', 'reject', 'clarify']), response: z.string().trim().min(1).max(2000).optional(), key: z.string().regex(/^[a-f0-9]{12}$/).optional() }).strict().refine(input => input.action !== 'clarify' || !!input.response, { message: 'Provide a clarification.' });
+export const QueueInput = z.object({ prompt: z.string().trim().min(1).max(2000), sources: z.string().trim().min(1).max(6000), brand: Brand.optional() }).strict();
+export type QueueEntry = z.infer<typeof QueueInput> & { id: string; status: 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'EXPIRED' | 'CANCELLED' | 'WAITING_APPROVAL' | 'WAITING_CLARIFICATION' | 'REJECTED'; created_at: string; mission_id?: string; error?: string; action?: 'approve' | 'reject' | 'clarify' | 'edit' | 'revise' | 'restore_review' | 'close' | 'confirm_delivered' | 'close_queue'; response?: string; review_id?: string; review_key?: string; edited_draft?: z.infer<typeof Draft>; worker_session?: string; claimed_at?: string };
+export const ReviewInput = z.object({ id: z.uuid(), action: z.enum(['approve', 'reject', 'clarify', 'edit', 'revise', 'restore_review', 'close', 'confirm_delivered', 'close_queue']), response: z.string().trim().min(1).max(2000).optional(), key: z.string().regex(/^[a-f0-9]{12}$/).optional(), draft: Draft.optional() }).strict().refine(input => !['clarify','revise'].includes(input.action) || !!input.response, { message: 'Provide feedback.' }).refine(input => input.action !== 'edit' || !!input.draft, { message: 'Provide the edited draft.' }).refine(input => ['approve','reject','clarify','close_queue'].includes(input.action) || !!input.key, { message: 'Refresh before changing this draft or recovery.' });
 export async function enqueueReview(input: unknown, directory = 'data/queue') {
   const review = ReviewInput.parse(input);
-  const entry: QueueEntry = { id: randomUUID(), prompt: `${review.action}: ${review.id}`, sources: '', status: 'QUEUED', created_at: new Date().toISOString(), action: review.action, review_id: review.id, response: review.response, review_key: review.key };
+  const entry: QueueEntry = { id: randomUUID(), prompt: `${review.action}: ${review.id}`, sources: '', status: 'QUEUED', created_at: new Date().toISOString(), action: review.action, review_id: review.id, response: review.response, review_key: review.key, edited_draft: review.draft };
   await mkdir(directory, { recursive: true });
   await writeQueue(join(directory, `${Date.now()}-${entry.id}.json`), entry);
   return entry;

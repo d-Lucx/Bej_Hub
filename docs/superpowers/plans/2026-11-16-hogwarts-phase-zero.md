@@ -1,0 +1,22 @@
+# Phase 0 — reference coverage, execution contracts and live pilot definitions
+
+Use the master checklist section 0 and the existing approved design. Owner selected Bej Hub's attention-desk project-filter pilot: research its behavior, implement scoped project filtering/counts, then independent QA. This defines future live tasks only; no model, source/vault access, install, service restart, publication or extra spending is authorized by this documentation task.
+
+- [x] 1. Index every runtime function/callback and source file in the two pinned reference src trees; classify into a feature coverage/omission matrix with explicit default deferral, source anchors and Bej targets. Review relevant Remotion sources at a pinned commit through read-only GitHub access. Do not execute upstream code or claim a full semantic/security audit.
+- [x] 2. Define adapter/start/event/tool/artifact contracts and durable operational ownership. Add strict client-safe protocol schemas with negative boundary examples; verify types/tests. No driver dispatch implementation in phase 0.
+- [x] 3. Record concrete linked research/development/separate-QA pilot briefs, input/artifact boundaries and acceptance criteria; model/allocation/enforcement/live launch remain gated.
+- [x] 4. Independent review, verify deterministic catalog completeness, links/types/tests and update checklist/changelog. Keep changes local/uncommitted.
+
+Evidence scope: generated function catalog proves syntactic inventory coverage, not behavior parity. Selected policy/worker/renderer modules are manually inspected; unsupported integrations remain deferred. Contracts specify required future persistence/transactions and explicitly label current implementation gaps.
+
+Catalog: 637 pinned src files, 571 parsed runtime files, 11,742 function bodies/callbacks. All have family/disposition/reason and immutable source anchors; canonical Git blobs avoid autocrlf drift. Generator validates pins, clean refs, presence, parse success, unique IDs and complete batch data; --check proves deterministic artifacts. Selected Remotion Composition/Sequence/Player/renderMedia review pinned at 26afaf0d015c336b6695c68530abe33ea3edce1c; no dependency/renderer code imported.
+
+Contracts RED→GREEN: missing module, then agent authority regressions and explicit response-side acknowledgment/tool result definitions. Eight focused tests cover bounded run grants, ref-only envelopes, authoritative sender roles, registered operations, immutable artifact proposals, separate reviewer identity, unknown telemetry, adapter evidence and response outcomes. Review found a duplicate acknowledgment could have zero applied high-water mark; regression first failed and now passes with the shared positive requirement.
+
+Pilot: owner selected Bej Hub attention-desk project filtering/scoped counts via the in-chat question. Research, Development and separate sequential QA briefs have file/artifact boundaries and acceptance criteria. No model/account/allocation or live launch was approved by that selection.
+
+Review: no important findings in the initial inventory/contracts/pilot; additional accounting-vs-product-analytics classification and canonical Git batch parser reviewed. Final acknowledgment-guard recheck and full verification recorded below when complete. Keep changes local and uncommitted; existing mixed working tree preserved.
+
+Final code checks: 96/96 tests and both TypeScript configurations pass; canonical catalog --check passes. Duplicate-ack guard recheck has no important findings. Adapter version metadata accepts ordinary bounded version labels (e.g. 1.0.0); focused regression passed. Initial production build compiled/generated pages, then exited on a dependency security advisory for installed Next.js16.4.2. Retried the same build through Next's normal command path without package/config changes; outcome recorded below. Advisory remains a separate open security follow-up even if retry succeeds.
+
+Final build retry exited 0 and explicitly continued after the upgrade reminder. This is a successful build with an unresolved dependency advisory, not a security fix or clean security audit. Master checklist section 0 is complete for its documented discovery/contract/definition scope; security remediation and real pilot launch remain open. Evidence: HOGWARTS-PHASE-ZERO-VERIFICATION.md. No live service, model or external write was performed.

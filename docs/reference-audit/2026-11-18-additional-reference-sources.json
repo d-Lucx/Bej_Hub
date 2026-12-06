@@ -1,0 +1,86 @@
+{
+  "reviewed": "2026-11-18",
+  "scope": "README/license retrieval only; no clone/install/runtime/source-safety acceptance",
+  "repositories": [
+    {
+      "repository": "pixel-agents-hq/pixel-agents",
+      "readme": {
+        "url": "https://github.com/pixel-agents-hq/pixel-agents/blob/main/README.md",
+        "blobSha": "96b82202dd52528c6373697a55dd3007efb50671"
+      },
+      "license": {
+        "url": "https://github.com/pixel-agents-hq/pixel-agents/blob/main/LICENSE",
+        "blobSha": "0e0268df8b275fcb9a8eeb4c1e4f23cb460e7cd1"
+      }
+    },
+    {
+      "repository": "paulrobello/claude-office",
+      "readme": {
+        "url": "https://github.com/paulrobello/claude-office/blob/main/README.md",
+        "blobSha": "fb2e9287d522c47d14eaa0204871de137aca70a7"
+      },
+      "license": {
+        "url": "https://github.com/paulrobello/claude-office/blob/main/LICENSE",
+        "blobSha": "97ae9e72cf2e9c10c068d930b1a4fce01166124e"
+      }
+    },
+    {
+      "repository": "juinwei7/Pixel-Crew",
+      "readme": {
+        "url": "https://github.com/juinwei7/Pixel-Crew/blob/main/README.md",
+        "blobSha": "e6bbf17eab38e2578b0a7a3f1551ee13e3a14923"
+      },
+      "license": {
+        "url": "https://github.com/juinwei7/Pixel-Crew/blob/main/LICENSE",
+        "blobSha": "51b6c3a4612e2f7708d651e2bc207548093e8eb7"
+      }
+    },
+    {
+      "repository": "KbWen/agent-virtual-office",
+      "readme": {
+        "url": "https://github.com/KbWen/agent-virtual-office/blob/main/README.md",
+        "blobSha": "52e3ff0edf1cb6e86181e86c6797619827c7e5dc"
+      },
+      "license": {
+        "url": "https://github.com/KbWen/agent-virtual-office/blob/main/LICENSE",
+        "blobSha": "8507f8b155358e0a38e556069c1542ebe14703d6"
+      }
+    },
+    {
+      "repository": "harishkotra/agent-office",
+      "readme": {
+        "url": "https://github.com/harishkotra/agent-office/blob/main/README.md",
+        "blobSha": "631f2164ab131eb5ee475121298f22e6c6f38bef"
+      },
+      "license": {
+        "url": "https://github.com/harishkotra/agent-office/blob/main/LICENSE",
+        "blobSha": "76d91caef361a0ca2a59d080cde66571cd6894c1"
+      }
+    },
+    {
+      "repository": "ringhyacinth/Star-Office-UI",
+      "readme": {
+        "url": "https://github.com/ringhyacinth/Star-Office-UI/blob/master/README.md",
+        "blobSha": "de6ead6a80e2769693ecce1d14f1b33842f8b45b"
+      },
+      "license": {
+        "url": "https://github.com/ringhyacinth/Star-Office-UI/blob/master/LICENSE",
+        "blobSha": "4c7a5774553f0a1530af6c9e72feec2ec287bbb4"
+      }
+    }
+  ],
+  "articles": [
+    {
+      "url": "https://elronnaranja.com/thoughts/ai-office-structure",
+      "title": "Why Your AI Office Needs Structure | Elron Naranja",
+      "status": 200,
+      "scrapeId": "01a1eee6-d6b4-751d-b388-0e81646536b8"
+    },
+    {
+      "url": "https://elronnaranja.com/stack/",
+      "title": "The O2San Stack: everything Elron Naranja uses to run his AI team",
+      "status": 200,
+      "scrapeId": "01a1eee6-d7c2-71ad-a057-efcceaf5d9eb"
+    }
+  ]
+}

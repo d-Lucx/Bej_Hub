@@ -1,0 +1,38 @@
+.hw-hall-art {
+  min-height: 100svh;
+  padding: clamp(12px, 3vw, 32px);
+  background: #191923;
+  color: #fae7c5;
+  font-family: Arial, sans-serif;
+}
+.hw-hall-art header, .hw-hall-art-view, .hw-hall-art > p {
+  max-width: 1536px;
+  margin-inline: auto;
+}
+.hw-hall-art header {
+  background: #191923;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.hw-hall-art h1 { margin: 0; font: normal clamp(25px, 4vw, 42px)/1.2 Georgia, serif; }
+.hw-hall-art a { color: #ffda99; }
+.hw-hall-art header button {
+  min-height: 44px;
+  background: #292237;
+  color: inherit;
+  border: 1px solid #a486a8;
+  border-radius: 5px;
+  padding-inline: 12px;
+}
+.hw-hall-art-view { margin-block: 14px; }
+.hw-hall-art :focus-visible { outline: 2px solid #ffda99; outline-offset: 4px; }
+.hw-hall-art-canvas { width: 100%; aspect-ratio: 2; }
+.hw-hall-art-canvas canvas { display: block; touch-action: manipulation; }
+.hw-hall-art > p { font-size: 14px; }
+.hw-hall-three-actions { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -6,6 +6,8 @@ A cozy pixel studio for an AI team. Assign a mission from Discord or the local o
 
 Built with TypeScript, Discord.js, Gemini, Next.js, React, and Phaser. Supabase provides an optional private mirror of mission records. Run locally or deploy the office and bot together on Render with private Google sign-in.
 
+For the personal Hogwarts planning office, follow [restricted Discord setup](docs/HOGWARTS-DISCORD-SETUP.md). Its dedicated `discord:check`, `discord:register` and `discord:readonly` scripts preview by default; explicit registration/connection starts only the read-only office integration. The legacy studio startup below has broader mission/provider behavior. See [remaining Phase 1 acceptance](docs/HOGWARTS-PHASE-ONE-REMAINING-CHECKS.md) before treating the personal release as complete.
+
 ## What works today
 
 - Three agent personas share one Discord webhook, with progress messages and structured handoffs.

@@ -1,0 +1,109 @@
+diff --git a/app/hogwarts/attention-desk.tsx b/app/hogwarts/attention-desk.tsx
+index a5d0225..007febe 100644
+--- a/app/hogwarts/attention-desk.tsx
++++ b/app/hogwarts/attention-desk.tsx
+@@ -1,22 +1,36 @@
+ 'use client';
+-import { useEffect,useState } from 'react';
++import { useEffect,useId,useState } from 'react';
+ import { attentionKinds,attentionLabels,projectAttention,type AttentionKind } from '../../src/hogwarts/attention';
+ import type { ProjectState } from '../../src/hogwarts/project-contracts';
+
+ export default function AttentionDesk({state,disabled,preview,onOpen}:{state:ProjectState;disabled:boolean;preview:boolean;onOpen:(projectId:string,taskId:string)=>void}){
+  const [clock,setClock]=useState<Date|null>(null);const [filter,setFilter]=useState<AttentionKind|'all'>('all');const [limit,setLimit]=useState(12);
++ const [projectId,setProjectId]=useState('');
++ const projectFilterId=useId();
+  useEffect(()=>{setClock(new Date());const timer=setInterval(()=>setClock(new Date()),30000);return()=>clearInterval(timer);},[]);
+- const summary=projectAttention(state,clock?new Date():new Date(0));
++ const unavailable=projectId!==''&&!state.projects.some(project=>project.id===projectId);
++ const summary=projectAttention(state,clock??new Date(0),projectId||undefined);
+  const items=summary.items.filter(item=>filter==='all'||item.kind===filter);
++ const emptyMessage=unavailable?'The selected project is unavailable. Choose another project or All projects.'
++  :summary.total===0?(projectId?'This project has no briefs.':'Create or import a brief to begin.')
++  :filter==='all'?'No briefs need attention in this scope.':'No briefs in this category for the selected scope.';
+  return <section id="attention" className="hw-attention" aria-labelledby="attention-title">
+   <div className="hw-section-bar"><div><p className="hw-eyebrow">THE HEADMASTER’S DESK</p><h3 id="attention-title">Dumbledore’s attention desk</h3></div><span className="hw-pill">{preview?'SYNTHETIC RECORDS':'SAVED RECORDS'}</span></div>
+-  <p className="hw-project-intro">Known project state across your workspaces. No AI briefing or live agent is running.</p>
++  <p className="hw-project-intro">Saved briefs that need your attention.</p>
+   {!clock?<p role="status">Preparing the project overview…</p>:<>
++   <div className="hw-attention-project">
++    <label htmlFor={projectFilterId}>Filter attention by project</label>
++    <select id={projectFilterId} value={projectId} onChange={event=>{setProjectId(event.target.value);setLimit(12);}}>
++     <option value="">All projects</option>
++     {unavailable&&<option value={projectId} disabled>Unavailable project</option>}
++     {state.projects.map(project=><option key={project.id} value={project.id}>{project.name}</option>)}
++    </select>
++   </div>
+    <p className="hw-attention-total">{summary.ownerActions} owner {summary.ownerActions===1?'action':'actions'} · {summary.completed} owner completed · {summary.cancelled} cancelled · {summary.verified} QA-passed · {summary.total} total {summary.total===1?'brief':'briefs'}. QA and work-outcome counts can overlap.</p>
+-   <div className="hw-attention-filters" role="group" aria-label="Filter cross-project attention"><button type="button" aria-pressed={filter==='all'} onClick={()=>{setFilter('all');setLimit(12);}}>All · {summary.items.length}</button>{attentionKinds.map(kind=><button type="button" key={kind} aria-pressed={filter===kind} onClick={()=>{setFilter(kind);setLimit(12);}}>{attentionLabels[kind]} · {summary.counts[kind]}</button>)}</div>
+-   {items.length?<ul className="hw-attention-list">{items.slice(0,limit).map(item=><li key={`${item.projectId}:${item.taskId}`}><div><span className="hw-eyebrow">{item.projectName}</span><h4>{item.title}</h4><p><strong>{attentionLabels[item.kind]}</strong> · {item.reason}</p></div><button type="button" disabled={disabled} className="hw-secondary" aria-label={`Open ${item.title} in ${item.projectName}`} onClick={()=>onOpen(item.projectId,item.taskId)}>Open brief</button></li>)}</ul>:<p className="hw-project-intro">{summary.total===0?'Create or import a brief to begin.':filter==='all'?'No briefs need attention. QA-passed, completed and cancelled records remain in their projects.':'No briefs in this category.'}</p>}
++   <div className="hw-attention-filters" role="group" aria-label="Filter attention by category"><button type="button" aria-pressed={filter==='all'} onClick={()=>{setFilter('all');setLimit(12);}}>All · {summary.items.length}</button>{attentionKinds.map(kind=><button type="button" key={kind} aria-pressed={filter===kind} onClick={()=>{setFilter(kind);setLimit(12);}}>{attentionLabels[kind]} · {summary.counts[kind]}</button>)}</div>
++   {items.length?<ul className="hw-attention-list">{items.slice(0,limit).map(item=><li key={`${item.projectId}:${item.taskId}`}><div><span className="hw-eyebrow">{item.projectName}</span><h4>{item.title}</h4><p><strong>{attentionLabels[item.kind]}</strong> · {item.reason}</p></div><button type="button" disabled={disabled} className="hw-secondary" aria-label={`Open ${item.title} in ${item.projectName}`} onClick={()=>onOpen(item.projectId,item.taskId)}>Open brief</button></li>)}</ul>:<p className="hw-project-intro" role="status">{emptyMessage}</p>}
+    {items.length>limit&&<button type="button" className="hw-text-button" onClick={()=>setLimit(n=>n+12)}>Show more · {items.length-limit} remaining</button>}
+-   <p className="hw-fine">Approved planning is separate from owner actions. A recorded scope approval does not start execution; the live runtime is not connected.</p>
++   <p className="hw-fine">Scope approvals and Codex launch decisions are handled separately.</p>
+   </>}
+  </section>;
+ }
+diff --git a/app/hogwarts/hogwarts.css b/app/hogwarts/hogwarts.css
+index de43c96..fd908d5 100644
+--- a/app/hogwarts/hogwarts.css
++++ b/app/hogwarts/hogwarts.css
+@@ -72,6 +72,8 @@
+ .hw .hw-attention{border:1px solid #535e49;border-radius:6px;margin:20px 0 28px;padding:20px;background:#17221e;scroll-margin-top:24px}
+ .hw .hw-attention h3{font-size:23px}
+ .hw .hw-attention-total{font-size:14px;color:#e6d9b5;line-height:1.7;margin:16px 0}
++.hw .hw-attention-project{display:grid;gap:6px;max-width:min(100%,360px);margin-top:16px;color:var(--hw-text);font-size:14px}
++.hw .hw-attention-project select{width:100%;min-width:0;min-height:44px;padding:8px 12px;border:1px solid #65715b;border-radius:4px;background:#203027;color:var(--hw-text);font:inherit;text-overflow:ellipsis}
+ .hw .hw-attention-filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+ .hw .hw-attention-filters button{min-height:44px;padding:8px 12px;border:1px solid #65715b;border-radius:4px;background:#203027;color:#ded7c4;font-size:13px}
+ .hw .hw-attention-filters button[aria-pressed=true]{background:#d2b474;color:#172019;border-color:#d2b474}
+diff --git a/src/hogwarts/attention.ts b/src/hogwarts/attention.ts
+index 7fb15e0..db4cb50 100644
+--- a/src/hogwarts/attention.ts
++++ b/src/hogwarts/attention.ts
+@@ -7,9 +7,10 @@ export type AttentionKind=typeof attentionKinds[number];
+ export type AttentionItem={projectId:string;projectName:string;taskId:string;title:string;kind:AttentionKind;reason:string};
+ export const attentionLabels:Record<AttentionKind,string>={blocked:'Blocked work',dependency_blocked:'Waiting for prerequisites',changes_requested:'Changes requested',awaiting_qa:'Separate QA review',approval_required:'Scope approval',runtime_pending:'Approved planning'};
+ /** Deterministic summaries of saved owner records. No model or runtime inference. */
+-export function projectAttention(state:ProjectState,now=new Date()){
++export function projectAttention(state:ProjectState,now=new Date(),projectId?:string){
+  const items:AttentionItem[]=[];const counts:Record<AttentionKind,number>={blocked:0,dependency_blocked:0,changes_requested:0,awaiting_qa:0,approval_required:0,runtime_pending:0};let total=0,verified=0,completed=0,cancelled=0;
+- for(const project of state.projects)for(const task of project.tasks){
++ const projects=projectId===undefined?state.projects:state.projects.filter(project=>project.id===projectId);
++ for(const project of projects)for(const task of project.tasks){
+   total++;
+   if(task.status==='verified')verified++;
+   const work=taskWorkState(task);
+diff --git a/tests/hogwarts-attention.test.ts b/tests/hogwarts-attention.test.ts
+index 74a50d1..c89d77e 100644
+--- a/tests/hogwarts-attention.test.ts
++++ b/tests/hogwarts-attention.test.ts
+@@ -46,3 +46,27 @@ test('reopened prerequisites surface even for QA-passed dependent work',()=>{
+  assert.equal(result.items[0]?.kind,'dependency_blocked');
+  assert.equal(result.ownerActions,1);
+ });
++
++test('project scope reconciles the list and every count even when task IDs repeat',()=>{
++ const completed=brief(b,'verified');completed.workState='completed';
++ const cancelled=brief('cccccccccccccccccccccccc');cancelled.workState='cancelled';
++ const state={...emptyProjects(),projects:[project(p,[approve(brief(a),p),completed,cancelled]),project(q,[brief(a,'awaiting_qa'),brief(b,'changes_requested')])]};
++ const before=JSON.stringify(state);
++ const left=projectAttention(state,now,p),right=projectAttention(state,now,q);
++ assert.deepEqual(left.items.map(item=>[item.projectId,item.taskId,item.kind]),[[p,a,'runtime_pending']]);
++ assert.deepEqual(left.counts,{blocked:0,dependency_blocked:0,changes_requested:0,awaiting_qa:0,approval_required:0,runtime_pending:1});
++ assert.deepEqual([left.ownerActions,left.completed,left.cancelled,left.verified,left.total],[0,1,1,1,3]);
++ assert.deepEqual(right.items.map(item=>[item.projectId,item.taskId]),[[q,b],[q,a]]);
++ assert.deepEqual([right.ownerActions,right.completed,right.cancelled,right.verified,right.total],[2,0,0,0,2]);
++ assert.equal(projectAttention(state,now).total,5);
++ assert.equal(JSON.stringify(state),before);
++});
++
++test('empty and unavailable projects keep zero counts without broadening to all projects',()=>{
++ const state={...emptyProjects(),projects:[project(p,[brief(a)]),project(q,[])]};
++ for(const projectId of [q,'9'.repeat(24)]){
++  const result=projectAttention(state,now,projectId);
++  assert.deepEqual(result,projectAttention(emptyProjects(),now));
++ }
++ assert.equal(projectAttention(state,now).ownerActions,1);
++});
