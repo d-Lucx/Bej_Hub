@@ -1,7 +1,7 @@
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,rm,unlink} from 'node:fs/promises';
-import {join,dirname} from 'node:path';
+import {mkdtemp,realpath,mkdir,rm,unlink} from 'node:fs/promises';
+import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
 import {execFile} from 'node:child_process';
@@ -14,8 +14,10 @@ import {initializeCodexLaunchRegistry,openCodexLaunchRegistry} from '../src/hogw
 import {createCodexLaunchOperator,privateLaunchOwnerAccess} from '../src/hogwarts/codex-launch-operator.ts';
 import {createResearchLaunchController} from '../src/hogwarts/research-launch-controller.ts';
 import {createResearchLaunchHandlers} from '../src/hogwarts/research-launch-handler.ts';
+
+const windowsTest=process.platform==='win32'?test:test.skip;
 let suite:string;
-before(async()=>{suite=await mkdtemp(join(dirname(tmpdir()),'hw-operator-suite-'));await protectWindowsLaunchDirectory(suite);});
+if(process.platform==='win32')before(async()=>{suite=await mkdtemp(join(await realpath(tmpdir()),'hw-operator-suite-'));await protectWindowsLaunchDirectory(suite);});
 after(async()=>{if(suite)await rm(suite,{recursive:true,force:true});});
 async function fixture(fn:(f:any)=>Promise<void>){const base=await mkdtemp(join(suite,'case-'));try{
  const hash='a'.repeat(64),run=RunStart.parse({version:1,runId:'operator-run-001',requestId:'operator-request-001',agentId:'operator-agent-001',role:'research',projectId:'1'.repeat(24),taskId:'2'.repeat(24),parentTaskId:'2'.repeat(24),profileRevision:hash,adapterId:'operator-adapter-001',adapterDescriptorDigest:hash,approvalId:'operator-owner-001',approvalDigest:hash,taskRevision:hash,workspaceRef:'workspace:'+hash,inputManifestRef:'manifest:'+hash,briefRef:'brief:'+hash,policyRevision:1,policy:{model:'pinned-model',allowedPaths:['a.ts'],tools:['read_files'],maxMinutes:6,tokenBudget:100,maxCostUsd:0,budgetControl:{mode:'observational',hardStop:false}},remaining:{milliseconds:360000,tokens:100,costMicrousd:0},delegationDepth:0,maxOutputBytes:2097152});
@@ -31,7 +33,7 @@ async function fixture(fn:(f:any)=>Promise<void>){const base=await mkdtemp(join(
 }finally{await rm(base,{recursive:true,force:true});}}
 const consent=(p:any)=>({previewId:p.previewId,commandDigest:p.commandDigest,credentialStaging:true as const});
 
-test('next-attempt review preserves the old grant and requires fresh proof for the new run',()=>fixture(async f=>{
+windowsTest('next-attempt review preserves the old grant and requires fresh proof for the new run',()=>fixture(async f=>{
  const previous=await f.operator.preview(f.request());
  await f.operator.approve(f.request(),consent(previous));
  const run=RunStart.parse({...f.run,runId:'research-'+'9'.repeat(32),approvalId:'owner-retry-allocation'});
@@ -60,7 +62,7 @@ test('next-attempt review preserves the old grant and requires fresh proof for t
  assert.equal(f.store.read().approvals.length,1);
 }));
 
-test('explicit dispatch requires the exact live registration and admits one in-flight request',()=>fixture(async f=>{
+windowsTest('explicit dispatch requires the exact live registration and admits one in-flight request',()=>fixture(async f=>{
  const p=await f.operator.preview(f.request());
  const {registration}=await f.operator.approve(f.request(),consent(p));
  const selection={projectId:f.run.projectId,runId:f.run.runId,registrationId:registration.registrationId};
@@ -92,7 +94,7 @@ test('explicit dispatch requires the exact live registration and admits one in-f
  assert.equal(calls,1);
 }));
 
-test('HTTP decisions bind the actual private operator and recover withdrawal without candidate access',()=>fixture(async f=>{
+windowsTest('HTTP decisions bind the actual private operator and recover withdrawal without candidate access',()=>fixture(async f=>{
  const candidate=async()=>({run:f.run,review:f.getReview(),digest:'a'.repeat(64),workerBusy:false,registrationDirectory:f.directory,launch:{authFile:join(f.owner,'synthetic-source','auth.json')}} as any);
  const service=createResearchLaunchController({candidate,registryDirectory:f.directory,ownerDirectory:f.owner,now:f.now});
  const api=createResearchLaunchHandlers({controller:service,authorize:r=>privateLaunchOwnerAccess(r,{directory:f.owner,now:f.now})});
@@ -106,7 +108,7 @@ test('HTTP decisions bind the actual private operator and recover withdrawal wit
  assert.equal((await (await recovered.GET(req())).json()).status,'revoked');
 }));
 
-test('launch decision cache refuses changed/expired previews and handles a concurrent registration',()=>fixture(async f=>{
+windowsTest('launch decision cache refuses changed/expired previews and handles a concurrent registration',()=>fixture(async f=>{
  let digest='a'.repeat(64);const controller=createResearchLaunchController({candidate:async()=>({run:f.run,review:f.getReview(),digest,workerBusy:false,registrationDirectory:f.directory,launch:{authFile:join(f.owner,'auth.json')}} as any),registryDirectory:f.directory,ownerDirectory:f.owner,now:f.now});
  const p=await controller.preview(f.request(),{projectId:f.run.projectId});assert.equal(p.status,'preview');if(p.status!=='preview')throw Error();digest='b'.repeat(64);
  await assert.rejects(controller.approve(f.request(),consent(p)),/refused/i);assert.equal(f.store.read().revision,1);
@@ -120,7 +122,7 @@ test('launch decision cache refuses changed/expired previews and handles a concu
 }));
 
 
-test('owner previews exact commands, approves once and cannot revive a revoked grant by retry',()=>fixture(async f=>{
+windowsTest('owner previews exact commands, approves once and cannot revive a revoked grant by retry',()=>fixture(async f=>{
  assert.equal(await privateLaunchOwnerAccess(f.request(),{directory:f.owner,now:()=>new Date('2026-11-17T01:00:00Z')}),true);
  const p=await f.operator.preview(f.request());assert.equal(p.action,'approve_launch');assert.equal(p.command.run.runId,f.run.runId);assert.equal(p.command.expiresAt,'2026-11-17T01:30:00.000Z');assert.equal(JSON.stringify(p).includes(f.token),false);
  p.command.run.runId='attacker-run-001';const result=await f.operator.approve(f.request(),consent(p));assert.equal(result.replayed,false);assert.equal(result.registration.run.runId,f.run.runId);assert.equal(f.store.authorize(f.run,result.registration.review.digest),true);
@@ -130,7 +132,7 @@ test('owner previews exact commands, approves once and cannot revive a revoked g
  const replay=await f.operator.approve(f.request(),consent(p));assert.equal(replay.replayed,true);assert.ok(replay.registration.revokedAt);assert.equal(f.store.authorize(f.run,replay.registration.review.digest),false);
 }));
 
-test('no cookie, CSRF, another session, changed digest and absent staging consent cannot grant',()=>fixture(async f=>{
+windowsTest('no cookie, CSRF, another session, changed digest and absent staging consent cannot grant',()=>fixture(async f=>{
  assert.equal(await privateLaunchOwnerAccess(f.request(''),{directory:f.owner}),false);
  await assert.rejects(f.operator.preview(f.request('')),/refused/i);const p=await f.operator.preview(f.request());
  for(const [request,input] of [[f.request(f.token,'http://evil.test'),consent(p)],[f.request(await f.session()),consent(p)],[f.request(),{...consent(p),commandDigest:'f'.repeat(64)}],[f.request(),{previewId:p.previewId,commandDigest:p.commandDigest}],[f.request(),{...consent(p),run:f.run}]])await assert.rejects(f.operator.approve(request,input),/refused/i);
@@ -140,12 +142,12 @@ test('no cookie, CSRF, another session, changed digest and absent staging consen
  assert.equal(f.store.read().revision,1);
 }));
 
-test('stale review and expired preview fail closed',()=>fixture(async f=>{
+windowsTest('stale review and expired preview fail closed',()=>fixture(async f=>{
  const p=await f.operator.preview(f.request());f.setClock('2026-11-17T01:01:00Z');await assert.rejects(f.operator.approve(f.request(),consent(p)),/refused/i);
  f.setClock('2026-11-17T01:00:00Z');const current=await f.operator.preview(f.request());f.stale();await assert.rejects(f.operator.approve(f.request(),consent(current)),/refused/i);assert.equal(f.store.read().revision,1);
 }));
 
-test('journal revision changes and expired probes require a new review',()=>fixture(async f=>{
+windowsTest('journal revision changes and expired probes require a new review',()=>fixture(async f=>{
  const p=await f.operator.preview(f.request()),probe=f.store.read().probes[0].probe;
  f.store.change({action:'record_probe',expectedRevision:1,idempotencyKey:'second-probe-command',probe:{...probe,probeId:'second-probe-001',configurationDigest:'b'.repeat(64)}});
  await assert.rejects(f.operator.approve(f.request(),consent(p)),/refused/i);assert.equal(f.store.read().approvals.length,0);
@@ -153,7 +155,7 @@ test('journal revision changes and expired probes require a new review',()=>fixt
  f.setClock('2026-11-17T01:30:00Z');await assert.rejects(f.operator.preview(f.request()),/refused/i);
 }));
 
-test('current hashed owner session is rechecked after asynchronous review before mutation',()=>fixture(async f=>{
+windowsTest('current hashed owner session is rechecked after asynchronous review before mutation',()=>fixture(async f=>{
  const p=await f.operator.preview(f.request());f.setReviewHook(async()=>{await unlink(join(f.owner,'session-'+createHash('sha256').update(f.token).digest('hex')+'.json'));});
  await assert.rejects(f.operator.approve(f.request(),consent(p)),/refused/i);assert.equal(f.store.read().revision,1);
 }));

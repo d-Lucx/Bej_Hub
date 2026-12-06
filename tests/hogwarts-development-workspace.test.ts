@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,readFile,readdir,rm,writeFile} from 'node:fs/promises';
-import {dirname,join} from 'node:path';
+import {mkdtemp,realpath,mkdir,readFile,readdir,rm,writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
 import {prepareExecutionInputs,type ExecutionInputContext} from '../src/hogwarts/execution-inputs.ts';
@@ -21,9 +21,11 @@ import {createDevelopmentWorkerCheck} from '../src/hogwarts/development-worker-c
 import {prepareDevelopmentCheck} from '../src/hogwarts/development-checks.ts';
 import {persistDevelopmentCheckRegistration,readDevelopmentCheckRegistration} from '../src/hogwarts/development-check-registration.ts';
 
+const windowsTest=process.platform==='win32'?test:test.skip;
+
 const sha=(content:Buffer|string)=>createHash('sha256').update(content).digest('hex');
 
-test('saved check registrations survive reopen and fail closed on changed inputs or receipts',()=>fixture(async f=>{
+windowsTest('saved check registrations survive reopen and fail closed on changed inputs or receipts',()=>fixture(async f=>{
  const digest='1'.repeat(64);
  const selection={checkId:'attention-focused-tests',candidateRef:'change-workspace:'+digest,reviewDigest:digest};
  const verifyInputs=async()=>({nodeDigest:digest,dependencyRef:'check-dependencies:'+digest,supportRef:'check-support:'+digest,
@@ -40,7 +42,7 @@ test('saved check registrations survive reopen and fail closed on changed inputs
  await assert.rejects(persistDevelopmentCheckRegistration(selection,draft.digest,opts));
 }));
 async function fixture(check:(fixture:Awaited<ReturnType<typeof setup>>)=>Promise<void>){
- const root=await mkdtemp(join(dirname(tmpdir()),'bej-development-workspace-'));
+ const root=await mkdtemp(join(await realpath(tmpdir()),'bej-development-workspace-'));
  try{await protectWindowsLaunchDirectory(root);await check(await setup(root));}
  finally{await rm(root,{recursive:true,force:true});}
 }
@@ -67,7 +69,7 @@ async function setup(root:string){
  return {repository,baselineDirectory,review,input,context,options:{ownerRoot:root,baselineDirectory}};
 }
 
-test('development workspace applies a bound copy and preserves the original source and sealed baseline',()=>fixture(async f=>{
+windowsTest('development workspace applies a bound copy and preserves the original source and sealed baseline',()=>fixture(async f=>{
  const replacement=Buffer.from('candidate edit');
  const options={...f.options,authorize:async(binding:{reviewDigest:string})=>binding.reviewDigest===f.review.digest};
  await writeFile(join(f.repository,'src','edit.ts'),'newer source outside the sealed baseline');
@@ -88,7 +90,7 @@ test('development workspace applies a bound copy and preserves the original sour
  await assert.rejects(readDevelopmentWorkspaceByReference(staged.reference,options),/workspace refused/i);
 }));
 
-test('unapproved, stale, out-of-scope and read-only edits cannot create a candidate',()=>fixture(async f=>{
+windowsTest('unapproved, stale, out-of-scope and read-only edits cannot create a candidate',()=>fixture(async f=>{
  const content=Buffer.from('fixture edit'),authorized={...f.options,authorize:async()=>true};
  const empty={review:f.review,input:f.input,replacements:[]};
  await assert.rejects(stageDevelopmentWorkspace(empty,{...authorized,authorize:async()=>false}));
@@ -99,7 +101,7 @@ test('unapproved, stale, out-of-scope and read-only edits cannot create a candid
  assert.deepEqual(await readdir(join(f.options.ownerRoot,'change-workspaces')).catch(()=>[]),[]);
 }));
 
-test('only an exact journaled patch reaches a private development candidate',()=>fixture(async f=>{
+windowsTest('only an exact journaled patch reaches a private development candidate',()=>fixture(async f=>{
  const context={...f.context,taskId:'4'.repeat(24),taskRevision:'5'.repeat(64),policy:{
   ...f.context.policy,tools:['read_files','edit_files','run_tests'] as const
  }};
@@ -156,7 +158,7 @@ test('only an exact journaled patch reaches a private development candidate',()=
  await assert.rejects(stageRecordedDevelopmentPatches(request,options));
 }));
 
-test('fixed checks resolve a candidate and both exact private bundles, refusing altered or overlapping inputs',()=>fixture(async f=>{
+windowsTest('fixed checks resolve a candidate and both exact private bundles, refusing altered or overlapping inputs',()=>fixture(async f=>{
  const authority=async()=>true;
  const candidate=await stageDevelopmentWorkspace({review:f.review,input:f.input,replacements:[]},{...f.options,authorize:authority});
  const source=join(f.options.ownerRoot,'incoming');

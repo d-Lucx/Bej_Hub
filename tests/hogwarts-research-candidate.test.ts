@@ -1,6 +1,6 @@
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,writeFile,readFile,readdir,rm} from 'node:fs/promises';
+import {mkdtemp,realpath,mkdir,writeFile,readFile,readdir,rm} from 'node:fs/promises';
 import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {protectWindowsLaunchDirectory} from '../src/hogwarts/windows-launch-privacy.ts';
@@ -30,8 +30,10 @@ import {PassThrough,Writable} from 'node:stream';
 import {createCodexQaRuntime} from '../src/hogwarts/codex-research-runtime.ts';
 import {RunStart} from '../src/hogwarts/runtime-protocol.ts';
 import type {WindowsJobHandle,WindowsJobCompletion} from '../src/hogwarts/windows-job.ts';
+
+const windowsTest=process.platform==='win32'?test:test.skip;
 let suite:string;
-before(async()=>{suite=await mkdtemp(join(dirname(tmpdir()),'bej-candidate-test-'));await protectWindowsLaunchDirectory(suite);});
+if(process.platform==='win32')before(async()=>{suite=await mkdtemp(join(await realpath(tmpdir()),'bej-candidate-test-'));await protectWindowsLaunchDirectory(suite);});
 after(async()=>{if(suite)await rm(suite,{recursive:true,force:true});});
 async function fixture(fn:(f:any)=>Promise<void>,purpose?:ResearchPurpose){const base=await mkdtemp(join(suite,'case-'));try{
  const repository=join(base,'repo'),vault=join(base,'vault'),root=join(base,'private'),owner=join(root,'owner'),source=join(base,'codex-home'),executable=join(base,'codex.exe');
@@ -50,7 +52,7 @@ async function fixture(fn:(f:any)=>Promise<void>,purpose?:ResearchPurpose){const
  applyExecutionMigration({directory:execution,reviewedDigest:previewExecutionMigration(execution).digest});await sealExecutionWorkspace(taskInputContext(state,projectId,task.id,policy,[vault]),manifest,{directory:join(execution,'workspaces')});
  const options={repository,ownerDirectory:owner,executable,authFile,vaultRoots:[vault],now};const storage=await prepareResearchCandidateStorage(owner);await fn({options,storage,projects,execution,state,projectOptions,taskId:task.id,projectId,authFile});
  }finally{await rm(base,{recursive:true,force:true});}}
-test('worker inspection selects its own approved task and two sealed files',()=>fixture(async f=>{
+windowsTest('worker inspection selects its own approved task and two sealed files',()=>fixture(async f=>{
  await assert.rejects(reviewResearchCandidate(f.options),/candidate refused/i);
  const candidate=await reviewResearchCandidate({...f.options,purpose:'worker-inspection'});
  assert.equal(candidate.run.taskId,f.taskId);
@@ -59,7 +61,7 @@ test('worker inspection selects its own approved task and two sealed files',()=>
  assert.match(researchCandidateMarkdown(candidate),/2 sealed source files/);
  assert.deepEqual(await readdir(f.storage.launches),[]);
 },'worker-inspection'));
-test('worker binding selects a fresh approved task and only its three sealed files',()=>fixture(async f=>{
+windowsTest('worker binding selects a fresh approved task and only its three sealed files',()=>fixture(async f=>{
  await assert.rejects(reviewResearchCandidate({...f.options,purpose:'worker-inspection'}),/candidate refused/i);
  const candidate=await reviewResearchCandidate({...f.options,purpose:'worker-binding'});
  assert.equal(candidate.run.taskId,f.taskId);
@@ -68,7 +70,7 @@ test('worker binding selects a fresh approved task and only its three sealed fil
  assert.match(researchCandidateMarkdown(candidate),/3 sealed source files/);
  assert.deepEqual(await readdir(f.storage.launches),[]);
 },'worker-binding'));
-test('queue intent candidate binds the approved three-file seal without starting a run',()=>fixture(async f=>{
+windowsTest('queue intent candidate binds the approved three-file seal without starting a run',()=>fixture(async f=>{
  const candidate=await reviewResearchCandidate({...f.options,purpose:'queue-intent',windowsLoopbackComparison:true});
  assert.equal(candidate.run.taskId,f.taskId);
  assert.deepEqual(candidate.run.policy.allowedPaths,
@@ -78,7 +80,7 @@ test('queue intent candidate binds the approved three-file seal without starting
  assert.deepEqual(await readdir(f.storage.launches),[]);
  assert.equal((await readRunLedger({directory:join(f.execution,'ledger')})).activeRunId,null);
 },'queue-intent'));
-test('worker binding can review a new run only against an expired unused registration',()=>fixture(async f=>{
+windowsTest('worker binding can review a new run only against an expired unused registration',()=>fixture(async f=>{
  const options={...f.options,purpose:'worker-binding' as const};
  const first=await reviewResearchCandidate(options);
  const {run,review}=first,manifest=review.manifest;
@@ -103,7 +105,7 @@ test('worker binding can review a new run only against an expired unused registr
  await mkdir(first.launch.launchDirectory);
  await assert.rejects(reviewResearchCandidate(expired),/candidate refused/i);
 },'worker-binding'));
-test('actual candidate review is stable, read-only and binds scope, native identity and full protected roots',()=>fixture(async f=>{
+windowsTest('actual candidate review is stable, read-only and binds scope, native identity and full protected roots',()=>fixture(async f=>{
  const a=await reviewResearchCandidate(f.options),b=await reviewResearchCandidate(f.options);assert.equal(a.digest,b.digest);assert.equal(a.run.role,'research');assert.equal(a.review.manifest.timeoutMilliseconds,null);assert.equal(a.run.taskId,f.taskId);assert.equal(a.workerBusy,false);
  assert.ok(a.protectedRoots.includes(f.options.ownerDirectory));assert.ok(a.review.manifest.privateRoots.includes(f.storage.probes));
  assert.deepEqual(await readdir(f.storage.launches),[]);assert.deepEqual(await readdir(f.options.ownerDirectory),[]);const registry=await openCodexLaunchRegistry({directory:f.storage.registration});assert.equal(registry.read().revision,0);
@@ -117,14 +119,14 @@ test('actual candidate review is stable, read-only and binds scope, native ident
  await writeFile(f.authFile,'sensitive-broken-auth-json-never-echo');await assert.rejects(reviewResearchCandidate(f.options),error=>error instanceof Error&&/Codex launch refused/.test(error.message)&&!error.message.includes('sensitive-broken'));
 
 }));
-test('stale approved source, revoked approval and missing private setup cannot produce a launch candidate',()=>fixture(async f=>{
+windowsTest('stale approved source, revoked approval and missing private setup cannot produce a launch candidate',()=>fixture(async f=>{
  const source=join(f.options.repository,PILOT_FILES[0]);const bytes=await readFile(source);await writeFile(source,'changed');await assert.rejects(reviewResearchCandidate(f.options));await writeFile(source,bytes);
  const policy={...f.state.projects[0].tasks[0].executionApproval.policy,allowedPaths:[...PILOT_FILES,CANDIDATE_CONTROLLER_FILES[0]]};const manifest=await previewProjectExecution({action:'preview_execution',projectId:f.projectId,taskId:f.taskId,policy,expectedRevision:3,idempotencyKey:'expanded-candidate-preview'},f.projectOptions);const {state}=await changeProjects({action:'approve_bound_execution',projectId:f.projectId,taskId:f.taskId,policy,inputManifestDigest:manifest.digest,expectedRevision:3,idempotencyKey:'expanded-candidate-approval'},f.projectOptions);await sealExecutionWorkspace(taskInputContext(state,f.projectId,f.taskId,policy,f.options.vaultRoots),manifest,{directory:join(f.execution,'workspaces')});await assert.rejects(reviewResearchCandidate(f.options),/candidate refused/i);
  await changeProjects({action:'revoke_execution',projectId:f.projectId,taskId:f.taskId,expectedRevision:4,idempotencyKey:'candidate-revoke-001'},f.projectOptions);await assert.rejects(reviewResearchCandidate(f.options));
  await assert.rejects(prepareResearchCandidateStorage(join(f.options.repository,'not-private','owner')));
 }));
 
-test('a fresh retry allocation keeps the recovered run’s original parent budget binding',()=>fixture(async f=>{
+windowsTest('a fresh retry allocation keeps the recovered run’s original parent budget binding',()=>fixture(async f=>{
  const first=await reviewResearchCandidate(f.options);
  const journal={directory:join(f.execution,'ledger'),authorize:()=>true,now:f.options.now};
  const run=first.run,limits=run.remaining;
@@ -159,7 +161,7 @@ test('controller pin manifest covers every local transitive TypeScript import an
  }
 });
 
-test('recovered Development and QA preserve budgets and dispatch from exact fresh grants',{timeout:180000},()=>fixture(async f=>{
+windowsTest('recovered Development and QA preserve budgets and dispatch from exact fresh grants',{timeout:180000},()=>fixture(async f=>{
  const {options,storage,projects,execution}=f,workspaces=join(execution,'workspaces');
  for(const path of DEVELOPMENT_CONTROLLER_FILES){await mkdir(dirname(join(options.repository,path)),{recursive:true});await writeFile(join(options.repository,path),'// selected fixture\n');}
  await mkdir(join(storage.root,'check-bundles'));

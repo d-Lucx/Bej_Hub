@@ -1,7 +1,7 @@
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,writeFile,rm,readFile,link} from 'node:fs/promises';
-import {join,dirname} from 'node:path';
+import {mkdtemp,realpath,mkdir,writeFile,rm,readFile,link} from 'node:fs/promises';
+import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {DatabaseSync} from 'node:sqlite';
 import {protectWindowsLaunchDirectory} from '../src/hogwarts/windows-launch-privacy.ts';
@@ -9,8 +9,10 @@ import {RunStart} from '../src/hogwarts/runtime-protocol.ts';
 import {reviewCodexLaunch} from '../src/hogwarts/codex-launch.ts';
 import {ledgerDigest} from '../src/hogwarts/run-ledger-contracts.ts';
 import {initializeCodexLaunchRegistry,openCodexLaunchRegistry} from '../src/hogwarts/codex-launch-registry.ts';
+
+const windowsTest=process.platform==='win32'?test:test.skip;
 let suite:string;
-before(async()=>{suite=await mkdtemp(join(dirname(tmpdir()),'hw-registry-suite-'));await protectWindowsLaunchDirectory(suite);});
+if(process.platform==='win32')before(async()=>{suite=await mkdtemp(join(await realpath(tmpdir()),'hw-registry-suite-'));await protectWindowsLaunchDirectory(suite);});
 after(async()=>{if(suite)await rm(suite,{recursive:true,force:true});});
 async function fixture(fn:(f:any)=>Promise<void>){const base=await mkdtemp(join(suite,'case-'));try{
  const source=join(base,'source'),inputs=join(base,'inputs');await mkdir(source);await mkdir(inputs);const executable=join(base,'codex.exe'),authFile=join(source,'auth.json');await writeFile(executable,'fixture binary');await writeFile(authFile,JSON.stringify({auth_mode:'chatgpt',tokens:{access_token:'synthetic-access-'.repeat(3),refresh_token:'synthetic-refresh-'.repeat(3),id_token:'synthetic-id-'.repeat(3),account_id:'test-account'}}));
@@ -24,19 +26,19 @@ async function fixture(fn:(f:any)=>Promise<void>){const base=await mkdtemp(join(
  await fn({base,directory,run,review,store,options,probe,probeCommand,recorded,approval,setClock:(time:string)=>clock=new Date(time)});
 }finally{await rm(base,{recursive:true,force:true});}}
 
-test('persistent exact launch approval survives reopen, rejects other scope and revokes immediately',()=>fixture(async f=>{
+windowsTest('persistent exact launch approval survives reopen, rejects other scope and revokes immediately',()=>fixture(async f=>{
  assert.equal(f.store.authorize(f.run,f.review.digest),false);const p=f.recorded();assert.equal(p.state.revision,1);const cmd=f.approval(p.probeRef);f.store.change(cmd);const reader=await openCodexLaunchRegistry({directory:f.directory,now:f.options.now});
  assert.equal(reader.authorize(f.run,f.review.digest),true);assert.equal(reader.authorize({...f.run,profileRevision:'f'.repeat(64)},f.review.digest),false);assert.equal(reader.authorize(f.run,'0'.repeat(64)),false);
  f.store.change({action:'revoke_launch',registrationId:'registry-grant-001',expectedRevision:2,idempotencyKey:'registry-revoke-cmd'});assert.equal(reader.authorize(f.run,f.review.digest),false);
 }));
 
-test('journal replay is exact and cannot revive revoked, expired or differently bound grants',()=>fixture(async f=>{
+windowsTest('journal replay is exact and cannot revive revoked, expired or differently bound grants',()=>fixture(async f=>{
  const p=f.recorded(),cmd=f.approval(p.probeRef);f.store.change(cmd);assert.equal(f.store.change(cmd).replayed,true);assert.throws(()=>f.store.change({...cmd,expiresAt:'2026-11-17T01:25:00Z'}),/refused/i);
  f.setClock('2026-11-17T01:20:00Z');assert.equal(f.store.authorize(f.run,f.review.digest),false);
  f.setClock('2026-11-17T01:00:00Z');f.store.change({action:'revoke_launch',registrationId:'registry-grant-001',expectedRevision:2,idempotencyKey:'registry-revoke-cmd'});assert.equal(f.store.change(cmd).replayed,true);assert.equal(f.store.authorize(f.run,f.review.digest),false);
 }));
 
-test('untrusted mutations and invalid probe/approval bindings create no authority',()=>fixture(async f=>{
+windowsTest('untrusted mutations and invalid probe/approval bindings create no authority',()=>fixture(async f=>{
  const reader=await openCodexLaunchRegistry({directory:f.directory,now:f.options.now});assert.throws(()=>reader.change(f.probeCommand),/refused/i);
  let checks=0;const revoked=await openCodexLaunchRegistry({...f.options,authorizeMutation:()=>++checks===1});assert.throws(()=>revoked.change(f.probeCommand),/refused/i);assert.equal(f.store.read().revision,0);
  for(const probe of [{...f.probe,checks:{...f.probe.checks,networkDenied:false}},{...f.probe,observedAt:'2026-11-17T01:01:00Z'},{...f.probe,expiresAt:'2026-11-17T02:00:01Z'}])assert.throws(()=>f.store.change({...f.probeCommand,probe}),/refused/i);
@@ -44,7 +46,7 @@ test('untrusted mutations and invalid probe/approval bindings create no authorit
  assert.equal(f.store.read().revision,1);
 }));
 
-test('transaction interruption, missing receipt or linked registry fails closed without reset',()=>fixture(async f=>{
+windowsTest('transaction interruption, missing receipt or linked registry fails closed without reset',()=>fixture(async f=>{
  const p=f.recorded();let db=new DatabaseSync(join(f.directory,'registry.sqlite'));db.exec("CREATE TRIGGER stop_change BEFORE UPDATE ON registry_state BEGIN SELECT RAISE(ABORT,'synthetic interruption'); END");db.close();assert.throws(()=>f.store.change(f.approval(p.probeRef)),/refused/i);assert.equal(f.store.read().revision,1);
  db=new DatabaseSync(join(f.directory,'registry.sqlite'));db.exec('DROP TRIGGER stop_change');db.close();f.store.change(f.approval(p.probeRef));db=new DatabaseSync(join(f.directory,'registry.sqlite'));db.exec('DELETE FROM registry_commands WHERE revision=1');db.close();assert.equal(f.store.authorize(f.run,f.review.digest),false);assert.throws(()=>f.store.read(),/refused/i);
  await link(join(f.directory,'registry.sqlite'),join(f.base,'linked.sqlite'));await assert.rejects(openCodexLaunchRegistry(f.options),/refused/i);await assert.rejects(initializeCodexLaunchRegistry(f.directory),/refused/i);

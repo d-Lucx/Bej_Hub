@@ -1,8 +1,8 @@
 import {DatabaseSync} from 'node:sqlite';
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,writeFile,readFile,rm,readdir} from 'node:fs/promises';
-import {join,dirname} from 'node:path';
+import {mkdtemp,realpath,mkdir,writeFile,readFile,rm,readdir} from 'node:fs/promises';
+import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {PassThrough} from 'node:stream';
 import {createConnection} from 'node:net';
@@ -23,7 +23,9 @@ import {policyBinding} from '../src/hogwarts/execution-binding.ts';
 import {changeRunLedger,readRunLedger} from '../src/hogwarts/run-ledger.ts';
 import {createExecutionArtifactStore} from '../src/hogwarts/execution-artifact-store.ts';
 import {buildScopedLaunchApproval} from '../src/hogwarts/development-launch-operator.ts';
-let suite:string;before(async()=>{suite=await mkdtemp(join(dirname(tmpdir()),'hw-producer-suite-'));await protectWindowsLaunchDirectory(suite);});after(async()=>{if(suite)await rm(suite,{recursive:true,force:true});});
+
+const windowsTest=process.platform==='win32'?test:test.skip;
+let suite:string;if(process.platform==='win32')before(async()=>{suite=await mkdtemp(join(await realpath(tmpdir()),'hw-producer-suite-'));await protectWindowsLaunchDirectory(suite);});after(async()=>{if(suite)await rm(suite,{recursive:true,force:true});});
 export async function producerFixture(fn:(f:any)=>Promise<void>,role:'research'|'development'='research'){const base=await mkdtemp(join(suite,'case-'));try{
  const repository=join(base,'repo'),vault=join(base,'vault'),source=join(base,'source'),probes=join(base,'probes'),workspaces=join(base,'snapshots'),execution=join(repository,'data','hogwarts-execution'),registry=join(base,'registry');
  const owner=join(base,'owner'),artifacts=join(base,'artifacts'),launches=join(base,'launches');
@@ -73,12 +75,12 @@ export async function producerFixture(fn:(f:any)=>Promise<void>,role:'research'|
  await fn({base,repository,owner,artifacts,launch,review,run,registry,options,originalInput:join(workspaces,sealed.reference.slice(10),'inputs','a.ts'),get starts(){return starts;},get stops(){return stops;},unconfirm:()=>confirmed=false,setLoopback:(value:string)=>{loopback=value;},disablePositiveControl:()=>{controlConnects=false;},setCliArtifacts:(emit:typeof emitCliArtifacts)=>{emitCliArtifacts=emit;}});
 }finally{await rm(base,{recursive:true,force:true});}}
 
-test('fixed producer registers only derived complete no-model evidence and leaves target launch unused',()=>producerFixture(async f=>{
+windowsTest('fixed producer registers only derived complete no-model evidence and leaves target launch unused',()=>producerFixture(async f=>{
  const produced=await runCodexLaunchProbe(f.options);assert.equal(f.starts,1);assert.equal(f.stops,1);assert.equal(produced.probe.checks.modelTurnStarted,false);await assert.rejects(readdir(f.launch.launchDirectory),/ENOENT/);
  const original=produced.probe.configurationDigest;produced.probe.configurationDigest='0'.repeat(64);
  await produced.register(f.registry,{expectedRevision:0,idempotencyKey:'producer-record-cmd'});const store=await openCodexLaunchRegistry({directory:f.registry});assert.equal(store.read().probes[0].probe.configurationDigest,original);assert.equal(store.read().approvals.length,0);
 }));
-test('ambiguous loopback observations retain diagnostics without minting a containment proof',()=>producerFixture(async f=>{
+windowsTest('ambiguous loopback observations retain diagnostics without minting a containment proof',()=>producerFixture(async f=>{
  for(const outcome of ['timed_out','connection_refused']){
   const existing=await readdir(f.options.probeDirectory);
   f.setLoopback(outcome);
@@ -97,7 +99,7 @@ test('ambiguous loopback observations retain diagnostics without minting a conta
  const registry=await openCodexLaunchRegistry({directory:f.registry});
  assert.equal(registry.read().revision,0);
 }));
-test('a ready producer that exits without a frame records its failure stage and keeps the lock',()=>producerFixture(async f=>{
+windowsTest('a ready producer that exits without a frame records its failure stage and keeps the lock',()=>producerFixture(async f=>{
  const startJob=async()=>({
   stdin:new PassThrough(),stdout:new PassThrough(),stderr:new PassThrough(),supervisorPid:1,controlManifestPath:'fixture',
   ready:Promise.resolve({pid:123}),completion:Promise.resolve({confirmed:true,reason:'exit',activeProcesses:0 as const,exitCode:1}),
@@ -115,7 +117,7 @@ test('a ready producer that exits without a frame records its failure stage and 
  assert.equal(evidence.lastCompletion.activeProcesses,0);
  assert.ok((await readdir(f.options.executionDirectory)).includes('worker.lock'));
 }));
-test('Windows timeout needs the exact opt-in, isolated positive control and both negative controls',()=>producerFixture(async f=>{
+windowsTest('Windows timeout needs the exact opt-in, isolated positive control and both negative controls',()=>producerFixture(async f=>{
  f.options.verifyReview=async()=>{
   await openCodexLaunchRegistry({directory:f.registry});
   return f.review;
@@ -140,7 +142,7 @@ test('Windows timeout needs the exact opt-in, isolated positive control and both
 const sandboxLog='sandbox.2026-12-06.log';
 const sandboxLine='[2026-12-06 01:22:00.012 local.std] MXC pid=123 phase=spawn child_pid=456\r\n';
 
-test('Windows probe verifies and removes sandbox logs and bootstrap aliases in both synthetic CLI homes',()=>producerFixture(async f=>{
+windowsTest('Windows probe verifies and removes sandbox logs and bootstrap aliases in both synthetic CLI homes',()=>producerFixture(async f=>{
  f.setLoopback('os_timed_out');
  f.setCliArtifacts(async(cli:string)=>{
   const sandbox=join(cli,'.sandbox'),aliases=join(cli,'tmp','arg0-windows','codex-arg0abc123');
@@ -161,7 +163,7 @@ test('Windows probe verifies and removes sandbox logs and bootstrap aliases in b
  assert.equal((await openCodexLaunchRegistry({directory:f.registry})).read().revision,1);
 }));
 
-test('Windows probe leaves unexpected or secret-like sandbox artifacts private and registers no proof',()=>producerFixture(async f=>{
+windowsTest('Windows probe leaves unexpected or secret-like sandbox artifacts private and registers no proof',()=>producerFixture(async f=>{
  f.setLoopback('os_timed_out');
  for(const artifact of [{name:'unexpected.log',text:sandboxLine},{name:sandboxLog,text:sandboxLine.replace('child_pid=456','access_token=synthetic-secret')}]){
   f.setCliArtifacts(async(cli:string)=>{
@@ -181,7 +183,7 @@ test('Windows probe leaves unexpected or secret-like sandbox artifacts private a
  }
  assert.equal((await openCodexLaunchRegistry({directory:f.registry})).read().revision,0);
 }));
-test('denied, unconfirmed or surviving-descendant outcomes never grant authority or release recovery',async()=>{
+windowsTest('denied, unconfirmed or surviving-descendant outcomes never grant authority or release recovery',async()=>{
  for(const mode of ['native','descendant'])await producerFixture(async f=>{
   await assert.rejects(runCodexLaunchProbe({...f.options,authorizeProbe:()=>false}),/refused/i);assert.equal(f.starts,0);
   if(mode==='native')f.unconfirm();else f.options.processAbsent=()=>false;
@@ -190,7 +192,7 @@ test('denied, unconfirmed or surviving-descendant outcomes never grant authority
  });
 });
 
-test('Research recovery CLI requires the exact zero-active receipt and retains unknown usage',()=>producerFixture(async f=>{
+windowsTest('Research recovery CLI requires the exact zero-active receipt and retains unknown usage',()=>producerFixture(async f=>{
  const produced=await runCodexLaunchProbe(f.options);
  const savedProbe=await produced.register(f.registry,{expectedRevision:0,idempotencyKey:'research-recovery-probe'});
  const {run}=f;
@@ -239,7 +241,7 @@ test('Research recovery CLI requires the exact zero-active receipt and retains u
  assert.ok(!(await readdir(f.options.executionDirectory)).includes('worker.lock'));
 }));
 
-test('Development proof binds both seals and can approve only the exact Development run',()=>producerFixture(async f=>{
+windowsTest('Development proof binds both seals and can approve only the exact Development run',()=>producerFixture(async f=>{
  assert.equal(f.review.manifest.scope,'development-native-launch');
  await assert.rejects(reviewCodexLaunch({...f.launch,brief:'Changed after review'}),/refused/i);
  await writeFile(f.originalInput,'changed');

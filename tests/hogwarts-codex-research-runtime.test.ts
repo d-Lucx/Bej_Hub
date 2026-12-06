@@ -3,8 +3,8 @@ import {existsSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,writeFile,readFile,rm,readdir} from 'node:fs/promises';
-import {join,dirname} from 'node:path';
+import {mkdtemp,realpath,mkdir,writeFile,readFile,rm,readdir} from 'node:fs/promises';
+import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {PassThrough,Writable} from 'node:stream';
 import {protectWindowsLaunchDirectory} from '../src/hogwarts/windows-launch-privacy.ts';
@@ -24,8 +24,10 @@ import type {WindowsJobHandle} from '../src/hogwarts/windows-job.ts';
 import {readAgentRoster,seedAgentRoster} from '../src/hogwarts/agent-manifests.ts';
 import {reviewRunVaultMemory,saveRunVaultLesson} from '../src/hogwarts/vault-run-memory.ts';
 import {projectRunStatus} from '../src/hogwarts/run-status.ts';
+
+const windowsTest=process.platform==='win32'?test:test.skip;
 let root:string;
-before(async()=>{root=await mkdtemp(join(dirname(tmpdir()),'hw-runtime-suite-'));await protectWindowsLaunchDirectory(root);});
+if(process.platform==='win32')before(async()=>{root=await mkdtemp(join(await realpath(tmpdir()),'hw-runtime-suite-'));await protectWindowsLaunchDirectory(root);});
 after(async()=>{if(root)await rm(root,{recursive:true,force:true});});
 async function fixture(fn:(f:any)=>Promise<void>,config:{reference?:boolean;minutes?:number;advanceToRead?:number;development?:boolean;expiredParent?:boolean;memory?:boolean;fault?:boolean}={}){const base=await mkdtemp(join(root,'case-'));try{
  const repository=join(base,'repo'),vault=join(base,'vault'),projects=join(base,'projects'),workspaces=join(base,'snapshots'),execution=join(base,'execution'),artifacts=join(base,'artifacts'),sourceHome=join(base,'source');
@@ -112,7 +114,7 @@ async function persistedRuntime(f:any){
  writer.change({action:'approve_launch',expectedRevision:1,idempotencyKey:'runtime-registry-approve',registrationId:'runtime-registration-001',run:f.run,review,probeRef:p.probeRef,credentialStaging:true,expiresAt:'2026-11-17T01:20:00Z'});
  return {runtime,review,writer};
 }
-test('assembled runtime uses persisted approval, reserves before native startup and settles a durable scoped artifact',()=>fixture(async f=>{
+windowsTest('assembled runtime uses persisted approval, reserves before native startup and settles a durable scoped artifact',()=>fixture(async f=>{
  const {runtime}=await persistedRuntime(f);
  const result=await runtime.execute();assert.equal(f.content,'approved source only');assert.equal(f.models,1);assert.equal(f.stops,1);
  const ledger=await f.readLedger();assert.equal(ledger.runs[0].state,'completed');assert.equal(ledger.runs[0].usage.tokens,12);assert.equal(ledger.runs[0].usage.costMicrousd,null);
@@ -130,7 +132,7 @@ async function setupVaultMemory(f:any){
  return {vaultFixture,request,review};
 }
 
-test('the assembled Codex run injects reviewed lesson context and audits a sanitized, deduplicated lesson',()=>fixture(async f=>{
+windowsTest('the assembled Codex run injects reviewed lesson context and audits a sanitized, deduplicated lesson',()=>fixture(async f=>{
  const {vaultFixture,request,review}=await setupVaultMemory(f);
  const prior=await review();
  assert.equal((await saveRunVaultLesson({...request,expected:prior!.review,lesson:'stale-input'})).outcome,'saved');
@@ -157,7 +159,7 @@ test('the assembled Codex run injects reviewed lesson context and audits a sanit
  assert.equal((await readdir(lessonsDir)).length,2);
 },{memory:true}));
 
-test('a durably settled structured Codex fault records only its bounded lesson',()=>fixture(async f=>{
+windowsTest('a durably settled structured Codex fault records only its bounded lesson',()=>fixture(async f=>{
  const {vaultFixture,review}=await setupVaultMemory(f);
  f.options={...f.options,vaultFixture,launch:{...f.options.launch,vaultMemory:(await review())!.review}};
  const {runtime}=await persistedRuntime(f);
@@ -167,7 +169,7 @@ test('a durably settled structured Codex fault records only its bounded lesson',
  assert.deepEqual(runs[0].vaultMemory,{outcome:'saved',lesson:'rate-limited'});
 },{memory:true,fault:true}));
 
-test('changing the selected lesson context after approval prevents Codex startup',()=>fixture(async f=>{
+windowsTest('changing the selected lesson context after approval prevents Codex startup',()=>fixture(async f=>{
  const {vaultFixture,request,review}=await setupVaultMemory(f);
  const initial=(await review())!.review;
  f.options={...f.options,vaultFixture,launch:{...f.options.launch,vaultMemory:initial}};
@@ -178,7 +180,7 @@ test('changing the selected lesson context after approval prevents Codex startup
  assert.equal((await f.readLedger()).runs.length,0);
 },{memory:true}));
 
-test('Development runtime admits a sealed patch and publishes a change set after exact check approval',()=>fixture(async f=>{
+windowsTest('Development runtime admits a sealed patch and publishes a change set after exact check approval',()=>fixture(async f=>{
  const calls:string[]=[],hash='a'.repeat(64),draft={digest:hash,candidateRef:'change-workspace:'+hash},registrationRef='check-registration:'+hash;
  f.development.approveCheck=async (review:typeof draft)=>{
   assert.deepEqual(review,draft);calls.push('approve');return hash;
@@ -206,26 +208,26 @@ test('Development runtime admits a sealed patch and publishes a change set after
  const artifact=await store.readChangeSet(result.artifactManifestRef);assert.equal(artifact.manifest.state,'proposed');
 }, {development:true,expiredParent:true}));
 
-test('persisted revocation and exact brief/root/identity gates reject before native or credential staging',()=>fixture(async f=>{
+windowsTest('persisted revocation and exact brief/root/identity gates reject before native or credential staging',()=>fixture(async f=>{
  const {runtime,writer}=await persistedRuntime(f);writer.change({action:'revoke_launch',registrationId:'runtime-registration-001',expectedRevision:2,idempotencyKey:'runtime-registry-revoke'});await assert.rejects(runtime.execute(),/registration|refused|approval/i);assert.equal(f.spawns,0);assert.equal((await f.readLedger()).revision,0);await assert.rejects(readdir(f.options.launch.launchDirectory),/ENOENT/);
  for(const patch of [{launch:{...f.options.launch,brief:'changed'}},{launch:{...f.options.launch,inputs:f.base}},{identity:{...f.options.identity,profileRevision:'f'.repeat(64)}}])await assert.rejects(async()=>{const invalid=await createCodexResearchRuntime({...f.options,...patch});await invalid.review();},/refused|bound|identity/i);
 }));
 
-test('registration revocation during native preparation prevents a thread or turn and retains unknown ledger evidence',()=>fixture(async f=>{
+windowsTest('registration revocation during native preparation prevents a thread or turn and retains unknown ledger evidence',()=>fixture(async f=>{
  const runtime=await createCodexResearchRuntime(f.options),review=await runtime.review();f.approve(review.digest);f.revokeOnAccount();const original=await readFile(f.authFile);
  await assert.rejects(runtime.execute(),/refused|authority|revok|registration|termination/i);assert.equal(f.models,0);assert.equal(f.threads,0);assert.equal(f.stops,1);assert.equal((await f.readLedger()).runs[0].state,'unknown');assert.deepEqual(await readFile(f.authFile),original);
 }));
 
-test('revocation after durable read receipt suppresses private tool output and retains recovery evidence',()=>fixture(async f=>{
+windowsTest('revocation after durable read receipt suppresses private tool output and retains recovery evidence',()=>fixture(async f=>{
  const runtime=await createCodexResearchRuntime(f.options),review=await runtime.review();f.approve(review.digest);f.revokeOnOutput();
  await assert.rejects(runtime.execute(),/termination|refused|closed/i);assert.equal(f.models,1);assert.equal(f.content,'');assert.equal(f.stops,1);assert.equal((await f.readLedger()).runs[0].state,'unknown');
  const db=new DatabaseSync(join(f.options.directories.artifacts,'artifacts.sqlite'),{readOnly:true});try{assert.equal((db.prepare("SELECT COUNT(*) AS n FROM publications WHERE kind='read_file'").get() as {n:number}).n,1);assert.equal((db.prepare("SELECT COUNT(*) AS n FROM publications WHERE kind='research'").get() as {n:number}).n,0);}finally{db.close();}
 }));
 
-test('lost migration evidence during a turn denies tool content and retains the worker for recovery',()=>fixture(async f=>{
+windowsTest('lost migration evidence during a turn denies tool content and retains the worker for recovery',()=>fixture(async f=>{
  const runtime=await createCodexResearchRuntime(f.options),review=await runtime.review();f.approve(review.digest);f.loseMigrationOnTool();
  await assert.rejects(runtime.execute(),/migration|termination|refused|closed/i);assert.equal(f.content,'');assert.equal(f.stops,1);
  const ledger=await f.readLedger();assert.equal(ledger.activeRunId,f.run.runId);assert.notEqual(ledger.runs[0].state,'completed');assert.ok((await readdir(f.options.directories.execution)).includes('worker.lock'));
 }));
 
- test('reference-default and thirty-minute runs renew bounded read grants under advancing wall clocks',async()=>{for(const reference of [true,false])await fixture(async f=>{const {runtime,review}=await persistedRuntime(f);assert.equal(review.manifest.timeoutMilliseconds,reference?null:1800000);await runtime.execute();assert.equal(f.content,'approved source only');assert.equal((await f.readLedger()).runs[0].state,'completed');},{reference,minutes:30,advanceToRead:660000});});
+ windowsTest('reference-default and thirty-minute runs renew bounded read grants under advancing wall clocks',async()=>{for(const reference of [true,false])await fixture(async f=>{const {runtime,review}=await persistedRuntime(f);assert.equal(review.manifest.timeoutMilliseconds,reference?null:1800000);await runtime.execute();assert.equal(f.content,'approved source only');assert.equal((await f.readLedger()).runs[0].state,'completed');},{reference,minutes:30,advanceToRead:660000});});
