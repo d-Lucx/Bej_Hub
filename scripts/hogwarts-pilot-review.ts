@@ -1,0 +1,11 @@
+import {writeFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {buildPilotReview,pilotReviewMarkdown} from '../src/hogwarts/pilot-review.ts';
+const args=process.argv.slice(2);
+const queue=args.length===2&&args[0]==='--purpose'&&args[1]==='queue-intent';
+if(args.length&&!queue)throw Error('Use no arguments or --purpose queue-intent to write a read-only scope draft.');
+const review=await buildPilotReview({purpose:queue?'queue-intent':undefined});
+const artifact=queue?'docs/HOGWARTS-QUEUE-INTENT-SCOPE-REVIEW.md':'docs/HOGWARTS-PILOT-REVIEW.md';
+const queueAcceptance=queue?'\n## Queue and heartbeat acceptance\n\nApproval of this scope lets the operator save the exact task and approve the three reviewed inputs. The first live queue record then requires approval of its exact intent digest. A later native run requires separate containment, launch grant and Start decisions. Once separately started, the configured Codex model may process the three approved source files remotely. Verify two advancing heartbeats for the same reservation and a native termination receipt with zero active processes.\n':'';
+await writeFile(resolve(artifact),pilotReviewMarkdown(review)+queueAcceptance,'utf8');
+console.log(JSON.stringify({artifact,projectId:review.project.id,taskId:review.task.id,taskSaved:review.task.saved,packageDigest:review.digest,inputManifestDigest:review.inputManifestDigest,model:review.policy.model,modelSource:review.modelSource,...review.effects}));
