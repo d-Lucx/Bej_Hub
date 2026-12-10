@@ -1662,6 +1662,26 @@ On `2026-12-06T12:20:26.305Z` (`20:20:26.305 Asia/Manila`), the approved review 
 
 Readback verified the launch directory, the native receipt, and proposed brief digest `e4995458748c8d2ccfe1d733ebf5a5973d0c0b90861a2a6d8962071992e7d63a`. Ledger `499` and registry `35` stayed unchanged. Redacted Codex login status confirmed the primary ChatGPT login, and its file metadata matched the pre-cleanup snapshot. Hub PID `2108` and build `Y8ER9knJ_e-MGKWVOP3i2`, Secretary PID `11924`, and Discord reader PID `15528` retained their start times. The reader lock still matched PID `15528` and its original modification time.
 
+### December 10 stale-input Research scope preview
+
+The December 10 read-only preview used purpose `stale-input-approval-regression`. The task remains unsaved. The proposed task `4047cebdfb390912707dde8b` is bound to project `d16fc994a91f31684a2d9818` at revision `26`, idle ledger `499`, and launch registry `35`. The controller pin SHA-256 is `b55daf2a0a21754dda1e3586e9b4b643e2eaf7b31d2cb56d2ebd7a8d85f5e5ce`.
+
+| Repository-relative input | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `src/hogwarts/execution-binding.ts` | 5528 | `555cd76a952aad97e304c8224007b092188898ef039f5b0b0f7365d02d7ccf47` |
+| `src/hogwarts/research-candidate.ts` | 23177 | `11d507313a72c044bfa7d8ea07c7c7a8628282001cf6a100ed14da0d03ec77e2` |
+| `tests/hogwarts-research-candidate.test.ts` | 34423 | `e169ef74ddb200743a2a40271eaec513b7c324579df182016bcdd3e4fe30f33f` |
+
+- Manifest SHA-256 `775204f3aad79088930823501c6c056499e266688a9ff2cb950076bb2ae0f539`
+- Scope preview SHA-256 `6f7ac0e0c1e77473e80e1e1169f0cd19bd780e5aff1580650293aaf7cdd65be3`
+- Derived workspace reference `workspace:c433dba2c8fd2c128b4edbb5dac35a292370d3791e582bf2ee92f21eedab7fbe`
+- The verified broker review selected zero prior lessons and confirmed that `learning-85ca6ac941d9600cafbce4e1` remains eligible for append. Live acceptance requires an independently verified new note, matching run/task/evidence provenance, a durable `saved / stale-input` outcome, and a zero-active native receipt.
+- Credential preflight found six retained login files in earlier completed or recovered launch homes. Only file presence and run state were checked. Their contents and the files themselves were left untouched. No login file exists for this proposed task.
+
+Core TypeScript and the web source check passed. The web source check excluded pre-existing generated route types from the live build. The focused scope, Windows candidate, and controller pin tests passed. The full Windows npm run reported 587 passes and one time-limit cancellation. The timed-out Development fixture passed in isolation under the same 120-second deadline. A post-test readback confirmed the exact preview, controller pin, revisions, worker state, and retained-file inventory.
+
+Approval of this exact refreshed scope is the next decision. Bound execution approval and a verified seal must come before the separately approved differential no-model probe, exact staging grant, and Conditional Start.
+
 ### December 6 Manila overnight slot preflight
 
 Fresh Secretary SQLite backup `Bej-Secretary/.bej-local/backups/phase-one-overnight-pretest-20261206T011414195390Z/state.sqlite3` passed `PRAGMA integrity_check`. SHA-256 `2666cbdba762f8a26d7557c15bbdcdf8741789ac736087d723a97377461caca6`. The read-only planner preview rejected a locked routine `23:30–23:35` Manila block for December 6 because personal availability ends at `22:00`. The bridge arms by saved plan and selected channel. No valid single-item plan or reminder was created, and existing plans, tasks, and calendar blocks were left in place.

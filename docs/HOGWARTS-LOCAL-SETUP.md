@@ -32,9 +32,13 @@ The pairing CLI loads the same environment files as Hub, including `BEJ_HOGWARTS
 
 ### Windows Startup
 
-The current user's Startup folder contains `Bej-Hub.cmd`. It calls `scripts/Start-BejHub.ps1` to start Secretary on `127.0.0.1:8766` and the built Hub web app on `127.0.0.1:3000`. Secretary retains its `--no-open` launch mode. The script checks both ports, skips services that are already listening on loopback, and attempts each start independently. Hub startup logs are in `data/diagnostics/bej-hub-startup.stdout.log` and `data/diagnostics/bej-hub-startup.stderr.log`.
+The current user's Startup folder contains `Bej Hub.lnk`. It runs `scripts/Start-BejHubTray.vbs` through the Windows GUI script host and starts the PowerShell tray hidden. Its green **b** menu opens the Hub, shows both loopback listener states, refreshes status, and quits the tray without stopping services.
 
-The combined script started Hub while Secretary was online. Invoking the installed Startup entry again left both listener PIDs unchanged. A fresh Windows sign-in remains the final Startup acceptance check. The previous entry is backed up at `tmp/Bej-Secretary.startup-backup.cmd`.
+The tray runs the existing `Start-BejHub.ps1` in a hidden child. That launcher checks both ports, keeps healthy listeners in place, starts missing services independently, and checks Hub readiness before requesting Discord reader startup. Secretary still uses `pythonw.exe --no-open` and owns its separate tray icon. Startup diagnostics are in `data/diagnostics/`, with `bej-hub-tray-startup.*.log` for the bootstrap and `bej-hub-startup.*.log` for the Hub server.
+
+The installed setup has two Discord bot identities in the same private channel. Secretary uses its Credential Manager entry for outbound reminders. Hub's scheduled Gateway reader receives office interactions. Hub reads Secretary state through the paired local HTTP bridge.
+
+Test the tray without starting services with `cscript //NoLogo scripts/Start-BejHubTray.vbs --check-only` from the repository. The legacy console launcher is archived as `tmp/Bej-Hub.console-startup-20261210T141953065Z.cmd`. A fresh Windows sign-in remains the final Startup acceptance check.
 
 Revoke local owner sessions:
 

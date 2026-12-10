@@ -26,11 +26,20 @@ export const QUEUE_INTENT_TASK_KEY='native-queue-intent-research-20261120';
 const QUEUE_INTENT_FILES=Object.freeze(['src/hogwarts/queue-intents.ts','src/hogwarts/queue-review.ts','src/hogwarts/worker-heartbeat.ts']);
 export const EMERGENCY_STOP_LIVE_TASK_KEY='native-emergency-stop-live-research-20261125';
 const EMERGENCY_STOP_LIVE_FILES=Object.freeze(['src/hogwarts/operator-handler.ts','src/hogwarts/worker-stop.ts','src/hogwarts/worker-admission.ts']);
-export type ResearchPurpose='worker-inspection'|'worker-binding'|'queue-intent'|'emergency-stop-live';
+export const STALE_INPUT_RESEARCH_TASK_KEY='phase3-stale-input-approval-regression-v1';
+const STALE_INPUT_RESEARCH_FILES=Object.freeze(['src/hogwarts/execution-binding.ts','src/hogwarts/research-candidate.ts','tests/hogwarts-research-candidate.test.ts']);
+export type ResearchPurpose='worker-inspection'|'worker-binding'|'queue-intent'|'emergency-stop-live'|'stale-input-approval-regression';
 
 export function researchTaskScope(projectId:string,purpose?:ResearchPurpose){
  if(purpose===undefined)return {task:pilotTask(projectId),files:PILOT_FILES};
  if(purpose==='worker-inspection')return {task:workerInspectionTask(),files:WORKER_INSPECTION_FILES};
+ if(purpose==='stale-input-approval-regression'){
+  const task:ProjectTask={id:hash(STALE_INPUT_RESEARCH_TASK_KEY).slice(0,24),title:'Stale-input approval regression',
+   brief:'Read only the three selected files. Trace how a changed input invalidates a stale approval. Cite the relevant symbols and describe a read-only regression check that would verify refusal without executing it. Report what the source supports and identify any untested assumptions.',
+   acceptance:'Return one proposed research brief with a source-grounded root cause, fix pattern, and verification rule for stale approval rejection. Distinguish source analysis from tests actually run. No edits, commands, personal notes, or external calls.',
+   status:'planned',development:[],reviews:[]};
+  return {task,files:STALE_INPUT_RESEARCH_FILES};
+ }
  if(purpose==='emergency-stop-live'){
   const task:ProjectTask={id:hash(EMERGENCY_STOP_LIVE_TASK_KEY).slice(0,24),title:'Emergency stop cancellation · native live acceptance',
    brief:'Read only the three sealed operator/stop/admission files. Summarize the emergency stop digest check, controller receipt path, and driver termination settlement. Cite source paths and symbols without modifying files.',

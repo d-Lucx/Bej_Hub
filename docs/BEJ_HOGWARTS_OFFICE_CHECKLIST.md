@@ -1,6 +1,6 @@
 # Bej Hub — Hogwarts implementation checklist
 
-Source: [master prompt](BEJ_HOGWARTS_OFFICE_MASTER_PROMPT.md). Last reviewed: **2026-12-06**.
+Source: [master prompt](BEJ_HOGWARTS_OFFICE_MASTER_PROMPT.md). Last reviewed: **2026-12-10**.
 
 This is the implementation progress record. `[x]` means the stated deliverable has evidence; `[ ]` means it still needs work or live verification. A decision, mock test, persona or approval form does not prove that an agent/connector runs. Completed code and live acceptance are separate items. No overall percentage is used because tasks differ greatly in size.
 
@@ -544,6 +544,7 @@ All five `test_hub_outlook` fixture tests passed, including exact digest validat
 
 | Date | Change | Evidence / remaining work |
 | --- | --- | --- |
+| 2026-12-10 | Stale-input Research scope and hidden Hub tray startup | Refreshed the three-file Research scope and controller pins. Task save and the live lesson are pending separate approvals. Installed the hidden Hub tray Startup shortcut and verified CheckOnly initialization and teardown. Both TypeScript source checks and the three focused tests passed. Windows npm test passed 587 of 588 cases, and the single timed-out fixture passed on a serial rerun. [Research preview](HOGWARTS-RUN-LEDGER-VERIFICATION.md#december-10-stale-input-research-scope-preview) · [Windows Startup](HOGWARTS-LOCAL-SETUP.md#windows-startup) |
 | 2026-12-06 | Canonical temporary directories for test fixtures | Eight suites create fixtures under the resolved OS temp directory. The platform guard simulation passed three portable checks and skipped 58 Windows NTFS cases. Core TypeScript passed. With an ACL-approved Windows TEMP, the focused run passed 59 of 61 cases and hit two test time limits. The full Windows npm run passed 582 of 586 cases, with four test timeouts and no temp-path permission errors. All four cases passed on a serial rerun. GitHub Actions Ubuntu CI passed on commit `d269d14` ([Checks / check (push) Successful](https://github.com/d-Lucx/Bej_Hub/actions/runs/47662006117)). |
 | 2026-12-06 | Approved staged-login cleanup after completed Research | Verified the exact reviewed file identity and ACL, removed only the retained staged copy, and confirmed the primary login, private brief, receipt, registry `35`, idle ledger `499`, and running services. Positive live lesson append remains open. [Cleanup verification](HOGWARTS-RUN-LEDGER-VERIFICATION.md#approved-single-file-cleanup-after-completed-research) |
 | 2026-12-06 | Completed live ConPTY Research on the tool-format release | Registry `35` recorded the grant. Idle ledger `499` links the verified three-file Research brief and zero-active native receipt. The broker recorded `no_insight`. Positive live lesson append and separately approved staged-login cleanup remain open. [Live completion and cleanup review](HOGWARTS-RUN-LEDGER-VERIFICATION.md#completed-tool-format-research-run-and-staged-login-cleanup-review) |

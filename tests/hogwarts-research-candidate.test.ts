@@ -5,7 +5,8 @@ import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {protectWindowsLaunchDirectory} from '../src/hogwarts/windows-launch-privacy.ts';
 import {prepareResearchCandidateStorage,reviewResearchCandidate,CANDIDATE_CONTROLLER_FILES,DEVELOPMENT_CONTROLLER_FILES,QA_CONTROLLER_FILES,researchCandidateMarkdown,storeResearchCandidate,probeApprovedResearchCandidate} from '../src/hogwarts/research-candidate.ts';
-import {PILOT_FILES,researchTaskScope,WORKER_INSPECTION_FILES,WORKER_INSPECTION_TASK_KEY,WORKER_BINDING_TASK_KEY,QUEUE_INTENT_TASK_KEY,EMERGENCY_STOP_LIVE_TASK_KEY,type ResearchPurpose} from '../src/hogwarts/pilot-review.ts';
+import {PILOT_FILES,researchTaskScope,WORKER_INSPECTION_FILES,WORKER_INSPECTION_TASK_KEY,WORKER_BINDING_TASK_KEY,QUEUE_INTENT_TASK_KEY,EMERGENCY_STOP_LIVE_TASK_KEY,STALE_INPUT_RESEARCH_TASK_KEY,type ResearchPurpose} from '../src/hogwarts/pilot-review.ts';
+import {extractRunLesson} from '../src/hogwarts/vault-run-memory.ts';
 import {referenceBudgetControl} from '../src/hogwarts/execution-policy.ts';
 import {changeProjects,previewProjectExecution} from '../src/hogwarts/projects.ts';
 import {taskInputContext} from '../src/hogwarts/execution-binding.ts';
@@ -43,7 +44,7 @@ async function fixture(fn:(f:any)=>Promise<void>,purpose?:ResearchPurpose){const
  let {state}=await changeProjects({action:'create_project',name:'Candidate project',repository,expectedRevision:0,idempotencyKey:'candidate-project-001'},projectOptions);
  const projectId=state.projects[0].id,{task,files:selectedFiles}=researchTaskScope(projectId,purpose);
  for(const path of new Set([...selectedFiles,...CANDIDATE_CONTROLLER_FILES])){await mkdir(dirname(join(repository,path)),{recursive:true});await writeFile(join(repository,path),'// selected fixture\n');}
- const taskKeys={ 'worker-binding':WORKER_BINDING_TASK_KEY,'worker-inspection':WORKER_INSPECTION_TASK_KEY,'queue-intent':QUEUE_INTENT_TASK_KEY,'emergency-stop-live':EMERGENCY_STOP_LIVE_TASK_KEY };
+ const taskKeys={ 'worker-binding':WORKER_BINDING_TASK_KEY,'worker-inspection':WORKER_INSPECTION_TASK_KEY,'queue-intent':QUEUE_INTENT_TASK_KEY,'emergency-stop-live':EMERGENCY_STOP_LIVE_TASK_KEY,'stale-input-approval-regression':STALE_INPUT_RESEARCH_TASK_KEY };
  const idempotencyKey=purpose?taskKeys[purpose]:'pilot-research-'+projectId;
  ({state}=await changeProjects({action:'create_task',projectId,title:task.title,brief:task.brief,acceptance:task.acceptance,expectedRevision:1,idempotencyKey},projectOptions));
  const policy={model:'pinned-model',allowedPaths:[...selectedFiles],tools:['read_files'] as ['read_files'],maxMinutes:30,tokenBudget:100000,maxCostUsd:0,budgetControl:referenceBudgetControl()};
@@ -52,6 +53,22 @@ async function fixture(fn:(f:any)=>Promise<void>,purpose?:ResearchPurpose){const
  applyExecutionMigration({directory:execution,reviewedDigest:previewExecutionMigration(execution).digest});await sealExecutionWorkspace(taskInputContext(state,projectId,task.id,policy,[vault]),manifest,{directory:join(execution,'workspaces')});
  const options={repository,ownerDirectory:owner,executable,authFile,vaultRoots:[vault],now};const storage=await prepareResearchCandidateStorage(owner);await fn({options,storage,projects,execution,state,projectOptions,taskId:task.id,projectId,authFile});
  }finally{await rm(base,{recursive:true,force:true});}}
+const staleInputFiles=['src/hogwarts/execution-binding.ts','src/hogwarts/research-candidate.ts','tests/hogwarts-research-candidate.test.ts'];
+test('stale-input Research has a distinct task and a fixed lesson-oriented source scope',()=>{
+ const {task,files}=researchTaskScope('1'.repeat(24),'stale-input-approval-regression');
+ assert.equal(task.id,createHash('sha256').update(STALE_INPUT_RESEARCH_TASK_KEY).digest('hex').slice(0,24));
+ assert.notEqual(task.id,researchTaskScope('1'.repeat(24),'worker-binding').task.id);
+ assert.deepEqual(files,staleInputFiles);
+ assert.equal(extractRunLesson(task.acceptance),'stale-input');
+});
+windowsTest('stale-input candidate reviews only the approved three files without staging or starting',()=>fixture(async f=>{
+ const candidate=await reviewResearchCandidate({...f.options,purpose:'stale-input-approval-regression',windowsLoopbackComparison:true});
+ assert.equal(candidate.run.taskId,f.taskId);
+ assert.deepEqual(candidate.parentApproval.inputManifest?.files.map(file=>file.path),staleInputFiles);
+ assert.deepEqual(candidate.run.policy.tools,['read_files']);
+ assert.equal(candidate.windowsLoopbackComparison,true);
+ assert.deepEqual(await readdir(f.storage.launches),[]);
+},'stale-input-approval-regression'));
 windowsTest('worker inspection selects its own approved task and two sealed files',()=>fixture(async f=>{
  await assert.rejects(reviewResearchCandidate(f.options),/candidate refused/i);
  const candidate=await reviewResearchCandidate({...f.options,purpose:'worker-inspection'});

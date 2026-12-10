@@ -7,9 +7,9 @@ if(!['prepare','probe'].includes(mode??'')||args.length%2!==0)throw Error('Use p
 const values=new Map<string,string>();for(let i=0;i<args.length;i+=2){if(!['--executable','--reviewed-digest','--purpose','--loopback-proof','--retry-expired-registration'].includes(args[i])||values.has(args[i])||!args[i+1])throw Error('Unsupported candidate argument.');values.set(args[i],args[i+1]);}
 const executable=values.get('--executable');if(!executable||!isAbsolute(executable)||resolve(executable)!==executable||!executable.toLowerCase().endsWith('.exe'))throw Error('A canonical installed native Codex executable is required.');
 const purpose=values.get('--purpose');
-if(purpose!==undefined&&purpose!=='worker-inspection'&&purpose!=='worker-binding'&&purpose!=='queue-intent'&&purpose!=='emergency-stop-live')throw Error('Unsupported Research candidate purpose.');
+if(purpose!==undefined&&purpose!=='worker-inspection'&&purpose!=='worker-binding'&&purpose!=='queue-intent'&&purpose!=='emergency-stop-live'&&purpose!=='stale-input-approval-regression')throw Error('Unsupported Research candidate purpose.');
 const proof=values.get('--loopback-proof');
-if(proof!==undefined&&(proof!=='differential'||(purpose!=='worker-binding'&&purpose!=='queue-intent'&&purpose!=='emergency-stop-live')))throw Error('Unsupported loopback proof mode.');
+if(proof!==undefined&&(proof!=='differential'||(purpose!=='worker-binding'&&purpose!=='queue-intent'&&purpose!=='emergency-stop-live'&&purpose!=='stale-input-approval-regression')))throw Error('Unsupported loopback proof mode.');
 const retryExpiredRegistration=values.get('--retry-expired-registration');
 const options:ResearchCandidateOptions={executable,purpose,windowsLoopbackComparison:proof==='differential'?true:undefined,retryExpiredRegistration,authFile:join(process.env.CODEX_HOME||join(homedir(),'.codex'),'auth.json')};
 const pilotName=purpose?.toUpperCase()??'RESEARCH';

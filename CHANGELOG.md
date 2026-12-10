@@ -11,6 +11,8 @@
 
 ### Added
 
+- Windows sign-in shows a Bej Hub tray icon with listener status, refresh, and a shortcut to the office. The Hub launcher runs hidden.
+
 - Live Codex launch reviews bind read-only lesson context to the agent, project, and reviewed revision. Settled runs can save deduplicated, redacted lessons to the agent’s approved vault namespace and report the result in Operator.
 
 - Added opt-in Outlook batch preview and approval through Secretary, plus explicit reminder arming with desktop selected by default, separate Discord consent, and task-specific quiet-hours exceptions.
