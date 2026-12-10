@@ -1664,7 +1664,7 @@ Readback verified the launch directory, the native receipt, and proposed brief d
 
 ### December 10 stale-input Research scope preview
 
-The December 10 read-only preview used purpose `stale-input-approval-regression`. The task remains unsaved. The proposed task `4047cebdfb390912707dde8b` is bound to project `d16fc994a91f31684a2d9818` at revision `26`, idle ledger `499`, and launch registry `35`. The controller pin SHA-256 is `b55daf2a0a21754dda1e3586e9b4b643e2eaf7b31d2cb56d2ebd7a8d85f5e5ce`.
+The December 10 read-only preview used purpose `stale-input-approval-regression`. The task was unsaved at preview time. The proposed task `4047cebdfb390912707dde8b` is bound to project `d16fc994a91f31684a2d9818` at revision `26`, idle ledger `499`, and launch registry `35`. The controller pin SHA-256 is `b55daf2a0a21754dda1e3586e9b4b643e2eaf7b31d2cb56d2ebd7a8d85f5e5ce`.
 
 | Repository-relative input | Bytes | SHA-256 |
 | --- | ---: | --- |
@@ -1680,7 +1680,29 @@ The December 10 read-only preview used purpose `stale-input-approval-regression`
 
 Core TypeScript and the web source check passed. The web source check excluded pre-existing generated route types from the live build. The focused scope, Windows candidate, and controller pin tests passed. The full Windows npm run reported 587 passes and one time-limit cancellation. The timed-out Development fixture passed in isolation under the same 120-second deadline. A post-test readback confirmed the exact preview, controller pin, revisions, worker state, and retained-file inventory.
 
-Approval of this exact refreshed scope is the next decision. Bound execution approval and a verified seal must come before the separately approved differential no-model probe, exact staging grant, and Conditional Start.
+The approval and seal for this exact refreshed scope are recorded below. Bound execution approval and a verified seal must come before the separately approved differential no-model probe, exact staging grant, and Conditional Start.
+
+### December 10 approved stale-input scope and pinned probe candidate
+
+The owner approved scope preview `6f7ac0e0c1e77473e80e1e1169f0cd19bd780e5aff1580650293aaf7cdd65be3`. Commit `d551f47143b4d7304e3dc4027ddc2554f8ce2bb5` records the reviewed Research and Startup changes. The three working-tree byte hashes matched the approved manifest. Git applied its existing LF normalization to the committed test-file blob. The controller sealed the exact approved working-tree bytes.
+
+The controller saved task `4047cebdfb390912707dde8b` at revision `27` and recorded `approve_bound_execution` at revision `28`. The bound approval ID is `phase3-stale-input-scope-775204f3aad7908893082350` with SHA-256 `4b4281a95dd78d49c009eace9750527189782444e4f1b6a0829d8610d5cfe07a`. The three-file seal contains `63,128` bytes.
+
+| Candidate binding | Value |
+| --- | --- |
+| Candidate SHA-256 | `fac133f0ac0fe698f38a0434c4c58b1060576d9f6cefe00e5130bf4075636024` |
+| Run | `research-3d4e127c03a8e6468a99d4ddda4f6243` |
+| Launch manifest SHA-256 | `6ee700eb64f58f7ca40f87bfc87fc7a57b5d16924584126a0f38fadd2c326cf1` |
+| Approved input manifest | `manifest:775204f3aad79088930823501c6c056499e266688a9ff2cb950076bb2ae0f539` |
+| Verified workspace seal | `workspace:c433dba2c8fd2c128b4edbb5dac35a292370d3791e582bf2ee92f21eedab7fbe` |
+| Controller pin SHA-256 (71 files) | `b55daf2a0a21754dda1e3586e9b4b643e2eaf7b31d2cb56d2ebd7a8d85f5e5ce` |
+| Installed CLI and executable SHA-256 | `codex-cli 0.174.0-alpha.17` · `c1ef067ded4f73a84d01bef762949b2003e0d69a12d08397b362b343c199d20a` |
+| Scope expiry | `2026-12-11T14:32:06.414Z` (`07:32:06.414 America/Denver`) |
+| Project / ledger / launch registry | `28` / idle `499` with no execution lock / `35` |
+
+The private candidate review was saved and reproduced. The vault grant and context digests matched the preview, with zero selected prior lessons. Lesson `learning-85ca6ac941d9600cafbce4e1` remains eligible for a new append. The candidate binds the Windows differential loopback probe and 10 canary locations. The probe, credential staging, and model Start remain separately gated.
+
+> I approve the WinSta0\Default no-model differential containment probe for candidate fac133f0ac0fe698f38a0434c4c58b1060576d9f6cefe00e5130bf4075636024, run research-3d4e127c03a8e6468a99d4ddda4f6243, at project revision 28, ledger revision 499, and registry revision 35. Approval covers the probe only.
 
 ### December 6 Manila overnight slot preflight
 
