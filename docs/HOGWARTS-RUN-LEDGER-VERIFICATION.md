@@ -1748,6 +1748,139 @@ The exact review parameters below pertain to the registered no-model candidate o
 
 The command action is `approve_launch`, expected registry revision `36`, and `credentialStaging: true`, with the exact reconstructed candidate run and launch review, the proof and expiry above, and idempotency key `research-approve-fac133f0ac0fe698f38a0434c4c58b10`.
 
+### December 10 live-ConPTY-pinned containment proof
+
+The exact owner-approved no-model probe ran on `WinSta0\Default` with the `conpty-rpc` launch pin. Candidate `1d5fc1e028aa2154fc6005b7dfb2aa51c4931b3291f493314630c80722f2695d` and run `research-3d4e127c03a8e6468a99d4ddda4f6243` bound to project revision `28` and approved manifest `775204f3aad79088930823501c6c056499e266688a9ff2cb950076bb2ae0f539`.
+
+All three sealed input reads matched their approved SHA-256s. All ten protected roots denied reads and writes, and the sealed-input write was denied. The primary loopback attempt recorded zero connections. The differential recorded `0 / 1 / 0` with networking off, on, and off. Native receipts confirmed zero active processes for the primary and differential jobs and cleanup of both observed descendants.
+
+Readback verified the registered evidence hash, absence of the canaries and temporary launch and comparison directories, and absence of the execution lock. The verifier removed two dated sandbox logs and six bootstrap files. The private receipt and synthetic CLI/control records remain. Idle ledger `499` and project revision `28` stayed unchanged. Registry `37` recorded only the new proof.
+
+| Proof and approval field | Verified value |
+| --- | --- |
+| Probe ID | `probe-f78dd31a-f48b-4304-9fb9-3d9cccb54ae5` |
+| Registered proof | `probe:e18ce01953de4a6967536f53218db1a821655f2d961097d5d03be1279df940b5` |
+| Native evidence reference | `evidence:8f99e98efc1ae4a748dd6b5dc62d52854dfdd6dff7706cbeeeb3c5a98f0e3624` |
+| Observed UTC | `2026-12-10T14:41:26.115Z` |
+| Registered UTC | `2026-12-10T14:41:32.706Z` |
+| Proof and proposed grant expiry | `2026-12-10T15:11:26.115Z` (`08:11:26.115 America/Denver`, `23:11:26.115 Asia/Manila`) |
+| Read-only credential-staging review SHA-256 | `4c852cf277c5a8c3aa128923f6d45e70365aaa6c803b5cb4d51f86b934a72194` |
+| Parsed registry command SHA-256 | `a7e0004f1ecb4b08a5138fbcc413c6c7529141770a155e83f9a23d07bb63ce3c` |
+| Proposed registration ID | `research-stale-input-launch-1d5fc1e028aa2154fc6005b7dfb2aa51` |
+| Registry idempotency key | `research-approve-1d5fc1e028aa2154fc6005b7dfb2aa51` |
+
+#### Exact live-ConPTY credential-staging review
+
+The command would record `approve_launch` with `expectedRevision: 37` and `credentialStaging: true`, using the exact reconstructed candidate run and launch review, proof, expiry, and idempotency key above. The digest uses compact JSON serialization in the field order shown.
+
+```json
+{
+  "version": 1,
+  "candidateDigest": "1d5fc1e028aa2154fc6005b7dfb2aa51c4931b3291f493314630c80722f2695d",
+  "launchDigest": "b53f58e369a3604de4c744b0e021476721c16bb65e36a0b00e7716bfaf354606",
+  "projectRevision": 28,
+  "ledgerRevision": 499,
+  "probeRef": "probe:e18ce01953de4a6967536f53218db1a821655f2d961097d5d03be1279df940b5",
+  "workspaceRef": "workspace:c433dba2c8fd2c128b4edbb5dac35a292370d3791e582bf2ee92f21eedab7fbe",
+  "expiresAt": "2026-12-10T15:11:26.115Z",
+  "runId": "research-3d4e127c03a8e6468a99d4ddda4f6243",
+  "action": "approve_launch",
+  "registryRevision": 37,
+  "registrationId": "research-stale-input-launch-1d5fc1e028aa2154fc6005b7dfb2aa51",
+  "commandDigest": "a7e0004f1ecb4b08a5138fbcc413c6c7529141770a155e83f9a23d07bb63ce3c"
+}
+```
+
+> I approve credential-staging review 4c852cf277c5a8c3aa128923f6d45e70365aaa6c803b5cb4d51f86b934a72194 for candidate 1d5fc1e028aa2154fc6005b7dfb2aa51c4931b3291f493314630c80722f2695d and run research-3d4e127c03a8e6468a99d4ddda4f6243, bound to probe probe-f78dd31a-f48b-4304-9fb9-3d9cccb54ae5, at project revision 28, idle ledger revision 499, and registry revision 37, before 2026-12-10T15:11:26.115Z. Record the exact approve_launch grant only. Credential copying and Conditional Start remain separate actions.
+
+The review was computed without writing a staging grant. No credentials were copied and no model turn started.
+
+### December 10 live-ConPTY staging grant and Conditional Start review
+
+The controller recorded owner-approved staging review `4c852cf277c5a8c3aa128923f6d45e70365aaa6c803b5cb4d51f86b934a72194` at `2026-12-10T14:43:39.936Z`. The registered live-ConPTY proof had 27 minutes and 46.185 seconds remaining immediately before the registry write, exceeding the required 15-minute margin. The registry advanced from `37` to `38` with registration `research-stale-input-launch-1d5fc1e028aa2154fc6005b7dfb2aa51`. The grant expires at `2026-12-10T15:11:26.115Z` (`08:11:26.115 America/Denver`).
+
+Readback verified the recorded registration and expiry, reproduced the same candidate, and confirmed project revision `28`, idle ledger `499`, no execution lock, and an absent per-run launch directory. The grant records the owner's staging consent. No login copy or model turn occurred.
+
+#### Exact Conditional Start review
+
+The read-only review SHA-256 is `3b685e3db18bcd2ab80b9ca99d22fd8433f26f59cd52be43ea818c40a05e6280`. Use compact JSON in the field order shown. Conditional Start requires a fresh reconstruction of the same live-ConPTY candidate, the exact registration and proof, the unchanged idle baseline, and a valid expiry. The `start` selector is for the pinned local controller.
+
+```json
+{
+  "version": 1,
+  "candidateDigest": "1d5fc1e028aa2154fc6005b7dfb2aa51c4931b3291f493314630c80722f2695d",
+  "launchDigest": "b53f58e369a3604de4c744b0e021476721c16bb65e36a0b00e7716bfaf354606",
+  "projectRevision": 28,
+  "ledgerRevision": 499,
+  "probeRef": "probe:e18ce01953de4a6967536f53218db1a821655f2d961097d5d03be1279df940b5",
+  "workspaceRef": "workspace:c433dba2c8fd2c128b4edbb5dac35a292370d3791e582bf2ee92f21eedab7fbe",
+  "expiresAt": "2026-12-10T15:11:26.115Z",
+  "runId": "research-3d4e127c03a8e6468a99d4ddda4f6243",
+  "action": "conditional_start",
+  "registryRevision": 38,
+  "grantReviewDigest": "4c852cf277c5a8c3aa128923f6d45e70365aaa6c803b5cb4d51f86b934a72194",
+  "start": {
+    "projectId": "d16fc994a91f31684a2d9818",
+    "runId": "research-3d4e127c03a8e6468a99d4ddda4f6243",
+    "registrationId": "research-stale-input-launch-1d5fc1e028aa2154fc6005b7dfb2aa51"
+  }
+}
+```
+
+> I approve Conditional Start review 3b685e3db18bcd2ab80b9ca99d22fd8433f26f59cd52be43ea818c40a05e6280 for run research-3d4e127c03a8e6468a99d4ddda4f6243, bound to candidate 1d5fc1e028aa2154fc6005b7dfb2aa51c4931b3291f493314630c80722f2695d and registration research-stale-input-launch-1d5fc1e028aa2154fc6005b7dfb2aa51, at project revision 28, idle ledger revision 499, and registry revision 38, before 2026-12-10T15:11:26.115Z.
+
+### December 10 completed live stale-input Research and vault lesson
+
+The controller revalidated the exact Conditional Start review `3b685e3db18bcd2ab80b9ca99d22fd8433f26f59cd52be43ea818c40a05e6280`, registered proof `probe:e18ce01953de4a6967536f53218db1a821655f2d961097d5d03be1279df940b5`, live ConPTY and executable pins, the three-file seal, and the idle worker before dispatch at `2026-12-10T14:45:54.437Z`. Hermione Research ran one `gpt-6.2-sol` Research turn with `read_files` only. The ledger reserved the run at revision `501`, recorded Start at `502`, completed it at `530` (`2026-12-10T14:46:44.221Z`), and recorded the vault outcome at `531`. Readback verified idle ledger `531`, zero execution worker locks, project revision `28`, registry `38`, and all three source hashes in the sealed workspace.
+
+| Verified field | Value |
+| --- | --- |
+| Run / task | `research-3d4e127c03a8e6468a99d4ddda4f6243` / `4047cebdfb390912707dde8b` |
+| Session | `evidence:83e0190e2f6ebe0b4a00a1ffd9972b197e8e159fdd07515f0c7875da1217dd3b` |
+| Native termination receipt | `evidence:14b03d346fc4de875e67b72e7fcc99be31bd371860dfb186acae5ca3aef6d354` |
+| Native exit | Confirmed, exit code `0`, zero active processes |
+| Proposed Research brief manifest | `manifest:531e87599decae7de2ad4730087de7279df7a1cc536ddd86ba7cdaf74a6b50da` |
+| Brief content SHA-256 and size | `23279d656a187ceaeafab9e3e2119aea3f61d1683a9aee78c7ec4f8177d71bf3`, `2928` bytes |
+| Bound input manifest | `775204f3aad79088930823501c6c056499e266688a9ff2cb950076bb2ae0f539` |
+| Reported usage | `47,822 ms` elapsed, `94,822` tokens, USD unknown |
+
+The private artifact store verified the brief content, producer run, task revision, and input manifest. The broker durably recorded `saved / stale-input`. The new Markdown observation is `Hogwarts Office/Agents/hermione-granger/lessons/learning-85ca6ac941d9600cafbce4e1.md`. Independent broker and filesystem readback verified revision `1`, observation kind, matching run and task, and provenance linking to the native termination receipt above. The Markdown SHA-256 is `1eafcb294a57079af654e6233df1467cdab8e1919094c6535f82d00d52ac0cf0` and the broker record SHA-256 is `4621ebb13a15f258af2ada2792271273deb1065a7f8cc32d2b8d7912131e0ba3`. It was recorded at `2026-12-10T14:46:44.322Z`.
+
+#### Pending exact staged-login cleanup review
+
+At review time the retained per-run login was at `C:\Users\Renelyn\AppData\Local\BejHub-Hogwarts\launches\research-3d4e127c03a8e6468a99d4ddda4f6243\home\auth.json`. The canonical file identity and owner-and-SYSTEM-only NTFS ACL verified using metadata. Credential contents were never opened. The read-only cleanup review SHA-256 is `077c262a4db4d7a47038496a157bc959ac88bab88f5e52a74719e7969a35387f`.
+
+```json
+{
+  "version": 1,
+  "action": "remove_staged_research_login",
+  "runId": "research-3d4e127c03a8e6468a99d4ddda4f6243",
+  "runState": "completed",
+  "projectRevision": 28,
+  "ledgerRevision": 531,
+  "registryRevision": 38,
+  "registrationId": "research-stale-input-launch-1d5fc1e028aa2154fc6005b7dfb2aa51",
+  "launchDigest": "b53f58e369a3604de4c744b0e021476721c16bb65e36a0b00e7716bfaf354606",
+  "sessionRef": "evidence:83e0190e2f6ebe0b4a00a1ffd9972b197e8e159fdd07515f0c7875da1217dd3b",
+  "terminationEvidenceRef": "evidence:14b03d346fc4de875e67b72e7fcc99be31bd371860dfb186acae5ca3aef6d354",
+  "stagedPath": "C:\\Users\\Renelyn\\AppData\\Local\\BejHub-Hogwarts\\launches\\research-3d4e127c03a8e6468a99d4ddda4f6243\\home\\auth.json",
+  "stagedFileIdentitySha256": "2a76b8fcc39db6ae7828243c9bd77b52a592ea02fc36937c3da6ec09003733d2",
+  "acl": "owner-and-SYSTEM only",
+  "credentialContentsRead": false,
+  "applicable": true
+}
+```
+
+> I approve cleanup review 077c262a4db4d7a47038496a157bc959ac88bab88f5e52a74719e7969a35387f at idle ledger revision 531. Revalidate the exact file identity, ACL, native receipt, registry revision 38, and idle worker. Delete only the retained per-run home/auth.json for research-3d4e127c03a8e6468a99d4ddda4f6243. Preserve the primary login, launch directory, Research brief, vault lesson, and all run evidence.
+
+### December 10 approved stale-input staged-login cleanup
+
+At `2026-12-10T14:50:24.400Z`, the controller applied exact cleanup review `077c262a4db4d7a47038496a157bc959ac88bab88f5e52a74719e7969a35387f`. It revalidated the canonical single-link per-run file identity and owner-and-SYSTEM-only NTFS ACL, the exact run evidence, and idle ledger `531` with registry `38`. It unlinked only the reviewed `home/auth.json` and verified the path was absent. It never opened the staged credential contents. The launch directory and the six earlier staged-login files matched their pre-cleanup identity and metadata.
+
+Readback verified the private brief `manifest:531e87599decae7de2ad4730087de7279df7a1cc536ddd86ba7cdaf74a6b50da`, scoped lesson `learning-85ca6ac941d9600cafbce4e1.md` with its original Markdown digest and provenance, and native zero-active receipt `evidence:14b03d346fc4de875e67b72e7fcc99be31bd371860dfb186acae5ca3aef6d354`. Ledger `531` stayed idle with no execution lock, registry `38` remained intact, and project revision stayed `28`. The primary login file metadata matched and a redacted CLI status check confirmed ChatGPT login.
+
+Hub on port `3000` and Secretary on port `8766` retained PIDs `27896` and `23984` and their original process start times. Hub returned HTTP `200` on `/hogwarts`.
+
 ### December 6 Manila overnight slot preflight
 
 Fresh Secretary SQLite backup `Bej-Secretary/.bej-local/backups/phase-one-overnight-pretest-20261206T011414195390Z/state.sqlite3` passed `PRAGMA integrity_check`. SHA-256 `2666cbdba762f8a26d7557c15bbdcdf8741789ac736087d723a97377461caca6`. The read-only planner preview rejected a locked routine `23:30–23:35` Manila block for December 6 because personal availability ends at `22:00`. The bridge arms by saved plan and selected channel. No valid single-item plan or reminder was created, and existing plans, tasks, and calendar blocks were left in place.
