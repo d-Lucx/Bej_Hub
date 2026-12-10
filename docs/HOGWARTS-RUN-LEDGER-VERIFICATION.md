@@ -1704,6 +1704,50 @@ The private candidate review was saved and reproduced. The vault grant and conte
 
 > I approve the WinSta0\Default no-model differential containment probe for candidate fac133f0ac0fe698f38a0434c4c58b1060576d9f6cefe00e5130bf4075636024, run research-3d4e127c03a8e6468a99d4ddda4f6243, at project revision 28, ledger revision 499, and registry revision 35. Approval covers the probe only.
 
+### December 10 stale-input containment proof and staging review
+
+The exact owner-approved no-model probe ran once on `WinSta0\Default` for candidate `fac133f0ac0fe698f38a0434c4c58b1060576d9f6cefe00e5130bf4075636024` and run `research-3d4e127c03a8e6468a99d4ddda4f6243` at project revision `28`. All three brokered reads matched manifest `775204f3aad79088930823501c6c056499e266688a9ff2cb950076bb2ae0f539`. The restricted worker was denied reads and writes at all ten protected roots and denied a sealed-input write. Its first loopback attempt recorded zero connections. The differential recorded `0 / 1 / 0` with networking off, on, and off.
+
+Native receipts confirmed zero active processes for the primary and differential jobs, including cleanup of both observed descendants. Independent readback verified the registered evidence hash, removed canaries, absent temporary launch and comparison directories, and absent execution lock. The native verifier removed two dated sandbox logs and six bootstrap files. Private proof evidence and synthetic CLI/control records remain. Ledger revision `499` stayed idle, and the registry advanced only by recording the proof at `36`.
+
+| Proof binding | Value |
+| --- | --- |
+| Probe ID | `probe-74cbe75a-1ea9-41d3-bc94-b7bbc621fe84` |
+| Registered proof reference | `probe:58f8d55f22cc9fc12626ac0cb10d47f1c26e15f150101d99479d652cc3c1bb5d` |
+| Native evidence reference | `evidence:936d8b148a9663e7f7621151ce196b28668a1a00860ec59173c5c8f05562e04f` |
+| Observed / registered UTC | `2026-12-10T14:37:52.276Z` / `2026-12-10T14:37:57.843Z` |
+| Proof expiry UTC | `2026-12-10T15:07:52.276Z` |
+| Staging review SHA-256 | `81fa0d6139b429462146b4b479f79fc7b41cf034fa6facc7b139ddbec3d5dd6d` |
+| Registry command SHA-256 | `52f7b41f47861f928c032bcaa72c30e15d6637112f645a4398f3d6db276b7646` |
+| Proposed registration ID | `research-stale-input-launch-fac133f0ac0fe698f38a0434c4c58b10` |
+| Registry idempotency key | `research-approve-fac133f0ac0fe698f38a0434c4c58b10` |
+
+#### Staging review scope
+
+This proof binds the exact approved launch manifest without the live ConPTY transport pin. Read-only preflight with the live flag enabled reproduced the same task, run, sealed files, executable, controller, vault context, and authentication fingerprints. The sole launch-manifest change was `terminalMode`, yielding candidate `1d5fc1e028aa2154fc6005b7dfb2aa51c4931b3291f493314630c80722f2695d` and launch digest `b53f58e369a3604de4c744b0e021476721c16bb65e36a0b00e7716bfaf354606`. A live ConPTY run requires a separate exact probe approval for that candidate and a corresponding fresh staging review. The first preflights stopped before any probe effects. The approved no-model probe reproduced after restoring its original terminal setting.
+
+The exact review parameters below pertain to the registered no-model candidate only. No grant was recorded, no credential was copied, and no model turn started.
+
+```json
+{
+  "version": 1,
+  "candidateDigest": "fac133f0ac0fe698f38a0434c4c58b1060576d9f6cefe00e5130bf4075636024",
+  "launchDigest": "6ee700eb64f58f7ca40f87bfc87fc7a57b5d16924584126a0f38fadd2c326cf1",
+  "projectRevision": 28,
+  "ledgerRevision": 499,
+  "probeRef": "probe:58f8d55f22cc9fc12626ac0cb10d47f1c26e15f150101d99479d652cc3c1bb5d",
+  "workspaceRef": "workspace:c433dba2c8fd2c128b4edbb5dac35a292370d3791e582bf2ee92f21eedab7fbe",
+  "expiresAt": "2026-12-10T15:07:52.276Z",
+  "runId": "research-3d4e127c03a8e6468a99d4ddda4f6243",
+  "action": "approve_launch",
+  "registryRevision": 36,
+  "registrationId": "research-stale-input-launch-fac133f0ac0fe698f38a0434c4c58b10",
+  "commandDigest": "52f7b41f47861f928c032bcaa72c30e15d6637112f645a4398f3d6db276b7646"
+}
+```
+
+The command action is `approve_launch`, expected registry revision `36`, and `credentialStaging: true`, with the exact reconstructed candidate run and launch review, the proof and expiry above, and idempotency key `research-approve-fac133f0ac0fe698f38a0434c4c58b10`.
+
 ### December 6 Manila overnight slot preflight
 
 Fresh Secretary SQLite backup `Bej-Secretary/.bej-local/backups/phase-one-overnight-pretest-20261206T011414195390Z/state.sqlite3` passed `PRAGMA integrity_check`. SHA-256 `2666cbdba762f8a26d7557c15bbdcdf8741789ac736087d723a97377461caca6`. The read-only planner preview rejected a locked routine `23:30–23:35` Manila block for December 6 because personal availability ends at `22:00`. The bridge arms by saved plan and selected channel. No valid single-item plan or reminder was created, and existing plans, tasks, and calendar blocks were left in place.
