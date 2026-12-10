@@ -1881,6 +1881,45 @@ Readback verified the private brief `manifest:531e87599decae7de2ad4730087de7279d
 
 Hub on port `3000` and Secretary on port `8766` retained PIDs `27896` and `23984` and their original process start times. Hub returned HTTP `200` on `/hogwarts`.
 
+### December 10 approved lesson retrieval scope and live-ConPTY probe candidate
+
+The fixed Research launcher now accepts `live-lesson-retrieval` for task `2d0f545514f35ca6dc81071d`, **Hermione lesson retrieval and stale approval invalidation**. The controller reproduced owner-approved scope preview `7a7649eb647313a0c221a11041fa704720a223819f3954ead0219fd839667241` before saving. The task save advanced project revision `28` to `29`. The exact `approve_bound_execution` record advanced it to `30` under approval ID `phase3-live-lesson-scope-744173fe68009453226d4e86` and approval SHA-256 `a126b99ba732db13728f925dd6ce3e85e227cfc45a5ada81c846180e4d864c62`.
+
+| Sealed input | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `src/hogwarts/vault-memory-broker.ts` | 21,887 | `ff5d31fca102f19bdc630e723c1c4774e3da09016e98523fc4bff31a4ce71449` |
+| `src/hogwarts/vault-run-memory.ts` | 6,192 | `7943bcf173d29705a6125e35fe5b5d2b1e88a6fa57cd471efe6992dbd094563c` |
+| `tests/hogwarts-vault-memory.test.ts` | 10,185 | `596589e1ec24dd8eb8bc174107890461e361da3dd4530160823aed883f022364` |
+
+The exact manifest `manifest:744173fe68009453226d4e86fcaeb580dd2400248e72a6123cb8bab26724f8d5` and workspace `workspace:0ec02a0b7bd71910d4a3ef3820352e3e09b5ca0c60317a9a5d7abc3c1be12e2a` verified. The read-only broker selected `learning-85ca6ac941d9600cafbce4e1.md` as the single prior lesson. Context SHA-256 `8b3507d39bc9f17705c976e0187a66cc25f528f4313d807d7387e4381f4a4968` matches the scope preview. Only the fixed lesson summary is eligible for prompt injection. The live retrieval acceptance and broader Phase 3 gate remain open.
+
+| Candidate binding | Verified value |
+| --- | --- |
+| Candidate SHA-256 | `b63739233ff17c25051b468ea8f6ee093cfcc916cf7b09193e70ae20f5a252ee` |
+| Run ID | `research-62182799a832cf4bcb1ada6654b423ee` |
+| Launch manifest SHA-256 | `b6f300f1c75e854a7ad20e97291f6188f299b69a2b4cc96e27f0f307ede835e4` |
+| Controller pin SHA-256 (71 files) | `3a37a0a680b97dcf7f57525dcfe61fc6991e408eedfd18be163d0d9bf7647be6` |
+| CLI and executable SHA-256 | `codex-cli 0.174.0-alpha.17` · `c1ef067ded4f73a84d01bef762949b2003e0d69a12d08397b362b343c199d20a` |
+| Terminal mode | `conpty-rpc` |
+| Scope expiry UTC | `2026-12-11T15:08:51.309Z` |
+| Project / idle ledger / launch registry | `30` / `531` / `38` |
+
+The persisted private candidate reproduced exactly. The Controller pin test, both TypeScript source checks, and the three focused checks passed. Windows `npm test` passed 588 of 590 tests, including both new retrieval fixtures. An existing runtime assertion and a Development timeout both passed on a serial rerun under the same 120-second deadline. The three approved working-tree files retained their byte sizes and hashes. The six retained historical staged-login files were left in place. No containment proof, staging grant, credential copy, or model turn was created.
+
+#### Separate Step 3 containment approval
+
+> I approve the WinSta0\Default no-model differential containment probe for candidate b63739233ff17c25051b468ea8f6ee093cfcc916cf7b09193e70ae20f5a252ee, run research-62182799a832cf4bcb1ada6654b423ee, at project revision 30, idle ledger 531, and registry revision 38, before 2026-12-11T15:08:51.309Z. This approval covers the probe only.
+
+Run from `WinSta0\Default` only after the exact separate approval and fresh revision and pin checks.
+
+```powershell
+Set-Location 'C:\Yan2_Projects\Bej_Hub'
+$env:BEJ_HUB_LIVE_CODEX = '1'
+$env:BEJ_HUB_LIVE_VAULT = '1'
+$exe = 'C:\Program Files\WindowsApps\OpenAI.Codex_26.1201.5006.0_x64__2p2nqsd0c76g0\app\resources\codex.exe'
+node --experimental-sqlite --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/hogwarts-research-candidate.ts probe --purpose live-lesson-retrieval --loopback-proof differential --executable $exe --reviewed-digest 'b63739233ff17c25051b468ea8f6ee093cfcc916cf7b09193e70ae20f5a252ee'
+```
+
 ### December 6 Manila overnight slot preflight
 
 Fresh Secretary SQLite backup `Bej-Secretary/.bej-local/backups/phase-one-overnight-pretest-20261206T011414195390Z/state.sqlite3` passed `PRAGMA integrity_check`. SHA-256 `2666cbdba762f8a26d7557c15bbdcdf8741789ac736087d723a97377461caca6`. The read-only planner preview rejected a locked routine `23:30–23:35` Manila block for December 6 because personal availability ends at `22:00`. The bridge arms by saved plan and selected channel. No valid single-item plan or reminder was created, and existing plans, tasks, and calendar blocks were left in place.

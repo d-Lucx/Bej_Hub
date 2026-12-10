@@ -11,6 +11,8 @@
 
 ### Added
 
+- The fixed Research launcher can prepare a three-file lesson-retrieval review bound to Hermione's scoped, read-only lesson context.
+
 - Windows sign-in shows a Bej Hub tray icon with listener status, refresh, and a shortcut to the office. The Hub launcher runs hidden.
 
 - Live Codex launch reviews bind read-only lesson context to the agent, project, and reviewed revision. Settled runs can save deduplicated, redacted lessons to the agent’s approved vault namespace and report the result in Operator.

@@ -28,11 +28,20 @@ export const EMERGENCY_STOP_LIVE_TASK_KEY='native-emergency-stop-live-research-2
 const EMERGENCY_STOP_LIVE_FILES=Object.freeze(['src/hogwarts/operator-handler.ts','src/hogwarts/worker-stop.ts','src/hogwarts/worker-admission.ts']);
 export const STALE_INPUT_RESEARCH_TASK_KEY='phase3-stale-input-approval-regression-v1';
 const STALE_INPUT_RESEARCH_FILES=Object.freeze(['src/hogwarts/execution-binding.ts','src/hogwarts/research-candidate.ts','tests/hogwarts-research-candidate.test.ts']);
-export type ResearchPurpose='worker-inspection'|'worker-binding'|'queue-intent'|'emergency-stop-live'|'stale-input-approval-regression';
+export const LIVE_LESSON_RETRIEVAL_TASK_KEY='phase3-live-lesson-retrieval-v1';
+const LIVE_LESSON_RETRIEVAL_FILES=Object.freeze(['src/hogwarts/vault-memory-broker.ts','src/hogwarts/vault-run-memory.ts','tests/hogwarts-vault-memory.test.ts']);
+export type ResearchPurpose='worker-inspection'|'worker-binding'|'queue-intent'|'emergency-stop-live'|'stale-input-approval-regression'|'live-lesson-retrieval';
 
 export function researchTaskScope(projectId:string,purpose?:ResearchPurpose){
  if(purpose===undefined)return {task:pilotTask(projectId),files:PILOT_FILES};
  if(purpose==='worker-inspection')return {task:workerInspectionTask(),files:WORKER_INSPECTION_FILES};
+ if(purpose==='live-lesson-retrieval'){
+  const task:ProjectTask={id:hash(LIVE_LESSON_RETRIEVAL_TASK_KEY).slice(0,24),title:"Hermione lesson retrieval and stale approval invalidation",
+   brief:"Read only the three selected files. Explain how a stale approval is invalidated when the reviewed lesson revision changes, and how superseded or forgotten observations are excluded from reviewed context. Cite the source symbols and describe a verification rule without running tests or changing the vault.",
+   acceptance:"Return one proposed research brief distinguishing file and project checks, active lesson history, scoped context selection, and the launch review digest. Separate code evidence from any live state claims. No edits, commands, personal notes, or external calls.",
+   status:'planned',development:[],reviews:[]};
+  return {task,files:LIVE_LESSON_RETRIEVAL_FILES};
+ }
  if(purpose==='stale-input-approval-regression'){
   const task:ProjectTask={id:hash(STALE_INPUT_RESEARCH_TASK_KEY).slice(0,24),title:'Stale-input approval regression',
    brief:'Read only the three selected files. Trace how a changed input invalidates a stale approval. Cite the relevant symbols and describe a read-only regression check that would verify refusal without executing it. Report what the source supports and identify any untested assumptions.',

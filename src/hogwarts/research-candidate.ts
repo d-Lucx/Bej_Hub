@@ -77,7 +77,7 @@ export async function prepareResearchCandidateStorage(owner=currentOwnerDirector
 export type ResearchCandidateOptions={executable:string;authFile:string;purpose?:ResearchPurpose;windowsLoopbackComparison?:true;retryExpiredRegistration?:string;repository?:string;ownerDirectory?:string;vaultRoots?:string[];now?:()=>Date};
 /** Read-only controller assembly. Returned full context belongs in owner-private storage, never model context. */
 export async function reviewResearchCandidate(options:ResearchCandidateOptions){
- const reviewedNativePilot=options.purpose==='worker-binding'||options.purpose==='queue-intent'||options.purpose==='emergency-stop-live'||options.purpose==='stale-input-approval-regression';
+ const reviewedNativePilot=options.purpose==='worker-binding'||options.purpose==='queue-intent'||options.purpose==='emergency-stop-live'||options.purpose==='stale-input-approval-regression'||options.purpose==='live-lesson-retrieval';
  if(options.windowsLoopbackComparison&&(!reviewedNativePilot||process.platform!=='win32'))throw refused();
  if(options.retryExpiredRegistration!==undefined&&(options.purpose!=='worker-binding'||!/^[A-Za-z0-9_-]{12,128}$/.test(options.retryExpiredRegistration)))throw refused();
  if(hostedOffice())throw refused();const repository=options.repository??process.cwd(),owner=options.ownerDirectory??currentOwnerDirectory(),storage=candidateStoragePaths(owner);
