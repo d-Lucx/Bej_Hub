@@ -2039,6 +2039,30 @@ At `2026-12-10 19:38:40 MST` (`2026-12-11T02:38:40.794Z`), applied owner-approve
 
 Readback verified project revision `30`, registry `40`, and idle ledger `562` with no reservation or execution lock. The sealed brief (`manifest:2958dceea5223645f075a41b750b9688e9b73733ffa4ca5ca2616191ef296cd2`, 3,518 bytes), original `learning-85ca6ac941d9600cafbce4e1.md` observation, and native receipt `evidence:85cbf70f6962ec47d22d470b803780d218e65c62d9df37d3511a185e0522fdf3` reverified. The receipt confirms zero active processes and exit code 0. Hub PID `21440` and Secretary PID `12764` retained their start times and listeners throughout cleanup. Hub `/hogwarts` returned HTTP 200.
 
+### December 10 Phase 3 release exit verification
+
+**Live vault boundary.** With the existing `C:\Users\Renelyn\Documents\Bej Hub` broker, Hermione’s authorized project grant could read and find `learning-85ca6ac941d9600cafbce4e1.md`. Harry’s cross-agent read and attempted write both returned `403`. A Hermione grant for a different project returned `404` for both read and update of the existing lesson ID. Neither unauthorized grant found the lesson in scoped search. The lesson directory inventory matched before and after, and the original Markdown SHA-256 remained `1eafcb294a57079af654e6233df1467cdab8e1919094c6535f82d00d52ac0cf0`.
+
+**Research → Development inbox.** On December 10 at 19:50 MST (`2026-12-11T02:50:01.739Z`), recorded source event `561` for `research-62182799a832cf4bcb1ada6654b423ee` using exact review `96cae76baf33ade3259598565913d0b03782989b8e5ca9f012c8a178e7cdb4d7`. Inbox readback and idempotent replay returned the same receipt.
+
+| Binding | Verified value |
+| --- | --- |
+| Inbox event | `e768ffe744034e1572531aa348c32317dba4668106762634a3feea692b7f9aca` |
+| Correlation ID | `research-request-62182799a832cf4bcb1ada66` |
+| Causation ID | `f628ae647f1aee2f277d2e63031521e4e7ea9ee6f253ab4315916c862c76ee81` |
+| Research brief | `manifest:2958dceea5223645f075a41b750b9688e9b73733ffa4ca5ca2616191ef296cd2` |
+| Native zero-active receipt | `evidence:85cbf70f6962ec47d22d470b803780d218e65c62d9df37d3511a185e0522fdf3` |
+| Acknowledgment preview | `a35d83c4a75f3452cb966cba5aa90d0761994213dcdce8dfcd56a6526b2969d7` |
+
+The owner’s Development review inbox received the handoff. The acknowledgment remains a preview. The linked Research run’s ledger event `562` records `deduplicated / stale-input`. This check did not dispatch Development work.
+
+**Live vault invalidation with isolated runtime state.** Created an owner-approved disposable project (`9802e101b9d11d414aa5f65b`), task (`68b72a56b29bd9eded675302`), and live Markdown lesson (`learning-e83e90f6966bd415dea0be2e`) using the real roster and vault broker. The project journal and execution ledger were isolated, and approval used the test runtime’s exact-review callback with a synthetic launch identity. Ordinary Windows temp ancestry was refused. The retry used a newly created owner-only directory under the verified private launch parent.
+
+- The scoped search found lesson version `1`. The runtime review `9525cb52115e076f1e91d4d9eb9b2cf6e2ee3b3aa6c5cf4ee27d52c622366286` bound context `115609c0f636012b503bf81f2e539507b0c6ce1121b0a5e5de9c54efbc5f6bcf` to record digest `c92a873a2c07da982b2154d252edb6c54ba224eee3a8d55f8d1321eb67b6068d`.
+- Version-bound undo appended a version `2` tombstone (`12cf3b91a92a9898d33758f9e39e4d7ca522b5251599c2f8a4afa371a15929ef`) linked to version `1`. The base Markdown bytes retained SHA-256 `4f92fd481f0f443bd300cb69480681d22a6e7bcc9f3bf2f679df135f8eba7919`. Scoped search returned zero matches and the direct scoped read returned `404`.
+- A fresh review succeeded with empty context `4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945`. All other manifest bindings matched. Replaying the original runtime review and invoking its guarded execute entry both returned `403` from the vault-context check. The isolated ledger stayed at revision `0`, with zero reservations, credential copies, or process starts.
+- Removed only the identity-checked disposable base note and tombstone and the isolated project/runtime directory. Hermione’s original lesson and directory inventory reverified. The production registry remained at `40`, and production ledger `562` remained idle with no worker lock.
+
 ### December 6 Manila overnight slot preflight
 
 Fresh Secretary SQLite backup `Bej-Secretary/.bej-local/backups/phase-one-overnight-pretest-20261206T011414195390Z/state.sqlite3` passed `PRAGMA integrity_check`. SHA-256 `2666cbdba762f8a26d7557c15bbdcdf8741789ac736087d723a97377461caca6`. The read-only planner preview rejected a locked routine `23:30–23:35` Manila block for December 6 because personal availability ends at `22:00`. The bridge arms by saved plan and selected channel. No valid single-item plan or reminder was created, and existing plans, tasks, and calendar blocks were left in place.
