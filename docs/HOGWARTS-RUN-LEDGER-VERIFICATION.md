@@ -529,6 +529,24 @@ The execution ledger remained at revision `440` with no reservation or worker lo
 
 December 5, 2026 (Denver), December 6 (Manila). The heartbeat CLI preview reported `writes: 0`, ledger `440`, and sequence `1`. Anonymous loopback `GET` and same-origin `POST` returned HTTP 401 with `Cache-Control: private, no-store`. The status projection remained `unconfigured` with no last contact. No signing key was present in the configured CLI environment. The running route reads `HOGWARTS_HEARTBEAT_SECRET` from its process environment and has no dynamic owner-storage key loader. The CLI sender supplies neither the owner cookie nor the required Origin. No unused key was created. A live signed sample requires the key in the verifier process and an authenticated, same-origin sender. Five isolated heartbeat tests passed, including HMAC, replay rejection, and last-contact preservation. Live signed transport, live replay, and remote offline status remain open.
 
+### December 10 live signed laptop heartbeat and replay refusal
+
+At checkpoint `3e800db`, the CLI preview reported `writes: 0`, sequence `1`, ledger `562`, open admission, and no active run. The running verifier lacked `HOGWARTS_HEARTBEAT_SECRET` and there was no heartbeat state file. After owner approval, generated a 32-byte random key encoded as hex in an exclusively created file under private owner storage. Verified owner-and-SYSTEM-only NTFS access before use. Injected the key only into the current Hub process environment. The environment files and startup launcher were unchanged. A later ordinary Hub restart requires the same private injection to enable verification.
+
+Restarted only Hub from PID `21440` to `20612` on `127.0.0.1:3000`, preserving production build `Y8ER9knJ_e-MGKWVOP3i2`. `/hogwarts` returned HTTP `200`. Anonymous GETs to `/api/hogwarts/heartbeat` and `/api/hogwarts/operator` returned HTTP `401`, both with `Cache-Control: private, no-store`. Secretary PID `12764` retained its start time and listener on `127.0.0.1:8766`.
+
+Paired through the normal local owner session endpoint and used the resulting cookie with the matching loopback Origin. The authenticated Operator baseline was `unconfigured` with no contact. Posted exactly one HMAC-signed heartbeat for `bej-laptop-01`, sequence `1`, ledger `562`, open admission, and no active run. It returned HTTP `200` and `online`. The authenticated Operator response matched the persisted observation.
+
+| Verified field | Value |
+| --- | --- |
+| Observed at / Operator `lastContactAt` | `2026-12-11T03:05:55.252Z` (`2026-12-10 20:05:55.252 MST`) |
+| State file | `data/diagnostics/remote-heartbeat.json` |
+| Last modified | `2026-12-11T03:05:58.128Z` (`1796958358128962200` ns) |
+| State file SHA-256 | `286eb3969f88957d4422ba605f18ff6c2c5e806a01cddad2a04c250b52955bf5` |
+| Exact same body and signature, replayed after `8,632 ms` | HTTP `409`, `Stale or replayed heartbeat sequence 1 <= 1.` |
+
+Recorded an unchanged file SHA-256, modification time, sequence `1`, and projected last-contact timestamp after replay. Operator still reported `online` at the readback. Registry `40` and idle ledger `562` were unchanged, with no worker reservation or lock. Both focused heartbeat tests passed, including time-based stale and offline detection. A remote observer’s verification during a real sleeping-laptop window remains open.
+
 ### Exact Research scope refresh, awaiting owner approval
 
 Preflight ran on `WinSta0\Default`. Installed OpenAI Codex package `26.1201.5006.0` reported `codex-cli 0.174.0-alpha.17`, executable SHA-256 `c1ef067ded4f73a84d01bef762949b2003e0d69a12d08397b362b343c199d20a`. The configured executable path was stale. The live `BUILD_ID` and all three compiled route hashes matched the promotion evidence above. The current source controller manifest contains 71 files, SHA-256 `f4c10618c51c231bfa24658d7ad19f66009f6dcf9216082a51432b238ec59232`. This is a source review pin. The release evidence contains the three route hashes. Core TypeScript passed. The checkout web typecheck failed on relative source imports in `.next/types` generated at the staging directory depth. The live build and its generated files were left in place.
