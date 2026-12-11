@@ -547,6 +547,20 @@ Paired through the normal local owner session endpoint and used the resulting co
 
 Recorded an unchanged file SHA-256, modification time, sequence `1`, and projected last-contact timestamp after replay. Operator still reported `online` at the readback. Registry `40` and idle ledger `562` were unchanged, with no worker reservation or lock. Both focused heartbeat tests passed, including time-based stale and offline detection. A remote observer’s verification during a real sleeping-laptop window remains open.
 
+### December 11 physical sleep/wake and local heartbeat recovery
+
+Windows System events verify the reported physical cycle on December 11, 2026 (Asia/Shanghai). Kernel-Power event `42`, record `69541`, logged sleep entry at `16:00:14.101` (`2026-12-11T08:00:14.1012212Z`). Power-Troubleshooter event `1`, record `69557`, recorded sleep at `16:00:13.634` (`2026-12-11T08:00:13.6345539Z`) and wake at `17:13:09.328` (`2026-12-11T09:13:09.3281940Z`). Its System event was logged at `2026-12-11T09:13:10.0249954Z`.
+
+| Check | Result |
+| --- | --- |
+| Post-wake listener baseline | Hub PID `2444` on `127.0.0.1:3000`, Secretary PID `5792` on `127.0.0.1:8766`, build `Y8ER9knJ_e-MGKWVOP3i2`. |
+| Authenticated Operator before sequence 2 | HTTP `200` at `2026-12-11T09:37:16.991Z`. `remoteHeartbeat.status: offline`, `ledgerRevision: 562`, and `lastContactAt: 2026-12-11T03:05:55.252Z` (December 10 at `20:05:55.252 MST`). |
+| Persisted sequence 1 | `bej-laptop-01`, sequence `1`, SHA-256 `286eb3969f88957d4422ba605f18ff6c2c5e806a01cddad2a04c250b52955bf5` and mtime `2026-12-11T03:05:58.1289622Z` matched the original evidence and remained identical until submission of sequence `2`. The local authenticated Operator projection omits `sequence`, so the persisted signed payload supplied it. |
+| Hub-only restart | The rebooted Hub lacked the verifier key. Reverified owner-and-SYSTEM-only ACLs on the existing private key and injected it into replacement Hub PID `4692` without editing env files or the startup launcher. The production build was preserved, `/hogwarts` returned `200`, and anonymous private API GETs returned `401` with `private, no-store`. Secretary PID `5792` and its start time were unchanged during verification. |
+| Signed sequence 2 and recovery | One authenticated same-origin heartbeat returned HTTP `200`. The stored `bej-laptop-01` payload advanced to sequence `2` at `2026-12-11T09:38:49.035Z` (`17:38:49.035` Asia/Shanghai), SHA-256 `81b70b39e1044e49eaf570d92b7eb3e248495cf25eb674f767b8503fb65f7cb9`. Authenticated Operator returned `online` with that exact `lastContactAt`, ledger `562`, and no active run. |
+
+Registry `40` and idle ledger `562` remained unchanged with no worker reservation or lock. The local post-wake result proves preserved last contact and recovery after physical sleep. The reported Wi-Fi client-isolation constraint and loopback-only Hub left no verified second-device reachability transition across the sleep window. The remote-observer acceptance item remains open.
+
 ### Exact Research scope refresh, awaiting owner approval
 
 Preflight ran on `WinSta0\Default`. Installed OpenAI Codex package `26.1201.5006.0` reported `codex-cli 0.174.0-alpha.17`, executable SHA-256 `c1ef067ded4f73a84d01bef762949b2003e0d69a12d08397b362b343c199d20a`. The configured executable path was stale. The live `BUILD_ID` and all three compiled route hashes matched the promotion evidence above. The current source controller manifest contains 71 files, SHA-256 `f4c10618c51c231bfa24658d7ad19f66009f6dcf9216082a51432b238ec59232`. This is a source review pin. The release evidence contains the three route hashes. Core TypeScript passed. The checkout web typecheck failed on relative source imports in `.next/types` generated at the staging directory depth. The live build and its generated files were left in place.
