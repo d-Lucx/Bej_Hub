@@ -372,7 +372,10 @@ test('development adapter blocks new reads and patches on constrain while allowi
   await adapter.accounting.prepareStart!(signal);
   adapter.accounting.admitted!();
   const running = adapter.run(f.options.run.policy as never, signal, {
-    prepare: async () => ({ candidateRef: 'change-workspace:' + hash, digest: hash } as never),
+    prepare: async patchRefs => {
+      assert.deepEqual(patchRefs, ['patch:' + hash]);
+      return { checkId: 'attention-focused-tests', candidateRef: 'change-workspace:' + hash, digest: hash } as never;
+    },
     execute: async () => {
       checkExecuted++;
       const ev = {
@@ -416,7 +419,9 @@ test('development adapter blocks new reads and patches on constrain while allowi
   assert.equal(patchCalls, 1);
 
   const checkAllowed = await callTool('dev-check-constrained', { operation: 'run_check' });
-  assert.equal(checkAllowed?.result.success, true);
+  assert.ok(checkAllowed, 'Expected a tool reply for the previously prepared patch');
+  assert.equal(checkAllowed.result.success, true);
+  assert.match(checkAllowed.result.contentItems[0].text, /Development check outcome: passed/);
   assert.equal(checkExecuted, 1);
 
   await adapter.terminate();

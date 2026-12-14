@@ -181,7 +181,7 @@ windowsTest('changing the selected lesson context after approval prevents Codex 
 },{memory:true}));
 
 windowsTest('Development runtime admits a sealed patch and publishes a change set after exact check approval',()=>fixture(async f=>{
- const calls:string[]=[],hash='a'.repeat(64),draft={digest:hash,candidateRef:'change-workspace:'+hash},registrationRef='check-registration:'+hash;
+ const calls:string[]=[],hash='a'.repeat(64),draft={checkId:'attention-focused-tests',digest:hash,candidateRef:'change-workspace:'+hash},registrationRef='check-registration:'+hash;
  f.development.approveCheck=async (review:typeof draft)=>{
   assert.deepEqual(review,draft);calls.push('approve');return hash;
  };
