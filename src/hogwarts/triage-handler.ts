@@ -11,6 +11,7 @@ import { changeProjects, projectDirectory, readProjects } from './projects.ts';
 import { changeRunLedger, readRunLedger, runLedgerDirectory } from './run-ledger.ts';
 import { RunLedgerCommand, RunLedgerError } from './run-ledger-contracts.ts';
 import { saveAgentLesson, undoAgentLesson, type VaultGrant } from './vault-memory-broker.ts';
+import { browseOfficeMemory } from './office-memory.ts';
 import { projectOfficeTasks } from '../lib/hogwarts/office-projections.ts';
 
 const key = z.string().regex(/^[A-Za-z0-9_-]{12,128}$/);
@@ -96,7 +97,12 @@ export function createTriageHandlers(options: Options = {}) {
         if (hostedOffice() || !trustedLocal(request)) return privateResponse({error:'Available in the local office only.'},403);
         if (!await localOwnerAccess(request,options.ownerDirectory)) return privateResponse({error:'Connect your local owner session.'},401);
         if (!options.vaultRoots && !configuredLiveVaultRoot()) return privateResponse({source:'disabled',folders:[],changedAt:null});
-        const status = await liveVaultStatus(await vaultRoot());
+        const browse = new URL(request.url).searchParams.get('view') === 'office';
+        const root = await vaultRoot();
+        const status = browse ? { source:'office', ...await browseOfficeMemory(root,
+          (await readAgentRoster(options.agentsDirectory ?? agentsDirectory())).agents,
+          (await readProjects(options.projectDirectory ?? projectDirectory())).projects.map(project => project.id)) }
+          : await liveVaultStatus(root);
         if (!await localOwnerAccess(request,options.ownerDirectory)) return privateResponse({error:'Connect your local owner session.'},401);
         return privateResponse(status);
       } catch {

@@ -15,6 +15,7 @@ import { RoomOccupancySparkline } from './RoomOccupancySparkline.tsx';
 import { SentimentDashboard } from './SentimentDashboard.tsx';
 import { TaskTriage } from './TaskTriage.tsx';
 import { AdmissionApprovalCards } from './AdmissionApprovalCards.tsx';
+import { OfficeMemory } from '../../../app/hogwarts/office-front.tsx';
 import OutlookBatchApproval from '../../../app/hogwarts/outlook-batch-approval.tsx';
 
 export function OfficePanels({ tab, collapsed, state, operator, today, tasks, room, chamberOpen, dialogues, busy, save, selectCharacter, onChamber, refresh, roomControls }: {
@@ -67,7 +68,7 @@ export function OfficePanels({ tab, collapsed, state, operator, today, tasks, ro
       case 'sentiment': return <><h2>Sentiment</h2>{now && <SentimentDashboard dialogues={dialogues}
         agents={castlePortraits.map(portrait => ({ id: portrait.id, house: portrait.house }))} now={now} simulated sessionOnly />}
         <a href="/hogwarts/rooms#rooms-headmaster-heading">Open saved-state Q&amp;A</a></>;
-      case 'memory': return <><h2>Memory</h2><p>Use the Library workspace for scoped notes and exact policy reviews.</p><a href="/hogwarts/rooms#rooms-library-heading">Open the Library</a>
+      case 'memory': return <><h2>Office Memory</h2>{state && <OfficeMemory/>}<p>Use the Library workspace for scoped notes and exact policy reviews.</p><a href="/hogwarts/rooms#rooms-library-heading">Open the Library</a>
         {operator?.roster.agents.length && state?.projects.length ? <details className="h4-details"><summary>Undo a reviewed lesson</summary>
           <form className="h4-form" onSubmit={async event => {
             event.preventDefault(); const form = event.currentTarget; const data = new FormData(form);

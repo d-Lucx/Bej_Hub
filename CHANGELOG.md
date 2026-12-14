@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Hogwarts Office v1.1
+
+- Added Ask Me, Office Memory and Capabilities above the castle. Replies use existing task comments and approvals retain their original scope.
+
 ## Hogwarts Office v1.0.0 — 2026-12-14
 
 ### Added

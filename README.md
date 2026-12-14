@@ -16,6 +16,14 @@ Bej Hub is a local-first AI agent office inspired by Munder Difflin. Open the Th
 
 The castle shows activity from the local run ledger. Select a task for its agent log. Use **Operator** for worker supervision and **Research** to review a launch. Ambient movement alone does not indicate a running job.
 
+## Office Front Door · v1.1 preview
+
+Once paired, open the shortcuts above the castle on [the office home page](http://127.0.0.1:3000/hogwarts).
+
+- **Ask Me** collects reviews, questions from saved findings, and pending decisions. Reply to save a task comment. Dismiss hides a card for this page session. Acknowledging QA confirms receipt only. Expand the project’s Research approval to review and run the exact launch.
+- **Office Memory** searches lesson and project summaries locally by agent, title, date or text. The owner-only GET view at `/api/hogwarts/memory?view=office` reads approved agent lesson folders and office project notes. It returns summaries without absolute paths or raw frontmatter.
+- **Capabilities** shows worker engines, active skills and test permissions. Integration status comes from the vault layout, Secretary snapshot and recent Discord receipts. A delivery receipt describes a past attempt, without guaranteeing current connectivity.
+
 ## Run locally
 
 Use **Node.js 24.x** with npm and pnpm (the package currently requires Node below 25). The live worker also needs Windows, a supported local Codex CLI installation and a signed-in account. Connect an Obsidian vault for shared memory. Bej-Secretary and Discord are optional.
@@ -63,7 +71,7 @@ Keep the server bound to loopback. Private requests require owner access. The SQ
 ```powershell
 node node_modules/typescript/bin/tsc --noEmit
 node node_modules/typescript/bin/tsc --project tsconfig.web.json --noEmit --incremental false
-node --experimental-sqlite --import tsx --test tests/hogwarts-v1-office.test.ts tests/hogwarts-vault-memory.test.ts
+node --experimental-sqlite --import tsx --test tests/hogwarts-office-front.test.ts tests/hogwarts-v1-office.test.ts tests/hogwarts-vault-memory.test.ts
 git diff --check
 ```
 

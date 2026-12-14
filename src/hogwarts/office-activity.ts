@@ -1,3 +1,4 @@
+import { attentionLabels, projectAttention } from './attention.ts';
 import { dirname, join } from 'node:path';
 import { redactAuditText } from './audit-export.ts';
 import { readAgentRoster } from './agent-manifests.ts';
@@ -64,6 +65,7 @@ export function projectOfficeActivity(projects: ProjectState, ledger: LedgerStat
     group.push(run);
     runsByTask.set(key, group);
   }
+  const attention = new Map(projectAttention(projects).items.map(item => [taskKey(item.projectId,item.taskId),item]));
   const rows = projects.projects.flatMap(project => project.tasks.map(task => {
     const key = taskKey(project.id, task.id);
     const run = runsByTask.get(key)?.at(-1);
@@ -72,15 +74,27 @@ export function projectOfficeActivity(projects: ProjectState, ledger: LedgerStat
     const work = taskWorkState(task);
     const status = run ? ended(run) : work === 'completed' || task.status === 'verified' ? 'Completed' :
       work === 'blocked' || work === 'cancelled' ? 'Failed' : 'Queued';
-    return { projectId: project.id, taskId: task.id, title: displayText(task.title, 160), status,
+    const attentionItem = attention.get(key);
+    const review = work !== 'completed' && work !== 'cancelled' && task.status !== 'verified' &&
+      (task.status === 'awaiting_qa' || task.status === 'changes_requested' || run?.state === 'unknown' ||
+       run?.state === 'failed' || run?.state === 'recovered' || !!run && failedChecks.has(run.start.runId));
+    const findings = task.status === 'changes_requested' ? task.reviews.at(-1)?.findings : undefined;
+    const note = work === 'blocked' ? task.workHistory?.at(-1)?.note : undefined;
+    const question = [findings,note].find(text => text?.includes('?'));
+    const pending = attentionItem && attentionItem.kind !== 'runtime_pending' &&
+      !(run && attentionItem.kind === 'approval_required');
+    const request = status !== 'Working' && (review || pending) ? {
+      label: question ? 'Question' : review ? 'Needs Review' : attentionLabels[attentionItem!.kind],
+      context: displayText(question || findings || note || (pending ? attentionItem.reason : 'Check the latest run log before deciding what to do next.'), 360),
+      lastReply: displayText(task.triage?.comments?.at(-1)?.text ?? '', 220),
+    } : null;
+    return { request, projectId: project.id, taskId: task.id, title: displayText(task.title, 160), status,
       startedAt: run ? runTime(run).startedAt : null, elapsedMs: run ? runTime(run).elapsedMs : null,
       agentId: assignedId ? canonical(assignedId) : null,
       agentName: run ? milestoneAgentName(run.start) : assignment ? displayText(assignment.displayName, 60) :
         officeAgents.find(agent => agent.id === (assignedId ? canonical(assignedId) : null))?.name ??
         (assignedId === 'owner' ? 'Owner' : assignedId === 'cedric' ? 'Cedric' : 'Unassigned'),
-      runId: run?.start.runId ?? null, needsReview: work !== 'completed' && work !== 'cancelled' && task.status !== 'verified' &&
-        (task.status === 'awaiting_qa' || task.status === 'changes_requested' || run?.state === 'unknown' ||
-          run?.state === 'failed' || run?.state === 'recovered' || !!run && failedChecks.has(run.start.runId)),
+      runId: run?.start.runId ?? null, needsReview: review,
       latest: Math.max(run ? timeline.get(run.start.runId)?.latest ?? 0 : 0,
         Date.parse(task.workHistory?.at(-1)?.recordedAt ?? '') || 0) };
   }));
@@ -95,9 +109,11 @@ export function projectOfficeActivity(projects: ProjectState, ledger: LedgerStat
   const { revision: ledgerRevision } = ledger;
   const open = rows.filter(row => row.status === 'Working' || row.status === 'Queued').slice(0, 16);
   const recent = rows.filter(row => row.status === 'Completed' || row.status === 'Failed').slice(0, Math.max(8, 24 - open.length));
-  return { agents, ledgerRevision, activity: active?.start.role === 'development' ?
+  const inbox = rows.flatMap(row => row.request ? [{ ...row.request, projectId:row.projectId,
+    taskId:row.taskId, title:row.title, agent:row.agentName, runId:row.runId }] : []);
+  return { agents, inbox, projectRevision:projects.revision, ledgerRevision, activity: active?.start.role === 'development' ?
     { agentId: active.start.agentId, projectId: active.start.projectId, taskId: active.start.taskId } : null,
-    tasks: [...open, ...recent].map(({ latest, ...row }) => row) };
+    tasks: [...open, ...recent].map(({ latest, request, ...row }) => row) };
 }
 
 const checkOutcomes = new Map<string, boolean>();

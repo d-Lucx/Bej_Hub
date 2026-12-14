@@ -89,7 +89,7 @@ function ReviewDetails({preview}:{preview:Preview}){
    <div><dt>Private staging target</dt><dd><code>{review.credentialTarget}</code></dd></div>
   </dl>
   <details className="hw-pilot-files">
-   <summary>Selected files and launch fingerprints</summary>
+   <summary>Technical details · Selected files and launch fingerprints</summary>
    <ul>{review.files.map(file=><li key={file}><code>{file}</code></li>)}</ul>
    <p>Run <code>{preview.runId}</code></p>
    <p>Inputs <code>{review.inputManifestRef}</code></p>

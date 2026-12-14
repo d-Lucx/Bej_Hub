@@ -72,8 +72,8 @@ function Status({ state }: { state: string }) {
   return <span className="h4-work-status" data-state={state}>{state}</span>;
 }
 
-export function AgentStatusBanner({ snapshot, unavailable, enabled, onTasks }: {
-  snapshot: OfficeActivitySnapshot | null; unavailable: boolean; enabled: boolean; onTasks: () => void;
+export function AgentStatusBanner({ snapshot, unavailable, enabled, onTasks, children }: {
+  snapshot: OfficeActivitySnapshot | null; unavailable: boolean; enabled: boolean; onTasks: () => void; children?: React.ReactNode;
 }) {
   return <section className="h4-activity-banner" aria-labelledby="h4-active-heading">
     <h2 id="h4-active-heading">Who’s working</h2>
@@ -82,11 +82,12 @@ export function AgentStatusBanner({ snapshot, unavailable, enabled, onTasks }: {
       {agent.state === 'Working' && <Elapsed startedAt={agent.startedAt} live />}
     </li>)}</ul> : <p role="status">{!enabled ? 'Connect your local owner session to see live activity.' :
       unavailable ? 'Live activity is unavailable. Refresh or reconnect your owner session.' : 'Loading live activity…'}</p>}
+    {children}
     {snapshot && <button type="button" onClick={onTasks}>Task tracker</button>}
   </section>;
 }
 
-function RunLog({ task, onClose }: { task: Task; onClose: () => void }) {
+export function RunLog({ task, onClose }: { task: Task; onClose: () => void }) {
   const [selected, setSelected] = useState<string | null>(task.runId);
   const [result, setResult] = useState<OfficeRunLog | null>(null);
   const [error, setError] = useState(false);

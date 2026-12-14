@@ -7,7 +7,7 @@ type Card=ReturnType<typeof readAdmissionCards>[number] & {approvalDigests?: {ap
 type Snapshot={cards:Card[];control:ReturnType<typeof observeWorkerAdmission>};
 const endpoint='/api/discord/command';
 
-export function AdmissionApprovalCards(){
+export function AdmissionApprovalCards({pendingOnly=false}:{pendingOnly?:boolean}={}){
   const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
@@ -58,15 +58,16 @@ export function AdmissionApprovalCards(){
     {error&&<p role="status">{error}</p>}
     {snapshot&&<>
       <p>Worker admission {snapshot.control.state}</p>
-      <fieldset disabled={busy||snapshot.control.state==='unavailable'}>
+      {!pendingOnly && <fieldset disabled={busy||snapshot.control.state==='unavailable'}>
         <label><input type="checkbox" checked={urgent} onChange={event=>setUrgent(event.target.checked)}/> Mark the Discord alert urgent</label>
         <button type="button" onClick={()=>void send({operation:'request_admission',action,ownerUrgent:urgent})}>Request {action}</button>
-      </fieldset>
+      </fieldset>}
       <ul className="h4-text-list">
-        {snapshot.cards.map(card=><li key={card.id}>
-          <strong>{card.action} worker admission</strong> <span>Revision {card.revision} · {card.status}</span>
+        {pendingOnly && !snapshot.cards.some(card=>card.status==="pending") && <li>No pending requests.</li>}
+        {snapshot.cards.filter(card=>!pendingOnly||card.status==="pending").map(card=><li key={card.id}>
+          <strong>{card.action} worker admission</strong> <details><summary>Technical details</summary>Revision {card.revision} · {card.status}</details>
           {card.status==='pending'&& <div className="h4-actions">
-            <button type="button" disabled={busy} onClick={()=>void send({operation:'decide_admission',id:card.id,digest:card.digest,decision:'approve',approvalDigest:card.approvalDigests?.approve})}>Approve</button>
+            <button type="button" disabled={busy} onClick={()=>void send({operation:'decide_admission',id:card.id,digest:card.digest,decision:'approve',approvalDigest:card.approvalDigests?.approve})}>{pendingOnly?'Apply':'Approve'}</button>
             <button type="button" disabled={busy} onClick={()=>void send({operation:'decide_admission',id:card.id,digest:card.digest,decision:'deny',approvalDigest:card.approvalDigests?.deny})}>Deny</button>
           </div>}
         </li>)}

@@ -20,6 +20,7 @@ import { CharacterDrawer } from '../../src/components/hogwarts/CharacterDrawer.t
 import { OfficeModal } from '../../src/components/hogwarts/OfficeModal.tsx';
 import { OfficePanels } from '../../src/components/hogwarts/OfficePanels.tsx';
 import { ProximityWarningBanner } from '../../src/components/hogwarts/ProximityWarningBanner.tsx';
+import { OfficeFront } from './office-front.tsx';
 import { AgentStatusBanner, TaskTracker, useOfficeActivity } from './office-activity.tsx';
 import { castleDevelopmentCharacter, projectProximity, sceneRoster, type OfficeMutation, type TodayRecords } from '../../src/components/hogwarts/castle-office-data.ts';
 
@@ -215,7 +216,9 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
   return <main className="h4-office">
     <TopBar current={tab} select={selectTab} reviewCount={reviewCount} developmentWorking={development !== null} />
     <AgentStatusBanner snapshot={activity} unavailable={activityUnavailable} enabled={canReadRecords}
-      onTasks={() => setOverlay('task-tracker')} />
+      onTasks={() => setOverlay('task-tracker')}>
+      <OfficeFront activity={activity} operator={operator} projects={state} today={today} save={save} busy={busy} refresh={refresh}/>
+    </AgentStatusBanner>
     <div className="h4-stage" data-renderer="three">
     <ThreeCastle agents={agents} tasks={tasks} activeRoom={activeRoom} selectedCharacterId={selected}
       heatmapEnabled={heatmap} reducedMotion={reducedMotion} audible={audible} conflictRooms={conflictRooms}
