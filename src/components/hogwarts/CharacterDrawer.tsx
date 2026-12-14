@@ -16,8 +16,8 @@ import { castleCast } from '../../scene/castle-cast.ts';
 
 const planningAgents = ['hermione', 'harry', 'cedric'] as const;
 
-export function CharacterDrawer({ activity, character, tasks, operator, revision, development, developmentWorking, available, reducedMotion, busy, save, handoff, onClose, locate, openTasks }: {
-  activity?: OfficeActivitySnapshot | null; character: CharacterId; tasks: readonly OfficeTask[]; operator: OperatorSnapshot | null; revision?: number;
+export function CharacterDrawer({ composer, activity, character, tasks, operator, revision, development, developmentWorking, available, reducedMotion, busy, save, handoff, onClose, locate, openTasks }: {
+  composer?:React.ReactNode; activity?: OfficeActivitySnapshot | null; character: CharacterId; tasks: readonly OfficeTask[]; operator: OperatorSnapshot | null; revision?: number;
   development?: CastleDevelopmentActivity | null; developmentWorking?: boolean;
   available: boolean; reducedMotion: boolean; busy: boolean; save: OfficeMutation;
   handoff: (from: CharacterId, to: CharacterId, label: string) => void; onClose: () => void;
@@ -73,6 +73,7 @@ export function CharacterDrawer({ activity, character, tasks, operator, revision
       const ok = await save(`agents/${agent.agentId}/rest`, { expectedRevision: operator!.roster.revision });
       setMessage(ok ? 'Rest recorded · stamina is simulated.' : 'Rest could not be saved. Review the latest roster.');
     }}>Record rest</button>}
+    {(agent?.status === 'active' || (!agent && operator && character==='ron')) && composer}
     <div className="h4-inspector-card"><h3>Quick Handoff</h3>
       {agent && assignable.length > 0 && options.length > 0 ? <form className="h4-form" onSubmit={event => void transfer(event)}>
         <p>From Agent · {agent.displayName}</p>

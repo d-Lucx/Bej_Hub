@@ -30,7 +30,7 @@ async function load(directory:string,onApplied?:(state:ProjectState,entry:Entry)
     if(!entry.executionInputs)throw Error();
     checkStoredBinding(state,entry.command.projectId,entry.command.taskId,entry.command.policy,entry.command.inputManifestDigest,entry.executionInputs);
    }
-   state=applyProjectCommand(state,entry.command,digest(entry.command.idempotencyKey).slice(0,24),entry.recordedAt,entry.importedTask,entry.executionInputs);
+   state=applyProjectCommand(state,entry.command,digest(entry.command.idempotencyKey).slice(0,24),entry.recordedAt,entry.importedTask,entry.executionInputs,digest(entry.command.idempotencyKey).slice(-24));
    onApplied?.(state,entry);
    keys.add(entry.command.idempotencyKey);entries.push(entry);
   }
@@ -103,7 +103,7 @@ export async function changeProjects(input:unknown,options:{directory?:string;no
    }
    catch{throw new ProjectError('The input preview changed or is unavailable. Review a fresh preview before approval.');}
   }
-  const next=applyProjectCommand(state,command,digest(command.idempotencyKey).slice(0,24),recordedAt,importedTask,executionInputs);
+  const next=applyProjectCommand(state,command,digest(command.idempotencyKey).slice(0,24),recordedAt,importedTask,executionInputs,digest(command.idempotencyKey).slice(-24));
   const entry=Commit.parse({version:1,sequence:next.revision,recordedAt,command,...(importedTask?{importedTask}:{}),...(executionInputs?{executionInputs}:{})});
   const content=JSON.stringify(entry);if(Buffer.byteLength(content)>65536)throw new ProjectError('Project request is too large.',413);
   if(options.authorize&&!await options.authorize())throw new ProjectError('Connect your local owner session.',401);

@@ -56,9 +56,9 @@ function Handoff({revision,refresh}:{revision:number;refresh:()=>void}) {
     }}>{state}</button></article>;
 }
 
-type Props = { reviewCount?:number; activity:OfficeActivitySnapshot|null; operator:OperatorSnapshot|null; today:TodayRecords|null;
+type Props = { selector?:React.ReactNode; projectId?:string; reviewTask?:(taskId:string)=>void; reviewCount?:number; activity:OfficeActivitySnapshot|null; operator:OperatorSnapshot|null; today:TodayRecords|null;
   projects:ProjectState|null; save:OfficeMutation; busy:boolean; refresh:()=>void };
-export function OfficeFront({reviewCount,activity,operator,today,projects,save,busy,refresh}:Props) {
+export function OfficeFront({selector,projectId,reviewTask,reviewCount,activity,operator,today,projects,save,busy,refresh}:Props) {
   const [view,setView] = useState<'ask'|'skills'|'memory'>();
   const [hidden,setHidden] = useState<string[]>([]);
   const [message,setMessage] = useState('');
@@ -71,7 +71,7 @@ export function OfficeFront({reviewCount,activity,operator,today,projects,save,b
   },[view,refresh]);
   const close = ()=>{setView(undefined);setMessage('');};
   if (!activity) return null;
-  const items = activity.inbox.filter(item=>!hidden.includes(keyFor(item)));
+  const items = activity.inbox.filter(item=>(!projectId || item.projectId===projectId) && !hidden.includes(keyFor(item)));
   const qa = operator?.qaInbox?.filter(row=>!row.acknowledged) ?? [];
   const roster = operator && capabilities(activity,operator,!!today?.snapshot);
   return <>
@@ -94,6 +94,7 @@ export function OfficeFront({reviewCount,activity,operator,today,projects,save,b
     {view==='ask' && (log ? <RunLog task={log} onClose={()=>setLog(undefined)}/> :
       <OfficeModal title="Ask Me" onClose={close}>
         <div className="front-list">
+          {selector}
           <div className="front-row"><strong>Waiting for you</strong>
             {hidden.length>0&&<button onClick={()=>setHidden([])}>Restore dismissed ({hidden.length})</button>}</div>
           {message&&<p role="status">{message}</p>}
@@ -117,13 +118,14 @@ export function OfficeFront({reviewCount,activity,operator,today,projects,save,b
                 <button disabled={busy}>Reply</button>
               </form>
               <div className="front-row">{task&&<button onClick={()=>setLog(task)}>View task</button>}
+                {reviewTask && !item.runId && <button onClick={()=>{close();reviewTask(item.taskId)}}>Review task scope</button>}
                 <button title="Hide for this page session" onClick={()=>setHidden([...hidden,keyFor(item)])}>Dismiss</button>
                 <details><summary>Technical details</summary>Task {item.taskId} · Ledger {activity.ledgerRevision}</details></div>
             </article>;
           })}
           <AdmissionApprovalCards pendingOnly/>
           {today?.outlookEnabled&&today.snapshot?.plan&&<OutlookBatchApproval key={today.snapshot.snapshotVersion} snapshot={today.snapshot}/>}
-          {projects?.projects.map(project=><details key={project.id}><summary>{project.name} · Research approval</summary>
+          {projects?.projects.filter(p=>!projectId || p.id===projectId).map(project=><details key={project.id}><summary>{project.name} · Research approval</summary>
             <LaunchDecisionPanel projectId={project.id}/></details>)}
         </div>
       </OfficeModal>)}

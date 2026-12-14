@@ -7,7 +7,7 @@ import type { OfficeActivitySnapshot, OfficeRunLog } from '../../src/hogwarts/of
 type Task = OfficeActivitySnapshot['tasks'][number];
 const api = '/api/hogwarts/task-evidence';
 
-export function useOfficeActivity(enabled: boolean) {
+export function useOfficeActivity(enabled: boolean, projectRevision?: number) {
   const [snapshot, setSnapshot] = useState<OfficeActivitySnapshot | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   useEffect(() => {
@@ -45,7 +45,7 @@ export function useOfficeActivity(enabled: boolean) {
     }
     void poll();
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [enabled]);
+  }, [enabled, projectRevision]);
   return { snapshot: enabled ? snapshot : null, unavailable };
 }
 

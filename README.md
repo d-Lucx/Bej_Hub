@@ -17,7 +17,11 @@ Bej Hub is a local-first AI agent office inspired by Munder Difflin. Open the Th
 
 The castle shows activity from the local run ledger. Select a task for its agent log. Open **Operator** in the castle and select **Open Operator console** for worker supervision or **Research launch** to review a launch. Ambient movement alone does not indicate a running job.
 
-## Castle workspace · v1.5
+## Castle workspace · v1.6
+
+Select **+ New Project** to save a workspace, goal and optional first task in the local project journal. Pick the active project in Castle, Today, Tasks or Ask Me. Use **+ New Task** to assign a brief, or open a staff profile and select **Send / Assign**. Choose an existing assignment to leave a follow-up comment.
+
+The conversation feed shows saved instructions, comments, status and recorded findings. Open **Ask Me → Review task scope** to prepare an assignment. **Approve & Run** requires an eligible launch and explicit owner consent. Advisory staff can receive tasks without a model runtime.
 
 Use **Rooms** in the top bar to search by room or floor and **Castle Rooms** for the room workspaces. The compact bottom bar holds scene controls and keyboard help. **Operator** keeps the action and playback controls available even with the dock hidden. Press **H** or select **Hide Controls** to collapse the bottom dock while keeping both side panels in place. Open the planning desk from **Today** and project workspaces from **Tasks**. Older office and walk bookmarks open the current castle.
 

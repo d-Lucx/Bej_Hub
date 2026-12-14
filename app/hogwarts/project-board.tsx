@@ -29,11 +29,11 @@ function previewProjects(){
 }
 const labels:Record<ProjectTask['status'],string>={planned:'Planned',awaiting_qa:'Awaiting separate QA',changes_requested:'Changes requested',verified:'QA recorded · passed'};
 const field=(form:HTMLFormElement,name:string)=>String(new FormData(form).get(name)??'');
-export default function ProjectBoard({preview,sourceSnapshot=null,sourceReady=false,sourceAssignments={},day=manilaDay()}:{preview:boolean;sourceSnapshot?:SecretarySnapshot|null;sourceReady?:boolean;sourceAssignments?:AssignmentMap;day?:string}){
+export default function ProjectBoard({initialProject,initialTask,preview,sourceSnapshot=null,sourceReady=false,sourceAssignments={},day=manilaDay()}:{initialProject?:string;initialTask?:string;preview:boolean;sourceSnapshot?:SecretarySnapshot|null;sourceReady?:boolean;sourceAssignments?:AssignmentMap;day?:string}){
  const [state,setState]=useState<ProjectState>(()=>preview?previewProjects():emptyProjects());
- const [selected,setSelected]=useState('');const [busy,setBusy]=useState(false);const [loaded,setLoaded]=useState(preview);const [error,setError]=useState('');const [notice,setNotice]=useState('');
+ const [selected,setSelected]=useState(initialProject ?? '');const [busy,setBusy]=useState(false);const [loaded,setLoaded]=useState(preview);const [error,setError]=useState('');const [notice,setNotice]=useState('');
  const [pending,setPending]=useState<ProjectMutation|null>(null);
- const [target,setTarget]=useState<{projectId:string;taskId:string}|null>(null);
+ const [target,setTarget]=useState<{projectId:string;taskId:string}|null>(initialProject && initialTask ? {projectId:initialProject,taskId:initialTask} : null);
  const [showAnalytics,setShowAnalytics]=useState(false);
  const alive=useRef(true);const saving=useRef(false);const errorBox=useRef<HTMLDivElement>(null);
  const project=state.projects.find(p=>p.id===selected)??state.projects[0];

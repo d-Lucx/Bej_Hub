@@ -383,11 +383,10 @@ body:has(.h4-office) { margin: 0; padding: 0; overflow: hidden; background: #101
   color: #c9a45c; font-family: 'Cinzel Variable', Georgia, serif; margin: 0;
 }
 .hw .h4-office :is(.h4-dialog,.h4-pop) > header button,
-.hw .h4-office .h4-close-inspector, .hw .h4-office .h4-top-meta button[popovertarget] {
+.hw .h4-office .h4-close-inspector {
   background: #101419; color: #e6c382; border: 1px solid rgba(201,164,92,.25);
   min-width: 44px; min-inline-size: 44px;
 }
-.hw .h4-office .h4-top-meta button[popovertarget]:hover { background: #373024; }
 .hw .h4-office .h4-pop {
   position: fixed; inset: 4rem .8rem auto auto; margin: 0; padding: 0 .9rem .9rem;
   width: min(29rem, 94vw); max-height: calc(100dvh - 5rem);
@@ -417,6 +416,43 @@ body:has(.h4-office) { margin: 0; padding: 0; overflow: hidden; background: #101
   .hw .h4-office .h4-top-meta button { min-inline-size: 44px; padding-inline: .45rem; }
 }
 @media (max-width: 36rem) {
-  .hw .h4-office .h4-top-meta > :last-child { display: none; }
   .hw .h4-office .h4-top h1 { font-size: .8rem; }
+}
+
+/* Office workspaces and direct project work */
+.hw .h4-top .h4-views { display: flex; flex: none; gap: inherit; }
+.hw .h4-office .h4-top .h4-tabs button {
+  font: 600 .85rem 'Plus Jakarta Sans Variable', sans-serif;
+  padding: .55rem clamp(.3rem, .52vw, .6rem);
+  border-bottom: 2px solid transparent; border-radius: 0; white-space: nowrap;
+}
+.hw .h4-office .h4-top .h4-tabs button:hover { background: #26282a; color: #fff3d7; }
+.hw .h4-office:not(:has(.h4-pop:popover-open)) .h4-tabs button[aria-selected=true],
+.hw .h4-office:has(#rooms-menu:popover-open) button[popovertarget=rooms-menu],
+.hw .h4-office:has(#operator-menu:popover-open) button[popovertarget=operator-menu] {
+  border-bottom-color: var(--h4-gold); color: var(--h4-gold);
+}
+.hw .direct-actions, .hw .direct-project, .hw .direct-create label, .hw .direct-chat {
+  display: grid; gap: .45rem; min-width: 0; grid-template-columns: minmax(0,1fr);
+}
+.hw .direct-actions { padding-bottom: .8rem; margin-bottom: .8rem; border-bottom: 1px solid var(--h4-line); }
+.hw .direct-create { max-width: 35rem; margin-inline: auto; gap: 1rem; }
+.hw .direct-project, .hw .direct-create label { font-size: .82rem; font-weight: 600; color: #dcc497; }
+.hw .h4-office :is(.direct-create,.direct-chat,.direct-project) :is(input,select,textarea) {
+  width: 100%; min-width: 0; box-sizing: border-box; padding: .6rem;
+  color: #f6f1e6; background: #101418; border: 1px solid #464b51; border-radius: .45rem;
+  font: 400 .9rem/1.45 'Plus Jakarta Sans Variable', sans-serif;
+}
+.hw .direct-chat textarea, .hw .direct-create textarea { resize: vertical; }
+.hw .h4-office :is(.direct-create,.direct-chat) button:enabled,
+.hw .h4-office .direct-actions button:first-child { background: var(--h4-gold); color: #111519; font-weight: 700; }
+.hw .direct-feed { max-height: 14rem; overflow-y: auto; overflow-wrap: anywhere; font-size: .85rem; }
+.hw .direct-feed article { padding: .6rem; border-left: 2px solid var(--h4-gold); background: #101418; margin-bottom: .45rem; }
+.hw .direct-feed p { white-space: pre-wrap; margin: .25rem 0; }
+.hw .direct-chat h4 { margin: .35rem 0; }
+.hw .direct-feed small, .hw .direct-chat small { color: #c9c1b2; }
+@media (max-width: 93rem) { .hw .h4-top-meta span { display: none; } }
+@media (max-width: 80rem) {
+  .hw .h4-office > .h4-top { height: auto; grid-template-columns: minmax(0,1fr) auto; }
+  .hw .h4-top nav { grid-column: 1/-1; grid-row: 2; min-inline-size: 0; }
 }

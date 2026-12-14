@@ -1,5 +1,11 @@
 # Changelog
 
+## Castle HUD v1.6 — 2026-12-14
+
+- Joined Rooms and Operator to the main navigation.
+- Added project creation with an optional first task, shared project selection and direct task creation.
+- Added staff instructions, project-scoped activity and task comments above Quick Handoff. Ask Me links queued requests to the project review.
+
 ## Castle HUD v1.5 — 2026-12-14
 
 - Moved room workspaces, Operator supervision and Research review into the castle. The standalone pages have retired. Existing API routes are unchanged.

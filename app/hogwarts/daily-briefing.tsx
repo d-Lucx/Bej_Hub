@@ -36,7 +36,7 @@ export default function DailyBriefing({ state, snapshot, assignments, day, sourc
         <div>
           <strong>{item.projectName} · {item.title}</strong>
           <span>Hub work: {item.workState} · Development/QA: {item.qaState}</span>
-          <span>Project assignee: {item.projectAssignee ? assigneeNames[item.projectAssignee] : 'Unassigned'}</span>
+          <span>Project assignee: {item.projectAssignee ? ({...assigneeNames, dumbledore:'Dumbledore', ron:'Ron', mcgonagall:'Minerva'})[item.projectAssignee] : 'Unassigned'}</span>
           <span>Selected-plan link: {item.sourceState.replaceAll('_', ' ')} · Plan assignee: {item.sourceState === 'matched' ? item.sourceAssignee ? assigneeNames[item.sourceAssignee] : 'Unassigned' : 'Unknown'}</span>
           <span>Development revision {item.developmentRevision} · QA revision {item.reviewedRevision ?? 'none'}</span>
           <span>Saved reminders: {item.reminders.length ? item.reminders.map(reminder => `${reminder.channel} · ${reminder.state}`).join(' · ') : item.sourceState === 'matched' ? 'none recorded' : 'unknown'}</span>

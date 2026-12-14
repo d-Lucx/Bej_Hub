@@ -19,9 +19,8 @@ export function moveTaskBefore(order: readonly string[], id: string, target: str
   return next;
 }
 
-export function TaskTriage({ state, tasks, save, busy }: { state: ProjectState | null; tasks: OfficeTask[]; save: OfficeMutation; busy: boolean }) {
+export function TaskTriage({ state, tasks, save, busy, projectId }: { projectId?:string; state: ProjectState | null; tasks: OfficeTask[]; save: OfficeMutation; busy: boolean }) {
   const suggestionId = useId();
-  const [projectId, setProjectId] = useState('');
   const [query, setQuery] = useState('');
   const [selectedStatuses, setStatuses] = useState<TaskStatus[]>([]);
   const [tags, setTags] = useState<Record<string, number>>({});
@@ -61,12 +60,9 @@ export function TaskTriage({ state, tasks, save, busy }: { state: ProjectState |
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  if (!project) return <p>No project briefs available..</p>;
+  if (!project) return <p>Create a project to add your first task.</p>;
   return <div className="h4-triage">
     <div className="h4-toolbar">
-      <label>Project <select value={project.id} onChange={event => { setProjectId(event.target.value); setChecked([]); setTags({}); setMacroId(''); setExpanded(undefined); }}>
-        {state?.projects.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
-      </select></label>
       <label>Find briefs <input type="search" value={query} list={suggestionId} onChange={event => setQuery(event.target.value)} /></label>
       <datalist id={suggestionId}>{prefix && tagSuggestions(scoped, prefix).map(tag => <option key={tag} value={`${query.slice(0, -prefix.length)}#${tag}`} />)}</datalist>
       <button type="button" onClick={exportTasks}>Export task JSON</button>

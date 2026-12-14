@@ -4,7 +4,7 @@ import { taskWorkState } from './task-work.ts';
 import type { ProjectState, ProjectTask, ProjectWorkspace } from './project-contracts.ts';
 
 export const TaskCoordination = z.object({
-  assignee: z.enum(['owner', 'hermione', 'harry', 'cedric']).nullable(),
+  assignee: z.enum(['owner', 'hermione', 'harry', 'cedric', 'dumbledore', 'ron', 'mcgonagall']).nullable(),
   plannedDate: isoDay.nullable(), dueDate: isoDay.nullable(),
   priority: z.enum(['urgent', 'high', 'normal', 'low']),
   dependencies: z.array(z.string().regex(/^[a-f0-9]{24}$/)).max(32)

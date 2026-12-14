@@ -21,9 +21,9 @@ export function TopBar({ current, select, reviewCount, developmentWorking, child
   return <header className="h4-top">
     <h1>Bej Hub · Hogwarts Office</h1>
     <OfficeTabs current={current} select={select} reviewCount={reviewCount} />
-    <div className="h4-top-meta">{children}<span>Manila {clock}</span>
+    <div className="h4-top-meta"><span>Manila {clock}</span>
       {developmentWorking && <span role="status">Development · Working</span>}
-      <button type="button" onClick={() => select('approvals')}>Review Gates{reviewCount === undefined ? '' : ` (${reviewCount})`}</button>
+      {children}
     </div>
   </header>;
 }

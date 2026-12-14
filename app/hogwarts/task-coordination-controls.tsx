@@ -46,6 +46,7 @@ export default function TaskCoordinationControls({ task, projectId, tasks, previ
           <legend>Project coordination</legend>
           <label>Project assignee<select name="assignee" defaultValue={coordination?.assignee ?? ''}>
             <option value="">Unassigned</option><option value="owner">Owner</option>
+            <option value="dumbledore">Dumbledore</option><option value="mcgonagall">Minerva</option><option value="ron">Ron</option>
             <option value="hermione">Hermione</option><option value="harry">Harry</option><option value="cedric">Cedric</option>
           </select></label>
           <label>Planned date<input type="date" name="plannedDate" defaultValue={coordination?.plannedDate ?? ''}/></label>

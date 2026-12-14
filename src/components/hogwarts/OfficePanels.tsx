@@ -19,8 +19,8 @@ import { AdmissionApprovalCards } from './AdmissionApprovalCards.tsx';
 import { OfficeMemory } from '../../../app/hogwarts/office-front.tsx';
 import OutlookBatchApproval from '../../../app/hogwarts/outlook-batch-approval.tsx';
 
-export function OfficePanels({ occupancy = [], tab, openDesk, state, operator, today, tasks, room, chamberOpen, dialogues, busy, save, selectCharacter, onChamber, refresh, roomControls }: {
-  tab: OfficeTab; openDesk: (desk: 'planning' | 'projects') => void; state: ProjectState | null; operator: OperatorSnapshot | null; today: TodayRecords | null;
+export function OfficePanels({ actions, projectId, occupancy = [], tab, openDesk, state, operator, today, tasks, room, chamberOpen, dialogues, busy, save, selectCharacter, onChamber, refresh, roomControls }: {
+  actions?: React.ReactNode; projectId?:string; tab: OfficeTab; openDesk: (desk: 'planning' | 'projects') => void; state: ProjectState | null; operator: OperatorSnapshot | null; today: TodayRecords | null;
   tasks: OfficeTask[]; room: RoomId | 'overview'; chamberOpen: boolean; dialogues: OfficeDialogue[]; busy: boolean; save: OfficeMutation;
   selectCharacter: (id: CharacterId) => void; onChamber: () => void; refresh: () => void;
   roomControls: React.ReactNode; occupancy?: readonly RoomOccupancySample[];
@@ -57,7 +57,7 @@ export function OfficePanels({ occupancy = [], tab, openDesk, state, operator, t
           <strong>{task.title}</strong><span>{task.start && task.end ? `${task.start}–${task.end}` : 'Unplaced'}</span>
         </li>)}</ul> : <p role="status">{today?.message ?? 'No saved Secretary plan available.'}</p>}
         {reminderStatus}<button type="button" onClick={() => openDesk('planning')}>Open the planning desk</button></>;
-      case 'tasks': return <><h2>Task triage</h2><button type="button" onClick={() => openDesk('projects')}>Open project workspaces</button><TaskTriage state={state} tasks={tasks} save={save} busy={busy} />{reminderStatus}</>;
+      case 'tasks': return <><h2>Task triage</h2><button type="button" onClick={() => openDesk('projects')}>Open project workspaces</button><TaskTriage key={projectId} projectId={projectId} state={state} tasks={tasks} save={save} busy={busy} />{reminderStatus}</>;
       case 'agents': return <><h2>Agents and portraits</h2>
         <div className="h4-toolbar">
           <p>{state?.agentsAvailable === false ? 'Busy · automatic pickup paused' : state ? 'Available' : 'Availability unknown'}</p>
@@ -108,6 +108,7 @@ export function OfficePanels({ occupancy = [], tab, openDesk, state, operator, t
   return <div id="h4-office-hud">
     {officeTabs.map(item => <section key={item.id} id={`h4-panel-${item.id}`} role="tabpanel" aria-labelledby={`h4-tab-${item.id}`}
       className="h4-panel" hidden={tab !== item.id} tabIndex={tab === item.id ? 0 : -1}>
+      {tab === item.id && ['castle','today','tasks'].includes(tab) && actions}
       {tab === item.id || item.id === 'tasks' ? panel(item.id) : null}
     </section>)}
   </div>;

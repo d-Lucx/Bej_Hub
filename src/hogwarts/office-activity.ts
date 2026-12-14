@@ -22,7 +22,7 @@ export const officeAgents = [
   { id: 'minerva-mcgonagall', name: 'Minerva' },
 ] as const;
 const aliases: ReadonlyMap<string, string> = new Map([
-  ['dumbledore', 'albus-dumbledore'], ['hermione', 'hermione-granger'], ['harry', 'harry-potter'],
+  ['dumbledore', 'albus-dumbledore'], ['mcgonagall','minerva-mcgonagall'], ['hermione', 'hermione-granger'], ['harry', 'harry-potter'],
   ['harry-development', 'harry-potter'], ['ron', 'ron-weasley'], ['cedric', 'cedric-diggory'],
 ]);
 const canonical = (id: string) => aliases.get(id) ?? id;
@@ -97,7 +97,7 @@ export function projectOfficeActivity(projects: ProjectState, ledger: LedgerStat
         officeAgents.find(agent => agent.id === (assignedId ? canonical(assignedId) : null))?.name ??
         (assignedId === 'owner' ? 'Owner' : assignedId === 'cedric' ? 'Cedric' : 'Unassigned'),
       runId: run?.start.runId ?? null, needsReview: review,
-      latest: Math.max(run ? timeline.get(run.start.runId)?.latest ?? 0 : 0,
+      latest: Math.max(Date.parse(task.createdAt ?? '') || 0, Date.parse(task.triage?.comments?.at(-1)?.timestamp ?? '') || 0, run ? timeline.get(run.start.runId)?.latest ?? 0 : 0,
         Date.parse(task.workHistory?.at(-1)?.recordedAt ?? '') || 0) };
   }));
   rows.sort((a, b) => Number(b.status === 'Working') - Number(a.status === 'Working') ||

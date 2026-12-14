@@ -17,8 +17,8 @@ export const ImportedTaskMetadata=z.object({title:referenceText,minutes:z.number
 export const ExecutionPreviewCommand=z.object({...base,action:z.literal('preview_execution'),projectId:id,taskId:id,policy:ExecutionPolicyInput}).strict();
 export type ImportedTask=z.infer<typeof ImportedTaskMetadata>;
 export const ProjectCommand=z.discriminatedUnion('action',[
- z.object({...base,action:z.literal('create_project'),name:text(80),repository:z.string().trim().max(512)}).strict(),
- z.object({...base,action:z.literal('create_task'),projectId:id,title:text(160),brief:text(4000),acceptance:text(2000)}).strict(),
+ z.object({...base,action:z.literal('create_project'),name:text(80),repository:z.string().trim().max(512),goal:text(2000).optional(),firstTask:text(160).optional()}).strict(),
+ z.object({...base,action:z.literal('create_task'),projectId:id,title:text(160),assignee:TaskCoordination.shape.assignee.unwrap().optional(),brief:text(4000),acceptance:text(2000)}).strict(),
  z.object({...base,action:z.literal('import_task'),projectId:id,sourceRef:SecretaryTaskReference,brief:text(4000),acceptance:text(2000)}).strict(),
  z.object({...base,action:z.literal('record_development'),projectId:id,taskId:id,session:text(200),evidence:text(4000)}).strict(),
  z.object({...base,action:z.literal('record_review'),projectId:id,taskId:id,session:text(200),findings:text(4000),outcome:z.enum(['passed','changes_requested'])}).strict(),
@@ -40,8 +40,8 @@ export type ProjectMutation=z.infer<typeof ProjectCommand>;
 export type ProjectPayload=ProjectMutation extends infer C?C extends ProjectMutation?Omit<C,'idempotencyKey'|'expectedRevision'>:never:never;
 export type DevelopmentRecord={revision:number;session:string;evidence:string;recordedAt:string};
 export type ReviewRecord={revision:number;session:string;findings:string;outcome:'passed'|'changes_requested';recordedAt:string};
-export type ProjectTask={id:string;title:string;brief:string;acceptance:string;status:'planned'|'awaiting_qa'|'changes_requested'|'verified';development:DevelopmentRecord[];reviews:ReviewRecord[];workState?:TaskWorkState;workHistory?:TaskWorkRecord[];coordination?:TaskCoordination;dependencyBlockers?:string[];executionApproval?:ExecutionApproval;triage?:TaskTriage;source?:(z.infer<typeof SecretaryTaskReference>&Omit<ImportedTask,'title'>&{importedAt:string})};
-export type ProjectWorkspace={id:string;name:string;repository:string;memoryScope:string;tasks:ProjectTask[];taskOrder?:string[];taskMacros?:TaskMacro[]};
+export type ProjectTask={id:string;title:string;brief:string;acceptance:string;createdAt?:string;status:'planned'|'awaiting_qa'|'changes_requested'|'verified';development:DevelopmentRecord[];reviews:ReviewRecord[];workState?:TaskWorkState;workHistory?:TaskWorkRecord[];coordination?:TaskCoordination;dependencyBlockers?:string[];executionApproval?:ExecutionApproval;triage?:TaskTriage;source?:(z.infer<typeof SecretaryTaskReference>&Omit<ImportedTask,'title'>&{importedAt:string})};
+export type ProjectWorkspace={id:string;name:string;repository:string;goal?:string;memoryScope:string;tasks:ProjectTask[];taskOrder?:string[];taskMacros?:TaskMacro[]};
 export type ProjectState={version:1;revision:number;projects:ProjectWorkspace[];agentsAvailable?:boolean};
 export type ProjectResult={state:ProjectState;replayed:boolean};
 export const emptyProjects=():ProjectState=>({version:1,revision:0,projects:[]});
@@ -90,7 +90,7 @@ export function selectImportedTask(reference:z.infer<typeof SecretaryTaskReferen
 }
 
 /** Pure record transition shared with the synthetic preview. It never runs tools or grants access. */
-export function applyProjectCommand(previous:ProjectState,command:ProjectMutation,entityId:string,recordedAt:string,importedTask?:ImportedTask,executionInputs?:ExecutionInputManifest):ProjectState {
+export function applyProjectCommand(previous:ProjectState,command:ProjectMutation,entityId:string,recordedAt:string,importedTask?:ImportedTask,executionInputs?:ExecutionInputManifest,firstTaskId?:string):ProjectState {
  if(command.expectedRevision!==previous.revision)throw new ProjectError('The project board changed. Refresh before saving.');
  if(command.action!=='import_task'&&importedTask!==undefined)throw new ProjectError('Unexpected imported task metadata.');
  if(command.action!=='approve_bound_execution'&&executionInputs!==undefined)throw new ProjectError('Unexpected execution input metadata.');
@@ -102,7 +102,13 @@ export function applyProjectCommand(previous:ProjectState,command:ProjectMutatio
   if(state.projects.some(project=>project.id===entityId))throw new ProjectError('A project with that project ID already exists.');
   if(state.projects.length>=32)throw new ProjectError('The local board supports up to 32 projects.');
   if(state.projects.some(p=>p.name.toLowerCase()===command.name.toLowerCase()))throw new ProjectError('A project with that name already exists.');
-  state.projects.push({id:entityId,name:command.name,repository:command.repository,memoryScope:`projects/${entityId}`,tasks:[]});
+  const tasks:ProjectTask[]=[];
+  if(command.firstTask && (!id.safeParse(firstTaskId).success || firstTaskId===entityId))throw new ProjectError('A distinct first task ID is required.');
+  if(command.firstTask && firstTaskId)tasks.push({
+   id:firstTaskId,createdAt:recordedAt,title:command.firstTask,brief:command.firstTask,acceptance:command.goal ?? 'Report the outcome for owner review.',
+   status:'planned',development:[],reviews:[],
+  });
+  state.projects.push({id:entityId,name:command.name,repository:command.repository,...(command.goal ? {goal:command.goal}:{}),memoryScope:`projects/${entityId}`,tasks});
  }else{
   const project=state.projects.find(p=>p.id===command.projectId);
   if(!project)throw new ProjectError('This project is no longer available.',404);
@@ -117,7 +123,8 @@ export function applyProjectCommand(previous:ProjectState,command:ProjectMutatio
    project.tasks.push({id:entityId,title,brief:command.brief,acceptance:command.acceptance,status:'planned',development:[],reviews:[],source:{...command.sourceRef,...details,importedAt:recordedAt}});
   }else if(command.action==='create_task'){
    if(project.tasks.length>=128)throw new ProjectError('This project supports up to 128 briefs.');
-   project.tasks.push({id:entityId,title:command.title,brief:command.brief,acceptance:command.acceptance,status:'planned',development:[],reviews:[]});
+   project.tasks.push({id:entityId,title:command.title,brief:command.brief,acceptance:command.acceptance,status:'planned',development:[],reviews:[],
+    ...(command.assignee ? {createdAt:recordedAt,coordination:{assignee:command.assignee,plannedDate:null,dueDate:null,priority:'normal' as const,dependencies:[]}} : {})});
   }else if(command.action==='add_task_comment'){
    const [task]=selectedProjectTasks(project,[command.taskId]);
    const comments=((task.triage??={}).comments??=[]);

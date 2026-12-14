@@ -419,6 +419,7 @@ The adapter is gated by local configuration. The Windows broker passed live less
 
 ## 6. Hogwarts interface, rooms and assets — prompt §§10–11
 
+- [x] Create projects from the HUD, assign staff instructions and review task activity in the selected project. Keep launch approval separate.
 - [x] Consolidate room, Operator and Research workspaces in the castle HUD, keep scene controls on one row and show practical staff skills without changing existing permissions.
 - [x] Keep Rooms and Operator available above the collapsed dock, bound scrolling inside dark panels and route walkers around obstacles and one another.
 - [x] Retire the legacy office and walk views. Keep Room Briefing and the open Staff Inspector visible when H or Hide Controls collapses the bottom dock.
@@ -556,6 +557,7 @@ All five `test_hub_outlook` fixture tests passed, including exact digest validat
 
 | Date | Change | Evidence / remaining work |
 | --- | --- | --- |
+| 2026-12-14 | Promoted Castle HUD v1.6 | Build `SjABJjTs_QE5LQ0UqeWvX` on PID 17236. Chrome verified unified navigation and assignment to Ask Me with synthetic data at 1440 and 390 px. Nine live private probes returned 401. Rollback in `tmp/v1-6-direct-chat-rollback`. |
 | 2026-12-14 | Promoted Castle HUD v1.5 | Build `kPeck_D0Xrh5Lf5BaEkfE` on PID 6868. Chrome verified six staff profiles and a single dock row at 1440 and 390 px. Three retired pages returned 404 and eight private API probes returned 401. Rollback in `tmp/v1-5-cleanup-rollback`. |
 | 2026-12-14 | Promoted Castle HUD v1.4 | Build `jSnHAh4aZlft9bjZvM48T` on PID 3600. Chrome checked the HUD at 1440 and 390 px. All 28 simulated walkers arrived with at least 0.83 units of separation. Six live page checks and eight private API probes passed. Rollback in `tmp/v1-4-ui-pathing-rollback`. |
 | 2026-12-14 | Promoted Castle HUD v1.3 | Build `FRa9Tim7GIoKzhm8j-BHO` on PID 10764. Chrome verified dock-only toggling, focus and old bookmarks at 1440 and 390 px. Six live page checks and eight private API probes passed. Rollback in `tmp/v1-3-hud-cleanup-rollback`. |

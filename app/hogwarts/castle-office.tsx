@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Flame, Layers, Pause, Wind } from 'lucide-react';
+import { CreateWork, DirectMessage, ProjectSelector } from './direct-work.tsx';
 import dynamic from 'next/dynamic';
 import { assertProjectIdentities, type ProjectState } from '../../src/hogwarts/project-contracts.ts';
 import type { OperatorSnapshot } from '../../src/hogwarts/operator-handler.ts';
@@ -56,6 +57,9 @@ export default function CastleOffice({ workspace, canReadRecords, initialRoom = 
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [room, setRoom] = useState(initialRoom);
   const [selected, setSelected] = useState<CharacterId>('dumbledore');
+  const [projectName, setProjectName] = useState('');
+  const [createKind,setCreateKind] = useState<'project'|'task'>();
+  const [reviewTask,setReviewTask] = useState<string>();
   const [overlay, setOverlay] = useState<Overlay>();
   const [focusRequest, requestFocus] = useState(0);
   const [inspectorOpen, setInspectorOpen] = useState(true);
@@ -197,7 +201,7 @@ export default function CastleOffice({ workspace, canReadRecords, initialRoom = 
   }, [audible]);
   useEffect(() => () => officeAudio.dispose(), []);
 
-  const { snapshot: activity, unavailable: activityUnavailable } = useOfficeActivity(canReadRecords);
+  const { snapshot: activity, unavailable: activityUnavailable } = useOfficeActivity(canReadRecords, state?.revision);
   const development = activity?.activity ?? null;
   const developmentCharacter = castleDevelopmentCharacter(development);
   const activeRun = development ?? operator?.runHistory.find(run => run.state === 'running' && run.role !== 'development');
@@ -205,7 +209,7 @@ export default function CastleOffice({ workspace, canReadRecords, initialRoom = 
   const agents = useMemo(() => sceneRoster(operator, tasks, development), [operator, tasks, development]);
   const conflicts = useMemo(() => projectProximity(today), [today]);
   const conflictRooms = useMemo(() => new Set(conflicts.map(conflict => conflict.room)), [conflicts]);
-  const close = () => setOverlay(undefined);
+  const close = () => {setReviewTask(undefined);setOverlay(undefined);};
   const selectRoom = (value: RoomId | 'overview') => {
     if (value === 'chamber_of_secrets' && !chamberOpen) return;
     setRoom(value);
@@ -251,6 +255,17 @@ export default function CastleOffice({ workspace, canReadRecords, initialRoom = 
   const briefing = officeBriefing(today,activity,operator,admissions);
   const reviewCount = briefing?.count ?? (state ? tasks.filter(task => task.status === 'IN_REVIEW').length : undefined);
 
+  const project = state?.projects.find(p=>p.name===projectName) ?? state?.projects[0];
+  const selector = <ProjectSelector state={state} project={project} select={setProjectName}/>;
+  const create = (kind:'project'|'task') => {setNotice('');setCreateKind(kind)};
+  const actions = <div className="direct-actions">
+    {selector}
+    <div className="h4-toolbar">
+      <button onClick={()=>create('project')}>+ New Project</button>
+      <button disabled={!project} onClick={()=>create('task')}>+ New Task</button>
+    </div>
+    {project?.goal && <details><summary>Project goal</summary><p>{project.goal}</p></details>}
+  </div>;
   const sceneControls = <>
       <div className="h4-speed" role="group" aria-label="Simulation speed">
         <button type="button" aria-pressed={reducedMotion} onClick={() => setPaused(value => !value)} disabled={prefersReducedMotion} aria-label="Pause"><Pause size={15}/><span>Pause</span></button>
@@ -281,8 +296,7 @@ export default function CastleOffice({ workspace, canReadRecords, initialRoom = 
       {workspace.content}
     </OfficeModal>}
     <TopBar current={tab} select={selectTab} reviewCount={reviewCount} developmentWorking={development !== null}>
-      <button type="button" popoverTarget="rooms-menu">Rooms</button>
-      <button type="button" popoverTarget="operator-menu">Operator</button>
+      <button type="button" onClick={()=>create('project')}>+ New Project</button>
     </TopBar>
     <section popover="auto" id="rooms-menu" className="h4-pop" aria-label="Rooms">
       <header><h2>Rooms</h2><button type="button" popoverTarget="rooms-menu" popoverTargetAction="hide" aria-label="Close rooms">×</button></header>
@@ -301,7 +315,7 @@ export default function CastleOffice({ workspace, canReadRecords, initialRoom = 
     <AgentStatusBanner snapshot={activity} unavailable={activityUnavailable} enabled={canReadRecords}
       onInspect={id => { const portrait = findCastlePortrait(id); if (portrait) inspect(portrait.id); }}
       onTasks={() => setOverlay('task-tracker')}>
-      <OfficeFront reviewCount={reviewCount} activity={activity} operator={operator} projects={state} today={today} save={save} busy={busy} refresh={refresh}/>
+      <OfficeFront selector={selector} projectId={project?.id} reviewTask={id=>{setReviewTask(id);setOverlay('projects')}} reviewCount={reviewCount} activity={activity} operator={operator} projects={state} today={today} save={save} busy={busy} refresh={refresh}/>
     </AgentStatusBanner>
     <div className="h4-stage" data-renderer="three">
     <ThreeCastle focusRequest={focusRequest} onAgentLocationsChange={sampleRooms} briefing={activeRoom==='great_hall' && tab==='castle' ? briefing : null}
@@ -312,7 +326,7 @@ export default function CastleOffice({ workspace, canReadRecords, initialRoom = 
       dialogues={sceneDialogue.map(entry => ({ characterId: entry.agentId as CharacterId, text: entry.text }))}
       handoffCommand={handoffCommand} interactionCommand={null} laptopOffline={simOffline} globalAgentAvailability={simAvailable && state?.agentsAvailable !== false}
       onSelectCharacter={inspect} onSelectRoom={selectRoom} onToggleHeatmap={() => setHeatmap(false)} onPropInteract={prop} />
-    <OfficePanels occupancy={occupancy} tab={tab} openDesk={setOverlay} state={state} operator={operator} today={today} tasks={tasks} room={activeRoom}
+    <OfficePanels actions={actions} projectId={project?.id} occupancy={occupancy} tab={tab} openDesk={setOverlay} state={state} operator={operator} today={today} tasks={tasks} room={activeRoom}
       chamberOpen={chamberOpen} dialogues={sceneDialogue} busy={busy} save={save} selectCharacter={inspect} refresh={() => void refresh()}
       roomControls={<div className="h4-toolbar" aria-label="Room view controls" role="group">
         <button type="button" onClick={() => setOverlay('map')}>Floor Map</button>
@@ -323,7 +337,8 @@ export default function CastleOffice({ workspace, canReadRecords, initialRoom = 
       onChamber={() => { if (chamberOpen) { setChamber(false); if (room === 'chamber_of_secrets') setRoom('overview'); } else if (state) setOverlay('chamber'); }} />
     <aside className="h4-float h4-inspector" id="h4-inspector" aria-labelledby="h4-inspector-heading" hidden={!inspectorOpen}
       onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); closeInspector(); } }}>
-      <CharacterDrawer activity={activity} key={selected} character={selected} tasks={tasks} operator={operator} revision={state?.revision}
+      <CharacterDrawer composer={state && <DirectMessage key={selected+project?.id} character={selected} project={project}
+        selector={selector} revision={state.revision} save={save} busy={busy} activity={activity} create={()=>create('project')}/>} activity={activity} key={selected} character={selected} tasks={tasks} operator={operator} revision={state?.revision}
         development={development} developmentWorking={selected === developmentCharacter}
         available={simAvailable && !simOffline && state?.agentsAvailable !== false} reducedMotion={reducedMotion} busy={busy} save={save} onClose={closeInspector}
         locate={() => {
@@ -344,9 +359,12 @@ export default function CastleOffice({ workspace, canReadRecords, initialRoom = 
     </CastleControlDock>
     </div>
     <ProximityWarningBanner conflicts={conflicts} select={selectRoom} />
+    {createKind && (state ? <CreateWork kind={createKind} project={project} select={setProjectName} revision={state.revision}
+      operator={operator} save={save} busy={busy} close={()=>setCreateKind(undefined)} notice={notice}/>
+      : <OfficeModal title="New Project" onClose={()=>setCreateKind(undefined)}><a href="/hogwarts/connect">Connect your owner session to create a project</a></OfficeModal>)}
     {notice && <p className="h4-status" role="status">{notice} <button type="button" aria-label="Dismiss notice" onClick={() => setNotice('')}>×</button></p>}
     {(overlay === 'planning' || overlay === 'projects') && <OfficeModal title={overlay === 'planning' ? 'Planning desk' : 'Project workspaces'} onClose={close}>
-      {canReadRecords ? <WorkspaceDesk projects={overlay === 'projects'} /> : <a href="/hogwarts/connect">Connect your owner session</a>}
+      {canReadRecords ? <WorkspaceDesk initialProject={project?.id} initialTask={reviewTask} projects={overlay === 'projects'} /> : <a href="/hogwarts/connect">Connect your owner session</a>}
     </OfficeModal>}
     {overlay === 'task-tracker' && <TaskTracker snapshot={activity} onClose={close} />}
     {overlay === 'map' && <FloorMapModal activeRoom={activeRoom} chamberOpen={chamberOpen} select={value => { selectRoom(value); close(); }} onClose={close} />}

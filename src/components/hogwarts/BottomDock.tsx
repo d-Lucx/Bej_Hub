@@ -27,12 +27,16 @@ export function OfficeTabs({ current, select, reviewCount }: { current: OfficeTa
     tabs.current?.querySelectorAll('button')[next]?.focus();
   };
   return <nav aria-label="Hogwarts office views">
-    <div className="h4-tabs" role="tablist" aria-label="Office workspaces" ref={tabs}>
+    <div className="h4-tabs">
+    <div className="h4-views" role="tablist" aria-label="Office workspaces" ref={tabs}>
       {officeTabs.map(({ id, label }, index) => <button key={id} id={`h4-tab-${id}`}
         type="button" role="tab" aria-controls={`h4-panel-${id}`} aria-selected={current === id}
         tabIndex={current === id ? 0 : -1} onKeyDown={event => handleKey(event, index)} onClick={() => select(id)}>
         {label}{id === 'approvals' && reviewCount !== undefined ? ` (${reviewCount})` : ''}
       </button>)}
+    </div>
+    <button type="button" popoverTarget="rooms-menu">Rooms</button>
+    <button type="button" popoverTarget="operator-menu">Operator</button>
     </div>
   </nav>;
 }

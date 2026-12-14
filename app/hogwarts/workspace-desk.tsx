@@ -11,7 +11,7 @@ import SecretaryReviewHandoff from './secretary-review-handoff';
 import type { SecretaryCommandPayload, SecretaryReceipt } from '../../src/hogwarts/command-contracts';
 import type { SecretaryBridgeView } from '../../src/hogwarts/secretary-status';
 
-export default function WorkspaceDesk({projects}:{projects:boolean}){
+export default function WorkspaceDesk({projects,initialProject,initialTask}:{projects:boolean;initialProject?:string;initialTask?:string}){
   const [assignments,setAssignments]=useState<AssignmentMap>({});
   const [assignmentNotice,setAssignmentNotice]=useState('');
   const [secretaryNotice,setSecretaryNotice]=useState('');
@@ -89,7 +89,7 @@ export default function WorkspaceDesk({projects}:{projects:boolean}){
     return saved;
   }
   if(needsOwner)return <a href="/hogwarts/connect">Reconnect your owner session</a>;
-  if(projects)return <ProjectBoard preview={false} sourceSnapshot={data} sourceReady={online&&!stale&&!remote} sourceAssignments={assignments} day={day}/>;
+  if(projects)return <ProjectBoard initialProject={initialProject} initialTask={initialTask} preview={false} sourceSnapshot={data} sourceReady={online&&!stale&&!remote} sourceAssignments={assignments} day={day}/>;
   return <>
     {error&&<p role="alert">{error}</p>}
     {secretaryNotice&&<div className="hw-alert" role="status">{secretaryNotice}</div>}{assignmentNotice&&<div className="hw-alert" role="status">{assignmentNotice}</div>}<section className="hw-plan" id="plan" aria-labelledby="plan-title"><div className="hw-section-bar hw-plan-heading"><div><p className="hw-eyebrow">ONE DAY AT A TIME</p><h2 id="plan-title">Today's plan</h2></div><label className="hw-date-label">Plan date <input type="date" value={day} onChange={e=>{if(e.target.value)setDay(e.target.value);}}/><span>Asia/Manila</span></label></div><div className="hw-plan-tools"><div role="group" aria-label="Filter task placement">{[['all','All tasks'],['scheduled','Scheduled'],['unscheduled','Unplaced']].map(([value,label])=><button key={value} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{label}</button>)}</div><label className="hw-date-label">Search <input type="search" value={taskQuery} placeholder="Filter tasks…" onChange={e=>setTaskQuery(e.target.value)}/></label><span>{stale?'Stale · last saved screen':data?'Saved plan · sources not rescanned':loading?'Connecting…':'No plan available'}</span></div>
