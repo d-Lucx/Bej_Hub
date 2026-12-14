@@ -18,6 +18,8 @@ export const officeAgents = [
   { id: 'hermione-granger', name: 'Hermione' },
   { id: 'harry-potter', name: 'Harry' },
   { id: 'ron-weasley', name: 'Ron' },
+  { id: 'cedric-diggory', name: 'Cedric' },
+  { id: 'minerva-mcgonagall', name: 'Minerva' },
 ] as const;
 const aliases: ReadonlyMap<string, string> = new Map([
   ['dumbledore', 'albus-dumbledore'], ['hermione', 'hermione-granger'], ['harry', 'harry-potter'],

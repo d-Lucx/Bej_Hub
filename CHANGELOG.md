@@ -1,5 +1,11 @@
 # Changelog
 
+## Castle HUD v1.5 — 2026-12-14
+
+- Moved room workspaces, Operator supervision and Research review into the castle. The standalone pages have retired. Existing API routes are unchanged.
+- Simplified the bottom dock to one row of scene controls, shortcuts and a hide button.
+- Added practical skill descriptions in Capabilities and Staff Inspector, including older rosters without changing stored permissions.
+
 ## Castle HUD v1.4 — 2026-12-14
 
 - Open Rooms and Operator from the top bar even when the bottom dock is hidden.

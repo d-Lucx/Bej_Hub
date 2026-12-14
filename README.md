@@ -11,14 +11,15 @@ Bej Hub is a local-first AI agent office inspired by Munder Difflin. Open the Th
 | Dumbledore | Coordinates plans, decisions and optional Discord milestones. |
 | Hermione | Researches approved sources and prepares a handoff brief. |
 | Harry | Proposes changes in an isolated workspace and runs the agreed checks. |
-| Ron | Appears in the castle and status roster. His worker capabilities depend on the local manifest. |
+| Ron | Triages tasks, tracks status and prepares Discord updates. Delivery depends on the authorized relay. |
+| Minerva | Reviews schedules, capacity and priorities. |
 | Cedric | Reviews the candidate independently and reports QA evidence in the default roster. |
 
-The castle shows activity from the local run ledger. Select a task for its agent log. Use **Operator** for worker supervision and **Research** to review a launch. Ambient movement alone does not indicate a running job.
+The castle shows activity from the local run ledger. Select a task for its agent log. Open **Operator** in the castle and select **Open Operator console** for worker supervision or **Research launch** to review a launch. Ambient movement alone does not indicate a running job.
 
-## Castle workspace · v1.4
+## Castle workspace · v1.5
 
-Use **Rooms** in the top bar to search by room or floor. **Operator** keeps the action and playback controls available even with the dock hidden. Press **H** or select **Hide Controls** to collapse the bottom dock while keeping both side panels in place. Open the planning desk from **Today** and project workspaces from **Tasks**. Older office and walk bookmarks open the current castle.
+Use **Rooms** in the top bar to search by room or floor and **Castle Rooms** for the room workspaces. The compact bottom bar holds scene controls and keyboard help. **Operator** keeps the action and playback controls available even with the dock hidden. Press **H** or select **Hide Controls** to collapse the bottom dock while keeping both side panels in place. Open the planning desk from **Today** and project workspaces from **Tasks**. Older office and walk bookmarks open the current castle.
 
 - **Room Briefing** shows room details and a rolling 24-hour occupancy chart based on the current session’s simulated positions. Select a room or use the dock to change views.
 - **Staff Inspector** opens from a character or the live status strip. Inspect skills and assignments, locate a station, or use Quick Handoff for eligible tasks.

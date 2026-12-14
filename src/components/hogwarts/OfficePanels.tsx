@@ -69,8 +69,8 @@ export function OfficePanels({ occupancy = [], tab, openDesk, state, operator, t
         </li>)}</ul></>;
       case 'sentiment': return <><h2>Sentiment</h2>{now && <SentimentDashboard dialogues={dialogues}
         agents={castlePortraits.map(portrait => ({ id: portrait.id, house: portrait.house }))} now={now} simulated sessionOnly />}
-        <a href="/hogwarts/rooms#rooms-headmaster-heading">Open saved-state Q&amp;A</a></>;
-      case 'memory': return <><h2>Office Memory</h2>{state && <OfficeMemory/>}<p>Use the Library workspace for scoped notes and exact policy reviews.</p><a href="/hogwarts/rooms#rooms-library-heading">Open the Library</a>
+        <a href="/hogwarts?panel=rooms#rooms-headmaster-heading">Open saved-state Q&amp;A</a></>;
+      case 'memory': return <><h2>Office Memory</h2>{state && <OfficeMemory/>}<p>Use the Library workspace for scoped notes and exact policy reviews.</p><a href="/hogwarts?panel=rooms#rooms-library-heading">Open the Library</a>
         {operator?.roster.agents.length && state?.projects.length ? <details className="h4-details"><summary>Undo a reviewed lesson</summary>
           <form className="h4-form" onSubmit={async event => {
             event.preventDefault(); const form = event.currentTarget; const data = new FormData(form);
@@ -88,12 +88,12 @@ export function OfficePanels({ occupancy = [], tab, openDesk, state, operator, t
         {!approvals.length ? <p>No saved execution approvals available.</p> : <ul className="h4-text-list">{approvals.map(({ project, task, approval }) => <li key={`${project.id}:${task.id}`}>
           <strong>{project.name} · {task.title}</strong><details><summary>{approval.state}</summary>Version {approval.version}</details></li>)}</ul>}
         {today?.outlookEnabled && snapshot?.plan && <OutlookBatchApproval key={snapshot.snapshotVersion} snapshot={snapshot}/>}
-        {state && <AdmissionApprovalCards/>}<a href="/hogwarts/research">Review exact launch decisions</a></>;
+        {state && <AdmissionApprovalCards/>}<a href="/hogwarts?panel=research">Review exact launch decisions</a></>;
       case 'connections': return <><h2>Connections</h2><dl className="h4-shortcuts">
         <div><dt>Owner</dt><dd>{state ? 'Connected' : 'Connect the local owner'}</dd></div>
         <div><dt>Secretary</dt><dd>{snapshot ? 'Saved plan available' : today?.message ?? 'Unavailable'}</dd></div>
         <div><dt>Worker admission</dt><dd>{operator?.admission.state ?? 'Unknown'}</dd></div>
-      </dl><div className="h4-toolbar"><a href="/hogwarts/connect">Connect owner</a><a href="/hogwarts/operator">Open Operator</a>
+      </dl><div className="h4-toolbar"><a href="/hogwarts/connect">Connect owner</a><a href="/hogwarts?panel=operator">Open Operator</a>
         <button type="button" onClick={refresh} disabled={busy}>Refresh records</button></div>
         {activeRun && operator && <details className="h4-details"><summary>Report a fault for the active run</summary>
           <form className="h4-form" onSubmit={event => {

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { staffSkills } from '../../hogwarts/office-skills.ts';
 import type { OfficeActivitySnapshot } from '../../hogwarts/office-activity.ts';
 import type { CastleDevelopmentActivity } from '../../hogwarts/castle-roster-status.ts';
 import type { OperatorSnapshot } from '../../hogwarts/operator-handler.ts';
@@ -54,14 +55,15 @@ export function CharacterDrawer({ activity, character, tasks, operator, revision
       mood={deriveAvatarMood(agent?.status ?? 'idle', working ? 'IN_PROGRESS' : undefined, available)} reducedMotion={reducedMotion} showBadge={!!agent} />
       <div><span className="h4-inspector-badge">{portrait.house}</span> <span className="h4-inspector-badge">{working ? 'Working' : live?.state==='Needs Review' ? 'Needs Review' : !available ? 'Offline' : agent?.status==='paused' ? 'Paused' : 'Standby'}</span>
         <h2 id="h4-inspector-heading">{agent?.displayName ?? portrait.name}</h2>
-        <p>{agent?.role ?? scene?.officeRole ?? 'Castle character'}{agent && ' · '+agent.teamHouse}</p></div>
+        <p>{character === 'ron' ? 'Operations & errands' : agent?.role ?? scene?.officeRole ?? 'Castle character'}{agent && ' · '+agent.teamHouse}</p></div>
       <button className="h4-close-inspector" aria-label="Close character inspector" type="button" onClick={onClose}>×</button>
     </div>
     {agent && <dl className="h4-inspector-specs">
       <dt>Runtime Engine</dt><dd>{agent.engine==='codex'?'Codex CLI':agent.engine}</dd><dt>Model / Inference</dt><dd>{agent.model ?? 'Manual'}</dd>
       <dt>Memory Scope</dt><dd>{agent.memoryScope}</dd><dt>Allowed Tools</dt><dd>{agent.allowedTools.map(tool=>tool.replaceAll('_',' ')).join(', ')}</dd>
-      <dt>Skills</dt><dd>{agent.skills.join(', ') || 'None configured'}</dd>
+      <dt>Skills</dt><dd>{staffSkills(agent.agentId, agent).map(skill => skill.replaceAll('-', ' ')).join(' · ') || 'None configured'}</dd>
     </dl>}
+    {!agent && operator && character === 'ron' && <p>Skills · {staffSkills('ron-weasley').map(skill => skill.replaceAll('-', ' ')).join(' · ')}</p>}
     {!agent && <p className="h4-markers">{operator ? 'Castle profile · No worker manifest assigned' : 'Connect to view worker capabilities.'}</p>}
     <div className="h4-inspector-card"><h3>Current Assignment</h3><p>{current?.title ?? active?.title ?? assigned?.title ?? assignable[0]?.title ?? 'No saved assignment available.'}</p>
       <div className="h4-toolbar"><button type="button" onClick={locate}>Locate Station in 3D</button><button type="button" onClick={openTasks}>Task Ledger</button></div>
@@ -80,6 +82,6 @@ export function CharacterDrawer({ activity, character, tasks, operator, revision
       </form> : <p>{operator ? 'No eligible task and recipient for this character.' : 'Connect the local owner to review eligible handoffs.'}</p>}
     </div>
     {message && <p role="status">{message}</p>}
-    <a href="/hogwarts/operator#op-roster-heading">Open agent profiles</a>
+    <a href="/hogwarts?panel=operator#op-roster-heading">Open agent profiles</a>
   </div>;
 }

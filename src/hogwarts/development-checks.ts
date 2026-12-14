@@ -12,7 +12,7 @@ export const vaultMemoryCheckSupportPaths=[
  'src/hogwarts/connection.ts','src/hogwarts/contracts.ts','src/hogwarts/credentials.ts',
  'src/hogwarts/execution-binding.ts','src/hogwarts/execution-input-contracts.ts','src/hogwarts/execution-inputs.ts',
  'src/hogwarts/execution-migration-state.ts','src/hogwarts/execution-policy.ts','src/hogwarts/execution-workspaces.ts',
- 'src/hogwarts/live-vault-config.ts','src/hogwarts/project-contracts.ts',
+ 'src/hogwarts/live-vault-config.ts','src/hogwarts/office-skills.ts','src/hogwarts/project-contracts.ts',
  'src/hogwarts/project-coordination.ts','src/hogwarts/projects.ts','src/hogwarts/run-ledger-contracts.ts',
  'src/hogwarts/runtime-protocol.ts','src/hogwarts/secret-broker.ts','src/hogwarts/secretary-client.ts','src/hogwarts/task-work.ts',
  'src/hogwarts/vault-filesystem.ts','src/hogwarts/vault-run-contracts.ts',

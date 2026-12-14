@@ -8,12 +8,8 @@ import {readOwnerWorkerRecovery,readOwnerWorkerStopStatus} from '../../../src/ho
 import {observeWorkerAdmission} from '../../../src/hogwarts/worker-admission';
 import ResearchWorkspace from './research-workspace';
 
-export const dynamic='force-dynamic';
-export const runtime='nodejs';
-export const metadata={title:'Research launch · Bej Hub'};
-
-async function researchContent(){
- const request=new Request('http://127.0.0.1:3000/hogwarts/research',{headers:await headers()});
+export default async function Workspace(){
+ const request=new Request('http://127.0.0.1:3000/hogwarts',{headers:await headers()});
  if(hostedOffice()||!trustedLocal(request)){
   return <p>Research approvals are available in the local Hub on the laptop.</p>;
  }
@@ -46,14 +42,6 @@ async function researchContent(){
     <p>There are no saved projects to review. <a className="hw-text-button" href="/hogwarts?mode=live#projects">Open project workspaces</a></p>}
   </>;
  }catch{
-  return <><p role="alert">Saved projects could not be loaded.</p><a className="hw-secondary" href="/hogwarts/research">Retry</a></>;
+  return <><p role="alert">Saved projects could not be loaded.</p><a className="hw-secondary" href="/hogwarts?panel=research">Retry</a></>;
  }
-}
-
-export default async function ResearchPage(){
- return <main className="hw-main">
-  <a href="/hogwarts?mode=live" className="hw-back">← Back to the Great Hall</a>
-  <div className="hw-page-heading"><div><h1>Research launch</h1><p>Review the saved project and decide whether to approve Codex research.</p></div><div className="hw-control-buttons"><a className="hw-secondary" href="/hogwarts/operator">Operator console</a></div></div>
-  <div className="hw-connect-card">{await researchContent()}</div>
- </main>;
 }

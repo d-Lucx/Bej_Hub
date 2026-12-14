@@ -27,7 +27,7 @@ test('seedAgentRoster initializes versioned Hogwarts roster and supports pause, 
     assert.equal(seeded.revision, 1);
     assert.deepEqual(
       seeded.agents.map(a => a.agentId),
-      ['albus-dumbledore', 'minerva-mcgonagall', 'hermione-granger', 'harry-potter', 'cedric-diggory'],
+      ['albus-dumbledore', 'minerva-mcgonagall', 'hermione-granger', 'harry-potter', 'cedric-diggory', 'ron-weasley'],
     );
     const hermione = seeded.agents.find(a => a.agentId === 'hermione-granger')!;
     assert.equal(hermione.role, 'research');
@@ -164,7 +164,7 @@ test('exportAgentRosterBundle strips secrets and runtime tasks; importAgentRoste
 
     const bundle = exportAgentRosterBundle(withSecretRef.state);
     assert.equal(bundle.kind, 'hogwarts_agent_roster_bundle');
-    assert.equal(bundle.agents.length, 5);
+    assert.equal(bundle.agents.length, 6);
     for (const agent of bundle.agents) {
       assert.equal(agent.currentTask, null);
       assert.deepEqual(agent.secretRefs, []);
@@ -178,7 +178,7 @@ test('exportAgentRosterBundle strips secrets and runtime tasks; importAgentRoste
         idempotencyKey: 'import-bundle-1',
       });
       assert.equal(imported.replayed, false);
-      assert.equal(imported.state.agents.length, 5);
+      assert.equal(imported.state.agents.length, 6);
       assert.deepEqual((await readAgentRoster(targetDir)).agents.map(a => a.agentId), bundle.agents.map(a => a.agentId));
     });
 

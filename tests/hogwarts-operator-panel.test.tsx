@@ -14,7 +14,7 @@ import {
   submitCreateTemporaryTeam,
   submitEmergencyStop,
   submitReconcileDiscordOutbox,
-} from '../app/hogwarts/operator/operator-console.tsx';
+} from '../app/hogwarts/_operator/operator-console.tsx';
 
 test('operator console helpers enforce consent, digest binding, and same-origin requests', async () => {
   const original = globalThis.fetch;

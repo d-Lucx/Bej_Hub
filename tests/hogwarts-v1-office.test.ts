@@ -47,7 +47,7 @@ test('castle shows the actual worker and elapsed start, then clears the banner o
   const ledger = {...active, outbox:[{at,runId,projectId,taskId,revision:2,kind:'run.started' as const,
     id:'c'.repeat(64),payloadDigest:'d'.repeat(64),acknowledged:false}]};
   const snapshot = projectOfficeActivity(projects,ledger,{agents:[]});
-  assert.deepEqual(snapshot.agents.map(agent=>agent.state),['Idle','Idle','Working','Idle']);
+  assert.deepEqual(snapshot.agents.map(agent=>agent.state),['Idle','Idle','Working','Idle','Idle','Idle']);
   assert.equal(snapshot.agents[2].startedAt, at);
   assert.equal(snapshot.tasks[0].status, 'Working');
   const settled = projectOfficeActivity(projects,{...ledger,activeRunId:null,runs:[{...active.runs[0],state:'completed'}]},{agents:[]});

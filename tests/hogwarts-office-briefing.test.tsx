@@ -50,7 +50,7 @@ test('inspector shows real manifest skills and only offers an eligible saved han
     handoff={noop} onClose={noop} locate={noop} openTasks={noop}/>);
   const html=render(task);
   assert.match(html,/Codex CLI/);
-  assert.match(html,/test-driven-development/);
+  assert.match(html,/feature implementation · bug fixing · targeted testing · patch proposal/);
   assert.match(html,/Review an input/);
   assert.match(html,/Task to Transfer/);
   assert.doesNotMatch(render({...task,status:'IN_PROGRESS'}),/Task to Transfer/);

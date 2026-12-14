@@ -157,6 +157,6 @@ export function TaskTracker({ snapshot, onClose }: { snapshot: OfficeActivitySna
         <button type="button" onClick={() => setSelected(task)}>{task.runId ? 'View run log' : 'View task'}</button>
       </li>)}
     </ul> : <p>{snapshot ? 'No active or recent tasks.' : 'Live tasks are unavailable.'}</p>}
-    <a href="/hogwarts/operator">Open Operator</a>
+    <a href="/hogwarts?panel=operator">Open Operator</a>
   </OfficeModal>;
 }

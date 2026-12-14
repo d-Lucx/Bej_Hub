@@ -186,15 +186,34 @@
 .hw .h4-inspector-card h3 { color: var(--h4-focus); }
 .hw .h4-dock { width: min(100% - 2rem, 74rem); margin: 0 auto; }
 .hw .h4-dock-toggle { display: block; margin-inline: auto; color: var(--h4-focus); }
-.hw .h4-dock-content { padding: .65rem; }
-.hw .h4-dock-filters, .hw .h4-dock-filters > div, .hw .h4-dock-actions, .hw .h4-speed, .hw .h4-room-jumps {
+.hw .h4-office .h4-stage .h4-dock {
+  display: flex; align-items: center; justify-content: center; margin-inline: auto;
+  width: fit-content; max-width: calc(100% - .5rem); padding: .35rem; gap: .35rem;
+  border: 1px solid rgb(201 164 92 / 32%); border-radius: .9rem; background: rgb(23 27 32 / 96%);
+}
+.hw .h4-dock-content:not([hidden]), .hw .h4-dock .h4-speed {
+  display: flex; flex-wrap: nowrap; align-items: center; gap: .3rem; margin: 0;
+}
+.hw .h4-office .h4-dock button {
+  display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+  font-size: .81rem; min-width: 0; padding: .55rem .7rem; min-height: 2.5rem;
+}
+.hw .h4-office .h4-dock-toggle { border-color: var(--h4-gold); }
+@media (max-width: 56rem) {
+  .hw .h4-office .h4-dock button span { display: none; }
+  .hw .h4-office .h4-dock button svg { margin: 0; }
+  .hw .h4-office .h4-dock button { width: clamp(1.8rem,calc((100vw - 4rem) / 8),2.75rem); padding: 0; }
+  .hw .h4-office .h4-dock button[aria-expanded=false] { width: auto; padding-inline: .65rem; }
+  .hw .h4-office .h4-dock button[aria-expanded=false] span { display: inline; }
+}
+.hw .h4-dock-filters, .hw .h4-dock-filters > div, .hw .h4-speed, .hw .h4-room-jumps {
   display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; min-inline-size: 0;
 }
 .hw .h4-dock-filters { justify-content: space-between; }
 .hw .h4-room-jumps { flex-wrap: nowrap; overflow: auto; padding: .4rem .25rem; margin-block: .4rem; border-block: 1px solid var(--h4-line); }
 .hw .h4-room-jumps button { flex: none; white-space: nowrap; }
 .hw .h4-room-jumps button[data-restricted] { color: #ffd1db; border-color: #985267; }
-.hw .h4-dock-actions button, .hw .h4-dock-filters button, .hw .h4-room-jumps button { font-size: .81rem; }
+.hw .h4-dock-filters button, .hw .h4-room-jumps button { font-size: .81rem; }
 .hw .h4-speed { margin-inline-start: .15rem; }
 .hw .h4-stage .h4-scene-character { inset: 0 auto auto 0; background: transparent; border-color: transparent; padding: 0; border-radius: 1.4rem; }
 .hw .h4-stage .h4-scene-character .h4-nameplate {
@@ -323,17 +342,6 @@
 .hw .h4-stage :is(.h4-room-jumps,.h4-dock-filters) button[aria-pressed=true],
 .hw .h4-stage .h4-inspector-card button[type=submit]:enabled,
 .hw .h4-office .h4-top-meta button { background: var(--h4-gold); color: #111519; font-weight: 700; }
-.hw .h4-stage .h4-dock-content { background: rgb(23 27 32 / 95%); }
-.hw .h4-dock .h4-dock-toggle { background: #171b20; border-color: var(--h4-gold); border-radius: .7rem .7rem 0 0; }
-.hw .h4-dock :is(.h4-room-jumps,.h4-dock-actions) { padding-top: .5rem; border-top: 1px solid #343a40; }
-.hw .h4-stage .h4-dock input { background: #111519; border-color: #414750; color: #f4ecd8; }
-.hw .h4-stage .h4-dock input::placeholder { color: #c7bfaf; }
-@media (min-width: 67rem) {
-  .hw .h4-stage .h4-dock { width: min(94%,82rem); }
-  .hw .h4-dock .h4-dock-actions { flex-wrap: nowrap; overflow-x: auto; }
-  .hw .h4-dock-actions > * { flex: none; }
-  .hw .h4-stage :is(.h4-panel,.h4-inspector) { max-block-size: max(12rem,calc(100% - 16rem)); }
-}
 @media (max-width: 90rem) {
   .hw .h4-activity-banner ul { flex-wrap: nowrap; overflow-x: auto; }
   .hw .h4-activity-banner li { flex: none; }
@@ -342,21 +350,6 @@
   .hw .h4-activity-banner ul { flex-basis: 100%; }
   .hw .h4-activity-banner .front-actions { max-width: 100%; flex-wrap: nowrap; overflow-x: auto; }
   .hw .h4-activity-banner .front-actions button { white-space: nowrap; }
-}
-
-@media (min-width: 67rem) {
-  .hw .h4-stage .h4-dock-content:not([hidden]) {
-    display: grid; grid-template-columns: auto minmax(0,1fr) 12rem; align-items: center; gap: .5rem;
-  }
-  .hw .h4-stage .h4-dock-filters { display: contents; }
-  .hw .h4-stage .h4-dock-filters > div { flex-wrap: nowrap; }
-  .hw .h4-stage .h4-dock-filters input { grid-column: 3; grid-row: 1; width: 100%; }
-  .hw .h4-stage .h4-room-jumps { grid-column: 2; grid-row: 1; border: none; margin: 0; padding: 0; }
-  .hw .h4-stage .h4-dock-actions { grid-column: 1 / -1; }
-  .hw .h4-stage .h4-shortcut-hints {
-    position: absolute; top: .35rem; left: 0; padding: .35rem .65rem; background: #171b20; border-radius: .5rem;
-  }
-  .hw .h4-stage :is(.h4-panel,.h4-inspector) { max-block-size: max(12rem,calc(100% - 13.8rem)); }
 }
 
 /* The scene owns the remaining viewport. Lists own their scroll positions. */
@@ -368,7 +361,7 @@ body:has(.h4-office) { margin: 0; padding: 0; overflow: hidden; background: #101
 }
 .hw .h4-office .h4-stage { min-height: 0; overflow: hidden; }
 .hw .h4-office .h4-activity-banner { max-height: 18dvh; overflow-y: auto; }
-.hw .h4-office :is(.h4-panel,.h4-inspector,.h4-dialog-body,.h4-pop,.h4-dock-content) {
+.hw .h4-office :is(.h4-panel,.h4-inspector,.h4-dialog-body,.h4-pop) {
   min-height: 0; overflow-y: auto; overscroll-behavior: contain;
 }
 .hw .h4-office * { scrollbar-color: #88734e #101419; scrollbar-width: thin; }
@@ -405,23 +398,21 @@ body:has(.h4-office) { margin: 0; padding: 0; overflow: hidden; background: #101
 .hw .h4-office .h4-pop > header { margin: 0 -.9rem .85rem; }
 .hw .h4-pop :is(.h4-dock-filters,.h4-dock-filters > div,.h4-room-jumps,.h4-toolbar) { display: flex; flex-wrap: wrap; gap: .4rem; }
 .hw .h4-pop .h4-room-jumps button { white-space: normal; }
-.hw .h4-pop .h4-shortcut-hints { display: none; }
+.hw .h4-pop .h4-shortcut-hints { display: block; flex-basis: 100%; white-space: normal; }
 .hw .h4-pop > a { display: inline-flex; align-items: center; min-height: 44px; margin-top: .6rem; }
 .hw .h4-office > :is(.h4-status,.h4-warning) { position: absolute; z-index: 5; top: 20%; left: 25%; max-width: 50%; max-height: 25dvh; overflow: auto; background: #171b20; }
 @media (min-width: 67rem) {
   .hw .h4-office .h4-stage #h4-office-hud { bottom: var(--dock-space); pointer-events: none; }
-  .hw .h4-office .h4-stage { --dock-space: min(45%, 16rem); }
+  .hw .h4-office .h4-stage { --dock-space: 5rem; }
   .hw .h4-office .h4-stage:has(#h4-dock-content[hidden]) { --dock-space: 4rem; }
   .hw .h4-office #h4-office-hud .h4-panel { max-block-size: 100%; pointer-events: auto; }
   .hw .h4-office .h4-stage .h4-inspector { max-block-size: calc(100% - var(--dock-space) - 1rem); }
-  .hw .h4-office .h4-stage .h4-dock { max-height: calc(var(--dock-space) - 1rem); display: flex; flex-direction: column; align-items: center; }
-  .hw .h4-office .h4-dock-content { width: 100%; }
   .hw .h4-office .h4-dock-toggle { flex: none; }
 }
 @media (max-width: 66.99rem) {
   .hw .h4-office .h4-stage { overflow-y: auto; }
   .hw .h4-stage > * { flex-shrink: 0; }
-  .hw .h4-office .h4-stage :is(.h4-panel,.h4-inspector,.h4-dock-content) { max-height: 48dvh; }
+  .hw .h4-office .h4-stage :is(.h4-panel,.h4-inspector) { max-height: 48dvh; }
   .hw .h4-office .h4-top-meta { gap: .25rem; }
   .hw .h4-office .h4-top-meta button { min-inline-size: 44px; padding-inline: .45rem; }
 }

@@ -1,3 +1,4 @@
+import { staffSkills } from './office-skills.ts';
 import type { OperatorSnapshot } from './operator-handler.ts';
 import type { OfficeActivitySnapshot } from './office-activity.ts';
 
@@ -13,9 +14,9 @@ export function capabilities(activity: OfficeActivitySnapshot, operator: Operato
     agents: activity.agents.map(agent => {
       const manifest = operator.roster.agents.find(item => item.agentId === agent.id);
       const enabled = manifest?.status === 'active';
-      return { ...agent, role:manifest?.role ?? 'Castle profile', status:manifest?.status ?? 'No worker assigned',
+      return { ...agent, role:agent.id === 'ron-weasley' ? 'Operations & errands' : manifest?.role ?? 'Castle profile', status:manifest?.status ?? 'No worker assigned',
         engine:manifest?.engine === 'codex' ? 'Codex CLI' : manifest?.engine === 'manual' ? 'Manual' : manifest?.engine ?? 'Unassigned',
-        skills:enabled ? manifest.skills : [],
+        skills:staffSkills(agent.id, manifest),
         tests:enabled && manifest.allowedTools.includes('run_tests') ? 'Allowed' : 'Unavailable' };
     }),
   };

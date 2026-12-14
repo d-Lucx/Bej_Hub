@@ -247,7 +247,7 @@ test('operator API executes digest-confirmed admission pause/resume and agent ro
     const seeded = await api.POST(req('POST', { action: 'seed_roster' }));
     assert.equal(seeded.status, 200);
     const seededBody = await seeded.json();
-    assert.equal(seededBody.roster.agents.length, 5);
+    assert.equal(seededBody.roster.agents.length, 6);
 
     const pausedAgent = await api.POST(
       req('POST', {

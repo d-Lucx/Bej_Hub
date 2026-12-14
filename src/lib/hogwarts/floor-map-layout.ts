@@ -36,7 +36,7 @@ export const castleRooms = layout.map(room => {
   return {
     ...room,
     title: room.id === 'restricted_section' ? 'Restricted Section' : canonical?.title ?? room.id,
-    route: canonical?.route ?? '/hogwarts/rooms',
+    route: canonical?.route ?? '/hogwarts?panel=rooms',
     defaultEnabled: canonical?.defaultEnabled ?? false,
     restricted,
   };

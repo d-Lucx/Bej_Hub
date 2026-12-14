@@ -10,23 +10,24 @@ const floors = [
   { id: 'dungeon', name: 'Dungeons' },
 ] as const;
 
-export function CastleControlDock({ room, selectRoom, chamberOpen, collapsed, toggle, children }: {
-  room: RoomId | 'overview'; selectRoom: (room: RoomId | 'overview') => void; chamberOpen: boolean;
+export function CastleControlDock({ collapsed, toggle, children }: {
   collapsed: boolean; toggle: () => void; children: React.ReactNode;
 }) {
-  return <div className="h4-dock">
-    <button className="h4-dock-toggle" type="button" aria-expanded={!collapsed}
-      aria-controls="h4-dock-content" aria-keyshortcuts="H" onClick={toggle}>
-      {collapsed ? 'Show Controls' : 'Hide Controls'} <kbd>H</kbd>
-    </button>
-    <section id="h4-dock-content" className="h4-float h4-dock-content" aria-label="Castle controls" hidden={collapsed}>
-      <RoomPicker room={room} selectRoom={selectRoom} chamberOpen={chamberOpen} />
-      <div className="h4-dock-actions">{children}</div>
+  const label = collapsed ? 'Show Controls' : 'Hide Controls';
+  return <div className="h4-dock h4-float">
+    <section id="h4-dock-content" className="h4-dock-content" aria-label="Castle controls" hidden={collapsed}>
+      {children}
     </section>
+    <button className="h4-dock-toggle" type="button" aria-expanded={!collapsed} aria-label={label}
+      aria-controls="h4-dock-content" aria-keyshortcuts="H" onClick={toggle}>
+      <span>{label} </span><kbd>H</kbd>
+    </button>
   </div>;
 }
 
-export function RoomPicker({room, selectRoom, chamberOpen}: Pick<React.ComponentProps<typeof CastleControlDock>, "room" | "selectRoom" | "chamberOpen">) {
+export function RoomPicker({room, selectRoom, chamberOpen}: {
+  room: RoomId | 'overview'; selectRoom: (room: RoomId | 'overview') => void; chamberOpen: boolean;
+}) {
   const [floor, setFloor] = useState<(typeof floors)[number]['id']>('all');
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();

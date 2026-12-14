@@ -76,9 +76,14 @@ test('Capabilities maps real manifest permissions and never invents an engine fo
   const activity=projectOfficeActivity({projects:[],revision:0,version:1},emptyRunLedger(),{agents});
   const snapshot={roster:{agents},discordOutbox:{entries:[]},vaultLayout:null} as unknown as OperatorSnapshot;
   const result=capabilities(activity,snapshot,false);
-  assert.deepEqual(result.agents.map(a=>a.name),['Dumbledore','Hermione','Harry','Ron']);
+  assert.deepEqual(result.agents.map(a=>a.name),['Dumbledore','Hermione','Harry','Ron','Cedric','Minerva']);
   assert.equal(result.agents[1].engine,'Codex CLI');
   assert.equal(result.agents[2].tests,'Allowed');
-  assert.equal(result.agents[3].engine,'Unassigned');
+  assert.equal(result.agents[3].engine,'Manual');
+  assert.deepEqual(result.agents.map(a=>a.skills[0]),['daily-briefing','codebase-research','feature-implementation','task-triage','regression-verification','schedule-planning']);
+  snapshot.roster.agents = snapshot.roster.agents.filter(a=>a.agentId!=='ron-weasley').map(a=>({...a,skills:['using-superpowers']}));
+  const previous=capabilities(activity,snapshot,false);
+  assert.equal(previous.agents[3].engine,'Unassigned');
+  assert.deepEqual(previous.agents.map(a=>a.skills),result.agents.map(a=>a.skills));
   assert.doesNotMatch(JSON.stringify(result),/secretRefs|instructions/);
 });

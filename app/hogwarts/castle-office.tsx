@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Flame, Layers, Pause, Wind } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { assertProjectIdentities, type ProjectState } from '../../src/hogwarts/project-contracts.ts';
 import type { OperatorSnapshot } from '../../src/hogwarts/operator-handler.ts';
@@ -50,7 +51,7 @@ async function readRecord<T>(path: string, signal: AbortSignal): Promise<T | nul
   } catch { return null; }
 }
 
-export default function CastleOffice({ canReadRecords, initialRoom = 'overview' }: { canReadRecords: boolean; initialRoom?: RoomId | 'overview' }) {
+export default function CastleOffice({ workspace, canReadRecords, initialRoom = 'overview' }: { workspace?: {title:string; content:React.ReactNode}; canReadRecords: boolean; initialRoom?: RoomId | 'overview' }) {
   const [tab, setTab] = useState<OfficeTab>('castle');
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [room, setRoom] = useState(initialRoom);
@@ -250,18 +251,22 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
   const briefing = officeBriefing(today,activity,operator,admissions);
   const reviewCount = briefing?.count ?? (state ? tasks.filter(task => task.status === 'IN_REVIEW').length : undefined);
 
+  const sceneControls = <>
+      <div className="h4-speed" role="group" aria-label="Simulation speed">
+        <button type="button" aria-pressed={reducedMotion} onClick={() => setPaused(value => !value)} disabled={prefersReducedMotion} aria-label="Pause"><Pause size={15}/><span>Pause</span></button>
+        {[1, 2].map(speed => <button type="button" key={speed} aria-pressed={!reducedMotion && simSpeed === speed}
+          disabled={prefersReducedMotion} onClick={() => { setSimSpeed(speed); setPaused(false); }}>{speed}×</button>)}
+      </div>
+      <button type="button" aria-pressed={candles} onClick={() => setCandles(value => !value)} aria-label="Candles"><Flame size={15}/><span>Candles</span></button>
+      <button type="button" aria-label="Cutaway" aria-pressed={dynamicWalls} onClick={() => setDynamicWalls(value => !value)}><Layers size={15}/><span>Cutaway</span></button>
+      <button type="button" aria-pressed={reducedMotion} onClick={() => setPaused(value => !value)} disabled={prefersReducedMotion} aria-label="Reduced Motion"><Wind size={15}/><span>Reduced Motion</span></button>
+  </>;
   const controls = <>
       <button type="button" onClick={() => void refresh()} disabled={!canReadRecords || busy}>Sync Secretary Plan</button>
       <button type="button" onClick={simulateHandoff} title="Animate a handoff without dispatching a run">Run Research → Dev → QA Handoff</button>
       <button type="button" aria-pressed={simOffline} onClick={() => setSimOffline(value => !value)}>Simulate Laptop Offline</button>
       <button type="button" aria-pressed={simAvailable} onClick={() => setSimAvailable(value => !value)}>Global Agent Availability</button>
-      <div className="h4-speed" role="group" aria-label="Simulation speed">
-        <button type="button" aria-pressed={reducedMotion} onClick={() => setPaused(value => !value)} disabled={prefersReducedMotion}>Pause</button>
-        {[1, 2].map(speed => <button type="button" key={speed} aria-pressed={!reducedMotion && simSpeed === speed}
-          disabled={prefersReducedMotion} onClick={() => { setSimSpeed(speed); setPaused(false); }}>{speed}×</button>)}
-      </div>
-      <button type="button" aria-pressed={candles} onClick={() => setCandles(value => !value)}>Candles</button>
-      <button type="button" aria-pressed={reducedMotion} onClick={() => setPaused(value => !value)} disabled={prefersReducedMotion}>Reduced Motion</button>
+      {sceneControls}
       <button type="button" aria-pressed={audible} onClick={() => {
         const next = !audioOptIn && !reducedMotion;
         officeAudio.enabled = next;
@@ -272,6 +277,9 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
   </>;
 
   return <main className="h4-office">
+    {workspace && <OfficeModal title={workspace.title} onClose={() => window.location.assign('/hogwarts')}>
+      {workspace.content}
+    </OfficeModal>}
     <TopBar current={tab} select={selectTab} reviewCount={reviewCount} developmentWorking={development !== null}>
       <button type="button" popoverTarget="rooms-menu">Rooms</button>
       <button type="button" popoverTarget="operator-menu">Operator</button>
@@ -282,12 +290,13 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
         selectRoom(id);
         document.getElementById('rooms-menu')?.hidePopover();
       }} />
-      <a href="/hogwarts/rooms">Castle Rooms</a>
+      <a href="/hogwarts?panel=rooms">Castle Rooms</a>
     </section>
     <section popover="auto" id="operator-menu" className="h4-pop" aria-label="Operator">
       <header><h2>Operator</h2><button type="button" popoverTarget="operator-menu" popoverTargetAction="hide" aria-label="Close operator">×</button></header>
       <div className="h4-toolbar">{controls}</div>
-      <a href="/hogwarts/operator">Open Operator console</a>
+      <a href="/hogwarts?panel=research">Research launch</a>
+      <a href="/hogwarts?panel=operator">Open Operator console</a>
     </section>
     <AgentStatusBanner snapshot={activity} unavailable={activityUnavailable} enabled={canReadRecords}
       onInspect={id => { const portrait = findCastlePortrait(id); if (portrait) inspect(portrait.id); }}
@@ -329,8 +338,9 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
           setHandoff({ id: Date.now(), fromId, toId, label });
         }} />
     </aside>
-    <CastleControlDock room={activeRoom} selectRoom={selectRoom} chamberOpen={chamberOpen} collapsed={dockCollapsed} toggle={toggleDock}>
-      {controls}
+    <CastleControlDock collapsed={dockCollapsed} toggle={toggleDock}>
+      {sceneControls}
+      <button type="button" aria-label="Shortcuts" onClick={() => setOverlay('shortcuts')}>?<span> Shortcuts</span></button>
     </CastleControlDock>
     </div>
     <ProximityWarningBanner conflicts={conflicts} select={selectRoom} />

@@ -10,7 +10,7 @@ import type { OfficeActivitySnapshot } from '../../src/hogwarts/office-activity.
 import type { OperatorSnapshot } from '../../src/hogwarts/operator-handler.ts';
 import type { MemoryCard } from '../../src/hogwarts/office-memory.ts';
 import { capabilities } from '../../src/hogwarts/office-capabilities.ts';
-import { confirmQaAck, previewQaAck } from './operator/operator-console.tsx';
+import { confirmQaAck, previewQaAck } from './_operator/operator-console.tsx';
 import LaunchDecisionPanel from './launch-decision-panel.tsx';
 import OutlookBatchApproval from './outlook-batch-approval.tsx';
 import { RunLog } from './office-activity.tsx';
