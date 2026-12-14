@@ -16,7 +16,7 @@ Bej Hub is a local-first AI agent office inspired by Munder Difflin. Open the Th
 
 The castle shows activity from the local run ledger. Select a task for its agent log. Use **Operator** for worker supervision and **Research** to review a launch. Ambient movement alone does not indicate a running job.
 
-## Office Front Door · v1.1 preview
+## Office Front Door · v1.1
 
 Once paired, open the shortcuts above the castle on [the office home page](http://127.0.0.1:3000/hogwarts).
 
