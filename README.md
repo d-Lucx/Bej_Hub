@@ -1,6 +1,6 @@
 # Bej Hub · Hogwarts Office
 
-**Hogwarts Office v1.0** · [Release notes](CHANGELOG.md) · [Local setup](docs/HOGWARTS-LOCAL-SETUP.md) · [Discord setup](docs/HOGWARTS-DISCORD-SETUP.md)
+**Hogwarts Office** · [v1.0 release](https://github.com/d-Lucx/Bej_Hub/tree/hogwarts-v1.0.0) · [Release notes](CHANGELOG.md) · [Local setup](docs/HOGWARTS-LOCAL-SETUP.md) · [Discord setup](docs/HOGWARTS-DISCORD-SETUP.md)
 
 Bej Hub is a local-first AI agent office inspired by Munder Difflin. Open the Three.js castle to see who's working, follow a task from research through testing, and inspect the result before deciding what happens next.
 
@@ -11,18 +11,19 @@ Bej Hub is a local-first AI agent office inspired by Munder Difflin. Open the Th
 | Dumbledore | Coordinates plans, decisions and optional Discord milestones. |
 | Hermione | Researches approved sources and prepares a handoff brief. |
 | Harry | Proposes changes in an isolated workspace and runs the agreed checks. |
-| Ron | Reviews the candidate independently and reports QA evidence. |
+| Ron | Appears in the castle and status roster. His worker capabilities depend on the local manifest. |
+| Cedric | Reviews the candidate independently and reports QA evidence in the default roster. |
 
 The castle shows activity from the local run ledger. Select a task for its agent log. Use **Operator** for worker supervision and **Research** to review a launch. Ambient movement alone does not indicate a running job.
 
 ## Run locally
 
-Use **Node.js 24.x** with npm (the package currently requires Node below 25). The live worker also needs Windows, a supported local Codex CLI installation and a signed-in account. Connect an Obsidian vault for shared memory. Bej-Secretary and Discord are optional.
+Use **Node.js 24.x** with npm and pnpm (the package currently requires Node below 25). The live worker also needs Windows, a supported local Codex CLI installation and a signed-in account. Connect an Obsidian vault for shared memory. Bej-Secretary and Discord are optional.
 
 From the repository root in PowerShell, install dependencies and create your own configuration once.
 
 ```powershell
-npm ci
+pnpm install --frozen-lockfile
 if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
 npm run build
 node --experimental-sqlite node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000
