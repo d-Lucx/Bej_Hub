@@ -86,6 +86,7 @@ async function createCodexScopedRuntime(options:RuntimeOptions,development?:Deve
  let readAdapter:ReturnType<typeof createCodexResearchAdapter>|undefined,developmentAdapter:ReturnType<typeof createCodexDevelopmentAdapter>|undefined;
  const adapter=()=>developmentAdapter??readAdapter;
  let check:ReturnType<CheckFactory>|undefined,approvedCheckDigest:string|undefined;
+ let cleanupStagedLogin:(()=>Promise<void>)|undefined,autoCleanup=false;
  const vaultRoots=await loadVaultRoots();if(!Array.isArray(vaultRoots)||vaultRoots.length===0)throw refused();
  const privateRoots=[...new Set([join(dirs.execution,'ledger'),dirs.projects,dirs.artifacts,...(registrationDirectory?[registrationDirectory]:[]),...(options.protectedRoots??[]),...vaultRoots])];
  const launchOptions:CodexLaunchOptions={...launch,privateRoots};
@@ -148,7 +149,7 @@ async function createCodexScopedRuntime(options:RuntimeOptions,development?:Deve
   assertExecutionMigration(dirs.execution);
   const ledger=await readRunLedger({directory:ledgerDirectory});
   const settled=ledger.runs.find(entry=>entry.start.runId===run.runId&&ledgerDigest(entry.start)===ledgerDigest(run));
-  if(!settled||settled.vaultMemory)return;
+  if(!settled||settled.vaultMemory||settled.failureKind==='declined_by_owner'||settled.failureKind==='incomplete_run')return;
   let result:RunVaultAuditRecord;
   if(memoryDenied)result={outcome:'policy_denied'};
   else{
@@ -189,12 +190,13 @@ async function createCodexScopedRuntime(options:RuntimeOptions,development?:Deve
   async prepareStart(signal,timing){
    signal.throwIfAborted();phase='preparing';if(!await authorize())throw refused();
    await reviewedMemory();signal.throwIfAborted();
-   const prepared=await prepareCodexLaunch(launchOptions,{reviewedDigest:digest,authorize,startJob:async config=>{
+   const prepared=await prepareCodexLaunch(launchOptions,{reviewedDigest:digest,authorize,cleanupStagedLogin:autoCleanup,startJob:async config=>{
     if(!startJob){const {startWindowsJob}=await import('./windows-job.ts');const job=await startWindowsJob(config);void job.completion.then(()=>{nativeExited=true;},()=>{nativeExited=true;});return job;}
     const job=await startJob(config);void job.completion.then(()=>{nativeExited=true;},()=>{nativeExited=true;});return job;
    }});
+   cleanupStagedLogin=prepared.cleanup;
    signal.throwIfAborted();if(!await authorize())throw refused();
-   const common:Parameters<typeof createCodexResearchAdapter>[0]={run,parentApproval:parent,context:{cwd:launch.inputs,model:run.policy.model,accountRef:prepared.review.manifest.authentication.accountRef,executableDigest:prepared.review.manifest.executableDigest,configurationDigest:prepared.configurationDigest,brief:launch.brief},authorize,authorizeRun:accounting.authorize,jobFactory:prepared.jobFactory,broker,credential,grantRef:'capability:'+ledgerDigest([run.runId,credential]),monotonicNow,
+   const common:Parameters<typeof createCodexResearchAdapter>[0]={run,parentApproval:parent,settleIncompleteRun:autoCleanup,context:{cwd:launch.inputs,model:run.policy.model,accountRef:prepared.review.manifest.authentication.accountRef,executableDigest:prepared.review.manifest.executableDigest,configurationDigest:prepared.configurationDigest,brief:launch.brief},authorize,authorizeRun:accounting.authorize,jobFactory:prepared.jobFactory,broker,credential,grantRef:'capability:'+ledgerDigest([run.runId,credential]),monotonicNow,
     ...(memoryExpected?{vaultPrompt:reviewedMemory,observeLessonCandidate:(content:string)=>{lessonCandidate=extractRunLesson(content);}}:{}),
     store:{...store,async publishSession(facts){nativeSessionRef=await store.publishSession(facts);return nativeSessionRef;}}
    };
@@ -207,7 +209,9 @@ async function createCodexScopedRuntime(options:RuntimeOptions,development?:Deve
       if(!check||!await authorize())throw refused();
       const consent=await development.approveCheck(structuredClone(draft),checkSignal);
       checkSignal.throwIfAborted();
-      if(consent!==draft.digest||!await authorize())return null;
+      if(!await authorize())throw refused();
+      if(consent===null)return null;
+      if(consent!==draft.digest)throw refused();
       approvedCheckDigest=consent;
       return check.register(consent);
      }
@@ -231,9 +235,10 @@ async function createCodexScopedRuntime(options:RuntimeOptions,development?:Deve
  };
  return {
   async review(){if(used||phase!=='idle')throw refused();await verifyScope();await reviewedMemory();const review=await reviewCodexLaunch(launchOptions);return structuredClone(review);},
-  async execute(executeOptions:{signal?:AbortSignal;pickup?:'automatic'|'manual'}={}){
+  async execute(executeOptions:{signal?:AbortSignal;pickup?:'automatic'|'manual';cleanupStagedLogin?:boolean}={}){
    if(!startJob&&!liveCodexEnabled())throw Error('Live Codex is disabled. Enable it only for the local Windows Hub.');
    if(used||phase!=='idle')throw Error('Codex runtime can execute only once.');used=true;
+   autoCleanup=executeOptions.cleanupStagedLogin===true;
    try{
     executeOptions.signal?.throwIfAborted();const approval=await verifyScope();await reviewedMemory();const review=await reviewCodexLaunch(launchOptions);digest=review.digest;if(!registered())throw refused();phase='reserving';
     const lease={directory:dirs.execution,authorizationDirectory:dirs.projects,loadTask,verifyInputs:async()=>{if(!registered())throw refused();await verifyScope();},accounting,now,monotonicNow,signal:executeOptions.signal,pickup:executeOptions.pickup,
@@ -264,7 +269,16 @@ async function createCodexScopedRuntime(options:RuntimeOptions,development?:Deve
       return qa?{...outcome,terminated:outcome.terminated&&await qa.stopCheck()}:outcome;
      }
     });
-   }finally{phase='closed';grant=undefined;credential='';approvedCheckDigest=undefined;}
+   }finally{
+    phase='closed';grant=undefined;credential='';approvedCheckDigest=undefined;
+    if(autoCleanup&&cleanupStagedLogin){
+     try{
+      const ledger=await readRunLedger({directory:ledgerDirectory});
+      if(ledger.activeRunId===run.runId)console.warn('Staged login retained pending worker recovery.');
+      else await cleanupStagedLogin();
+     }catch{console.warn('Staged login retained because safe cleanup could not be verified.');}
+    }
+   }
   }
  };
 }

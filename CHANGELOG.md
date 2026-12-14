@@ -1,8 +1,30 @@
 # Changelog
 
-## Unreleased — Hogwarts office (2026-11-16)
+## Hogwarts Office v1.0.0 — 2026-12-14
+
+### Added
+
+- Hogwarts Research can approve and dispatch a reviewed run with one browser decision. Development and QA have `run-approved` commands for an exact reviewed seal, with automatic fixed check approval and staged-login cleanup after verified settlement.
+
+- The castle now has a live agent status strip, task tracker, and private run logs. The opt-in Discord worker can announce run milestones and queue the explicit v1.0 release notice.
 
 ### Fixed
+
+- The castle and standalone Great Hall display their original 3D character rigs. Windows lesson publication can use an exclusive copy when the sandbox rejects hard links.
+
+- The Hogwarts castle follows active Development reservations and clears the Working cue at settlement. The fixed vault-memory check includes its runtime source dependencies and uses the sandbox’s private temporary directory.
+
+- Hogwarts uses Three.js for the connected castle, Great Hall previews, and walk map. The renderer switch was removed. The original Studio canvas keeps its existing renderer.
+
+- The Bej Hub tray uses the web favicon and shows Discord reader status. The scheduled reader launches through a hidden GUI wrapper and its Node worker opens no console window.
+
+- The connected Hogwarts castle uses a dark navigation bar and floating room, inspector, and control panels. Weasley nameplates show distinct initials, and Operator heartbeat status includes the signed laptop identity and sequence.
+
+- Public Hogwarts views skip private record requests. Today reports Secretary availability without dropping the last saved view, and the Library can use a read-only vault binding to search scoped notes and preview new policies.
+
+- Hogwarts Operator and Rooms keep controls and scrollable tables keyboard-accessible on phones. Library feedback appears beside its form, and the castle reserves room for its character controls while loading.
+
+- Hogwarts castle navigation and dialogs expose clearer landmarks, keep keyboard focus in dialogs, and provide larger touch targets. The castle respects the system reduced-motion setting on load and when it changes.
 
 - Research recovery can release a terminated observational reservation with missing token telemetry after exact owner approval and receipt verification. It preserves observed elapsed time and leaves unreported usage unknown.
 - Windows sign-in starts the read-only Hogwarts Discord task after Hub readiness. The reader gives Discord.js time to reconnect, then uses bounded retries and redacted diagnostics if the connection does not recover.
@@ -10,6 +32,8 @@
 - Secretary reconnect summaries wait for current queue reconciliation and exclude superseded slots and obsolete reminders.
 
 ### Added
+
+- Added the fixed heartbeat replay and reconnect regression Research scope to the native CLI candidate review, with a scoped observation target.
 
 - The fixed Research launcher can prepare a three-file lesson-retrieval review bound to Hermione's scoped, read-only lesson context.
 

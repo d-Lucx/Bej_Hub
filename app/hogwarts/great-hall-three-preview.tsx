@@ -27,7 +27,7 @@ export default function GreatHallThreePreview() {
 
   return <main className="hw-hall-art">
     <header>
-      <a href="/hogwarts?castle=hall-art">2D Great Hall</a>
+      <a href="/hogwarts?room=great_hall">Back to castle</a>
       <h1>Great Hall</h1>
       <div className="hw-hall-three-actions">
         <button type="button" disabled={failed} onClick={() => view.current?.resetCamera()}>Reset camera</button>
@@ -37,7 +37,7 @@ export default function GreatHallThreePreview() {
         }}>Pause motion</button>
       </div>
     </header>
-    {failed ? <p role="alert">The 3D preview could not start. Open the 2D Great Hall to explore it.</p>
+    {failed ? <p role="alert">The 3D preview could not start. Castle navigation and character profiles are available from the office.</p>
       : <>
         <div className="hw-hall-art-view" role="group" aria-label="Playable 3D Great Hall" tabIndex={0}
           aria-describedby="hw-hall-three-help" onKeyDown={event => {

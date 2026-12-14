@@ -50,7 +50,7 @@ type Replyable={guildId:string|null;channelId:string|null;user:{id:string};reply
 type Interaction=Replyable&{isChatInputCommand:()=>boolean;commandName?:string;id?:string;
   options:{getString:(name:string)=>string|null;getSubcommand?:(required:false)=>string|null}};
 type Reads={readProjects:()=>Promise<ProjectState>;readSnapshot:(day:string)=>Promise<SecretarySnapshot>;now?:()=>Date;
- requestAdmission?:(action:'pause'|'resume')=>Promise<{id:string;revision:number;expiresAt:string}>}&Partial<ExtendedDiscordDeps>;
+ requestAdmission?:(action:'pause'|'resume')=>Promise<{id:string;revision:number;expiresAt:string;approvalDigest?:string}>}&Partial<ExtendedDiscordDeps>;
 const matchesOwner=(settings:OfficeDiscordSettings,interaction:Replyable)=>settings.DISCORD_ALLOWED_USER_IDS.length===1&&
  authorized(interaction.guildId,interaction.channelId,interaction.user.id,settings);
 async function deny(interaction:Replyable){
@@ -72,7 +72,7 @@ export function createOfficeInteractionHandler(settings:OfficeDiscordSettings,re
     }
     const action=interaction.options.getString('target_state')==='resume'?'resume':'pause';
     const card=await reads.requestAdmission(action);
-    await interaction.editReply({content:`Review worker admission ${action} · revision ${card.revision} · expires <t:${Math.floor(Date.parse(card.expiresAt)/1000)}:R>.`,
+    await interaction.editReply({content:`Review worker admission ${action} · revision ${card.revision} · expires <t:${Math.floor(Date.parse(card.expiresAt)/1000)}:R>.${card.approvalDigest?` Approval digest ${card.approvalDigest}.`:''}`,
      allowedMentions:{parse:[]},components:[{type:ComponentType.ActionRow,components:[
       {type:ComponentType.Button,style:ButtonStyle.Success,label:'Approve',custom_id:approvalButtonId(card.id,'approve')},
       {type:ComponentType.Button,style:ButtonStyle.Danger,label:'Deny',custom_id:approvalButtonId(card.id,'deny')},

@@ -34,14 +34,17 @@ async function review(){
  if((await readdir(control)).length)throw Error('Native recovery evidence remains in the launch control directory.');
 
  const registry=await openCodexLaunchRegistry({directory:join(root,'registry')});
+ const registryState=registry.read();
  const runDigest=ledgerDigest(run.start);
- const registration=registry.read().approvals.find(grant=>ledgerDigest(grant.run)===runDigest);
+ const registration=registryState.approvals.find(grant=>ledgerDigest(grant.run)===runDigest);
  if(!registration||registration.review.manifest.launchDirectory!==launch)throw Error('The original exact launch registration is unavailable.');
 
  let reading=true;
  const store=createExecutionArtifactStore({run:run.start,directory:artifacts,authorize:async()=>reading});
  try{
   const {termination,session}=await store.readTermination(terminationEvidenceRef,sessionRef);
+  if(role==='development'&&await store.hasPublishedChangeSet())throw Error('A Development change set was already published.');
+  const patchRefs=(state.patchProposals??[]).filter(patch=>patch.runId===runId).map(patch=>patch.patchRef);
   const manifest=registration.review.manifest;
   if(session.executableDigest!==manifest.executableDigest||session.configurationDigest!==manifest.configurationDigest){
    throw Error('The native session does not match the original launch.');
@@ -50,6 +53,7 @@ async function review(){
    fence:run.fence,sessionRef,terminationEvidenceRef,termination,unknownReason:run.unknownReason,
    usage:run.usage,observedUsage:run.observedUsage,registrationId:registration.registrationId,
    launchDigest:registration.review.digest,grantExpiresAt:registration.expiresAt,grantRevokedAt:registration.revokedAt,
+   ...(role==='development'?{registryRevision:registryState.revision,patchRefs}:{}),
    effects:{releaseSlot:true,settleRecordedUsage:true,retainAllocationHistory:true,retainPrivateLaunchDirectory:true}};
   return {body,digest:ledgerDigest(body),grantActive:registration.revokedAt===null&&Date.now()<Date.parse(registration.expiresAt),
    reservationDigest:ledgerDigest(run)};

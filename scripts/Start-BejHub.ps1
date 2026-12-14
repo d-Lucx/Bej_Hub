@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 $hubRoot = Split-Path -Parent $PSScriptRoot
 $secretaryRoot = Join-Path (Split-Path -Parent $hubRoot) 'Bej-Secretary'
 $diagnostics = Join-Path $hubRoot 'data\diagnostics'
+. (Join-Path $PSScriptRoot 'hogwarts-discord-task-common.ps1')
 
 function Test-LoopbackListener($port) {
     $listeners = @([Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners() |
@@ -44,30 +45,6 @@ function Wait-HubReady {
     throw 'Hub did not return HTTP 200 before Discord reader startup.'
 }
 
-function Start-HogwartsReader {
-    $name = 'BejHub-HogwartsReadonly'
-    $task = Get-ScheduledTask -TaskName $name -TaskPath '\' -ErrorAction Stop
-    $wrapper = Join-Path $PSScriptRoot 'hogwarts-discord-service.ps1'
-    $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    $arguments = '-NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $wrapper + '"'
-    $owner = $task.Principal.UserId
-    if ($owner -notmatch '^S-\d-') {
-        $owner = ([Security.Principal.NTAccount]$owner).Translate([Security.Principal.SecurityIdentifier]).Value
-    }
-    if ($owner -ne [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -or
-        $task.Principal.RunLevel -ne 'Limited' -or $task.Principal.LogonType -ne 'Interactive' -or
-        $task.Settings.MultipleInstances -ne 'IgnoreNew' -or $task.Actions.Count -ne 1 -or
-        $task.Actions[0].Execute -ne $powershell -or $task.Actions[0].Arguments -ne $arguments -or
-        $task.Actions[0].WorkingDirectory -ne $hubRoot -or !(Test-Path -LiteralPath $wrapper -PathType Leaf)) {
-        throw 'The installed Hogwarts Discord task differs from the reviewed configuration.'
-    }
-    if ($task.State -in 'Running', 'Queued') { return "Hogwarts Discord reader task is $($task.State)." }
-    if ($task.State -ne 'Ready') { throw "Hogwarts Discord reader task is $($task.State)." }
-    if ($CheckOnly) { return 'Hogwarts Discord reader task is ready to start after Hub readiness.' }
-    Start-ScheduledTask -TaskName $name -TaskPath '\'
-    return 'Hogwarts Discord reader task start requested.'
-}
-
 $mutex = [System.Threading.Mutex]::new($false, 'Local\Bej-Hub-Startup')
 $held = $false
 $failures = 0
@@ -93,7 +70,7 @@ try {
         }
         Start-LocalService 'Bej Hub' 3000 $hubRoot $node @('--experimental-sqlite', $next, 'start', '--hostname', '127.0.0.1', '--port', '3000') @((Join-Path $hubRoot $next), (Join-Path $hubRoot '.next\BUILD_ID')) $logging
         if (!$CheckOnly -or (Test-LoopbackListener 3000)) { Wait-HubReady }
-        Start-HogwartsReader
+        Start-HogwartsReader -CheckOnly:$CheckOnly
     } catch { $failures++; Write-Warning $_.Exception.Message }
 } finally {
     if ($held) { $mutex.ReleaseMutex() }

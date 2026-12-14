@@ -53,6 +53,27 @@ windowsTest('preparation copies only auth and generated config; launch is one-us
  await assert.rejects(prepareCodexLaunch(options,{reviewedDigest:reviewed.digest,authorize:async()=>true,startJob:noNativeStart}),/refused/i);
 }));
 
+for(const exitCode of [0,1])windowsTest('approved run removes only its staged login after native exit '+exitCode,()=>fixture(async options=>{
+ const reviewed=await reviewCodexLaunch(options);
+ const source=await readFile(options.authFile);
+ const prepared=await prepareCodexLaunch(options,{reviewedDigest:reviewed.digest,authorize:async()=>true,cleanupStagedLogin:true,
+  startJob:async()=>({completion:Promise.resolve({confirmed:true,activeProcesses:0,reason:'exit',exitCode})}) as never});
+ await prepared.jobFactory();
+ await prepared.cleanup();
+ await assert.rejects(readFile(join(prepared.home,'auth.json')),/ENOENT/);
+ assert.deepEqual(await readFile(options.authFile),source);
+ assert.ok((await readdir(prepared.home)).includes('config.toml'));
+}));
+
+windowsTest('approved run retains staged login if native termination is uncertain',()=>fixture(async options=>{
+ const review=await reviewCodexLaunch(options);
+ const prepared=await prepareCodexLaunch(options,{reviewedDigest:review.digest,authorize:async()=>true,cleanupStagedLogin:true,
+  startJob:async()=>({completion:Promise.resolve({confirmed:false,activeProcesses:1,reason:'cancel'})}) as never});
+ await prepared.jobFactory();
+ await assert.rejects(prepared.cleanup(),/refused/);
+ assert.ok((await readdir(prepared.home)).includes('auth.json'));
+}));
+
 windowsTest('changed credentials and executable refuse before staging',()=>fixture(async options=>{
  const review=await reviewCodexLaunch(options);await writeFile(options.executable,'changed');await assert.rejects(prepareCodexLaunch(options,{reviewedDigest:review.digest,authorize:async()=>true,startJob:noNativeStart}),/refused/i);await assert.rejects(readdir(options.launchDirectory),/ENOENT/);
  await writeFile(options.executable,'synthetic binary');await writeFile(options.authFile,JSON.stringify({auth_mode:'apikey',OPENAI_API_KEY:secret}));await assert.rejects(reviewCodexLaunch(options),e=>e instanceof Error&&/refused/i.test(e.message)&&!e.message.includes(secret));

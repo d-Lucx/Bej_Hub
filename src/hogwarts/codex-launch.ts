@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {constants} from 'node:fs';
-import {lstat,mkdir,open,realpath,readdir} from 'node:fs/promises';
+import {lstat,mkdir,open,realpath,readdir,unlink} from 'node:fs/promises';
 import {dirname,isAbsolute,join,relative,resolve,sep} from 'node:path';
 import {z} from 'zod';
 import {budgetLimitEnabled} from './execution-policy.ts';
@@ -88,7 +88,7 @@ export async function reviewCodexLaunch(options:CodexLaunchOptions){try{const va
  * Full-chain ACL evidence is pinned at review and revalidated before staging/startup.
  * Preparation is deliberately separate from native startup and creates no model/session.
  * Tests may replace startJob; neither dependency may originate from HTTP/model fields. */
-export async function prepareCodexLaunch(options:CodexLaunchOptions,approval:{reviewedDigest:string;authorize:()=>Promise<boolean>;startJob?:(options:WindowsJobOptions)=>Promise<WindowsJobHandle>}){
+export async function prepareCodexLaunch(options:CodexLaunchOptions,approval:{reviewedDigest:string;authorize:()=>Promise<boolean>;cleanupStagedLogin?:boolean;startJob?:(options:WindowsJobOptions)=>Promise<WindowsJobHandle>}){
  try{
   if(!approval.startJob&&!liveCodexEnabled())throw refused();
   const frozen=structuredClone(options);if(await approval.authorize()!==true)throw refused();const value=await inspect(frozen);
@@ -101,9 +101,24 @@ export async function prepareCodexLaunch(options:CodexLaunchOptions,approval:{re
   for(const path of [value.home,value.scratch,value.control,join(value.home,'appdata'),join(value.home,'localappdata')])await mkdir(path,{mode:0o700});
   await assertWindowsLaunchPrivacy([frozen.launchDirectory,value.home,value.control,value.scratch,join(value.home,'appdata'),join(value.home,'localappdata')]);
   const publish=async(path:string,bytes:Buffer|string)=>{const file=await open(path,'wx',0o600);try{await file.writeFile(bytes);await file.sync();}finally{await file.close();}};
-  await publish(join(value.home,'config.toml'),value.config);await publish(join(value.home,'auth.json'),value.auth);
+  const authPath=join(value.home,'auth.json');
+  await publish(join(value.home,'config.toml'),value.config);await publish(authPath,value.auth);
+  const staged=await canonical(authPath,'file');
   const rootIdentity=await canonical(frozen.launchDirectory,'directory');
-  const pinnedDigest=value.digest,review=structuredClone({manifest:value.manifest,digest:value.digest});let used=false;
+  const pinnedDigest=value.digest,review=structuredClone({manifest:value.manifest,digest:value.digest});
+  let used=false,attempted=false,job:WindowsJobHandle|undefined;
+  const cleanup=async()=>{
+   if(!approval.cleanupStagedLogin)return;
+   if(attempted){
+    if(!job)throw refused();
+    const ended=await job.completion;
+    if(!ended.confirmed||ended.activeProcesses!==0)throw refused();
+   }
+   await assertWindowsLaunchPrivacy([frozen.launchDirectory,value.home,authPath]);
+   const root=await canonical(frozen.launchDirectory,'directory'),current=await canonical(authPath,'file');
+   if(root.dev!==rootIdentity.dev||root.ino!==rootIdentity.ino||current.dev!==staged.dev||current.ino!==staged.ino||current.birthtimeNs!==staged.birthtimeNs)throw refused();
+   await unlink(authPath);
+  };
   const verify=async()=>{
    if(await approval.authorize()!==true)throw refused();const fresh=await inspect(frozen);if(fresh.digest!==pinnedDigest)throw refused();
    if(await assertWindowsLaunchParent(dirname(frozen.launchDirectory))!==value.manifest.ancestryDigest)throw refused();
@@ -113,8 +128,8 @@ export async function prepareCodexLaunch(options:CodexLaunchOptions,approval:{re
    await assertWindowsLaunchPrivacy([frozen.launchDirectory,value.home,value.control,value.scratch,join(value.home,'appdata'),join(value.home,'localappdata'),join(value.home,'auth.json'),join(value.home,'config.toml')]);
    if(await approval.authorize()!==true)throw refused();
   };
-  await verify();
-  return {review,home:value.home,configurationDigest:value.manifest.configurationDigest,
+  try{await verify();}catch(error){await cleanup();throw error;}
+  return {review,home:value.home,configurationDigest:value.manifest.configurationDigest,cleanup,
    async jobFactory(){
     if(used)throw refused();used=true;
     try{await verify();
@@ -122,7 +137,9 @@ export async function prepareCodexLaunch(options:CodexLaunchOptions,approval:{re
      const systemRoot=process.env.SystemRoot??'C:\\Windows';
      if(!/^[A-Za-z]:\\Windows$/i.test(systemRoot))throw refused();
      const environment={SystemRoot:systemRoot,SystemDrive:systemRoot.slice(0,2),WINDIR:systemRoot,PATH:join(systemRoot,'System32'),USERPROFILE:value.home,CODEX_HOME:value.home,APPDATA:join(value.home,'appdata'),LOCALAPPDATA:join(value.home,'localappdata'),TEMP:value.scratch,TMP:value.scratch};
-     return await (approval.startJob??startWindowsJob)({executable:frozen.executable,executableSha256:value.manifest.executableDigest,args:value.manifest.args,cwd:frozen.inputs,environment,controlDirectory:value.control,workerReadableRoots:[frozen.inputs,value.scratch],timeoutMs:budgetLimitEnabled(value.run.policy.budgetControl,'time')?value.run.remaining.milliseconds:null,terminalMode:value.manifest.terminalMode});
+     attempted=true;
+     job=await (approval.startJob??startWindowsJob)({executable:frozen.executable,executableSha256:value.manifest.executableDigest,args:value.manifest.args,cwd:frozen.inputs,environment,controlDirectory:value.control,workerReadableRoots:[frozen.inputs,value.scratch],timeoutMs:budgetLimitEnabled(value.run.policy.budgetControl,'time')?value.run.remaining.milliseconds:null,terminalMode:value.manifest.terminalMode});
+     return job;
     }catch{throw refused();}
    }
   };

@@ -8,7 +8,7 @@ import type {createExecutionReadBroker} from './execution-read-broker.ts';
 import {CodexStdioRpc,reportedCodexTokens} from './codex-rpc.ts';
 import {inspectCodexControlPlane,inspectCodexAccountAndModel} from './codex-controller.ts';
 import {ledgerDigest,type AdapterFailureDiagnostic} from './run-ledger-contracts.ts';
-import {RunnerFaultError,type RunnerFailureMode} from '../lib/hogwarts/runner-failure.ts';
+import {RunnerFaultError,type RunnerSettlementKind} from '../lib/hogwarts/runner-failure.ts';
 
 import type {createExecutionArtifactStore} from './execution-artifact-store.ts';
 type ArtifactStore=ReturnType<typeof createExecutionArtifactStore>;
@@ -18,6 +18,7 @@ export type CodexResearchOptions={
  /** Validated private launch context; no request/model-controlled configuration or shell callbacks. */
  context:{cwd:string;model:string;accountRef:string;executableDigest:string;configurationDigest:string;brief:string};
  authorize:()=>Promise<boolean>;authorizeRun:ExecutionAccounting['authorize'];
+ settleIncompleteRun?:boolean;
  vaultPrompt?:()=>Promise<string>;
  observeLessonCandidate?:(content:string)=>void;
  jobFactory:()=>Promise<WindowsJobHandle>;
@@ -50,6 +51,7 @@ export type CodexSessionOptions=Omit<CodexResearchOptions,'broker'|'credential'|
 type Workflow={
  role:'research'|'development'|'qa';instructions:string;description:string;schema:object;retryReads?:boolean|((value:unknown)=>boolean);
  onTool:(value:unknown,context:CodexToolContext)=>Promise<{success:boolean;text:string}>;
+ beforePublish?:(context:Pick<CodexToolContext,'signal'|'authorize'|'budgetReaction'>)=>Promise<void>|void;
  publish:(content:string,sessionRef:string,terminationRef:string)=>Promise<{reference:string;manifest:unknown}>;
 };
 /** Shared private transport. Role-specific wrappers supply a fixed schema and broker. */
@@ -90,7 +92,7 @@ export function createCodexControllerSession(options:CodexSessionOptions,workflo
  };
  const authorize=async()=>{if(closed||await options.authorize()!==true)throw Error('Fresh research controller authority is required.');};
  const usage=(requireTokens=false)=>{if(requireTokens&&tokens===undefined)throw Error('CLI reported telemetry is unavailable.');return {version:1,runId:run.runId,parentTaskId:run.parentTaskId,sequence:++sequence,kind:'reported' as const,elapsedMilliseconds:Math.ceil(monotonic()-started),tokens:tokens??null,costMicrousd:null};};
- const stop=async(fault?:RunnerFailureMode,graceful=false)=>{
+ const stop=async(fault?:RunnerSettlementKind,graceful=false)=>{
   closed=true;rpc?.close();rejectTurn(Error('Research stopped by native termination.'));
   if(!job)return !preparing;
   if(graceful&&job.pty){
@@ -183,23 +185,30 @@ export function createCodexControllerSession(options:CodexSessionOptions,workflo
    if(!admitted||!rpc||!threadId||running||closed)throw Error('Research model gate has not been admitted.');
    if(ledgerDigest(ExecutionPolicyInput.parse(policy))!==ledgerDigest(run.policy))throw Error('Research policy changed.');
    await authorize();signal.throwIfAborted();running=true;
+   let publishing=false;
    try{
     const vaultPrompt=await options.vaultPrompt?.()??'';
     await authorize();signal.throwIfAborted();
     const response=z.object({turn:z.object({id})}).parse(await rpc.request('turn/start',{threadId,model:context.model,cwd:context.cwd,permissions:'bej-worker',approvalPolicy:'never',environments:[],runtimeWorkspaceRoots:[],input:[{type:'text',text:context.brief+vaultPrompt,text_elements:[]}]}));
     turnId=response.turn.id;rpc.bindSession(threadId,turnId);
     for(const event of pendingNotifications.splice(0))notification(event.method,event.value);
-    const content=await turnDone;await authorize();signal.throwIfAborted();if(tokens===undefined)throw Error('CLI reported telemetry is unavailable.');
+    const content=await turnDone;await authorize();signal.throwIfAborted();await workflow.beforePublish?.({signal,authorize,budgetReaction});if(tokens===undefined)throw Error('CLI reported telemetry is unavailable.');
     if(!await stop(undefined,true)||!terminationRef)throw Error('Research native termination evidence is unavailable.');
     // stop closes transport; publication still requires independent current controller authority.
     if(await options.authorize()!==true)throw Error('Research authority revoked before artifact publication.');
+    publishing=true;
     const artifact=await workflow.publish(content,sessionRef!,terminationRef!),manifest=ArtifactManifest.parse(artifact.manifest);
     if(manifest.producerRunId!==run.runId||manifest.projectId!==run.projectId||manifest.taskId!==run.taskId||manifest.parentTaskId!==run.parentTaskId||manifest.kind!==kind||manifest.taskRevision!==run.taskRevision||'manifest:'+manifest.inputManifestDigest!==run.inputManifestRef)throw Error('Codex artifact binding mismatch.');
     const reference=z.string().regex(/^manifest:[a-f0-9]{64}$/).parse(artifact.reference);
     if(await options.authorize()!==true)throw Error('Research authority revoked after artifact publication.');artifactRef=reference;
     options.observeLessonCandidate?.(content);
     return {terminated:true,value:{artifactManifestRef:reference}};
-   }catch(error){const reason=recordedFault??(error instanceof Error?error:Error('Research failed.'));failure(reason);throw reason;}
+   }catch(error){
+    const reason=recordedFault??(error instanceof RunnerFaultError?error:
+     options.settleIncompleteRun&&!publishing?new RunnerFaultError('incomplete_run'):
+     error instanceof Error?error:Error('Research failed.'));
+    failure(reason);throw reason;
+   }
   }
  };
 }

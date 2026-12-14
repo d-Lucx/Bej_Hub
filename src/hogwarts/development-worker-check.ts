@@ -3,7 +3,8 @@ import {hostedOffice} from './connection.ts';
 import {createDevelopmentCheckInputVerifier} from './development-check-bundles.ts';
 import {persistDevelopmentCheckRegistration,readDevelopmentCheckRegistration} from './development-check-registration.ts';
 import {runRegisteredAttentionCheck} from './development-check-runner.ts';
-import {prepareDevelopmentCheck,type DevelopmentCheckReview} from './development-checks.ts';
+import {prepareDevelopmentCheck,type DevelopmentCheckReview,type FocusedDevelopmentCheckId} from './development-checks.ts';
+import {selectedDevelopmentCheck} from './development-review.ts';
 import {stageRecordedDevelopmentPatches} from './development-patch-workspace.ts';
 import {executeApprovedTask,executionDirectory,type ExecutionAccounting} from './execution-lease.ts';
 import {readRunLedger} from './run-ledger.ts';
@@ -15,6 +16,7 @@ type Outcome=Awaited<ReturnType<typeof runRegisteredAttentionCheck>>;
 type Registration={candidate:Candidate;review:DevelopmentCheckReview;registrationRef:string};
 type Options={
  run:RunStartRecord;sessionRef:string;fence:number;ledgerDirectory?:string;signal:AbortSignal;
+ checkId?:FocusedDevelopmentCheckId;
  authorizeRun:(run:RunStartRecord)=>Promise<boolean>;
  authorizeRegistration:(review:DevelopmentCheckReview)=>Promise<boolean>;
 };
@@ -82,7 +84,7 @@ export function createAdmittedDevelopmentCheck(options:Options,ports:Ports){
     const {candidate}=selection;
     if(selection.review)return structuredClone(selection.review);
     const review=await ports.review(structuredClone(candidate));
-    if(review.checkId!=='attention-focused-tests'||review.candidateRef!==candidate.reference||
+    if(review.checkId!==(options.checkId??'attention-focused-tests')||review.candidateRef!==candidate.reference||
      review.reviewDigest!==candidate.revision.reviewDigest)throw refused();
     await active();
     selection.review=structuredClone(review);
@@ -149,12 +151,13 @@ export function createDevelopmentWorkerCheck(options:Options&{
   ownerRoot,baselineDirectory,authorize:async (binding:Parameters<PatchOptions['authorize']>[0]['binding'])=>
    binding.patchSource?.runDigest===runDigest&&await scope.authorize({run:structuredClone(run),binding})===true
  };
+ const checkId=selectedDevelopmentCheck(source.review);
  const selection=(candidate:Candidate)=>({
-  checkId:'attention-focused-tests',candidateRef:candidate.reference,reviewDigest:candidate.revision.reviewDigest
+  checkId,candidateRef:candidate.reference,reviewDigest:candidate.revision.reviewDigest
  });
  const bundleInput=(candidate:Candidate)=>({candidate,supportRef,dependencyRef});
  const verifyInputs=(candidate:Candidate)=>createDevelopmentCheckInputVerifier(bundleInput(candidate),workspaceOptions);
- return createAdmittedDevelopmentCheck({...options,run},{
+ return createAdmittedDevelopmentCheck({...options,run,checkId},{
   stage:(patchRefs,authorizeRun)=>stageRecordedDevelopmentPatches({...source,runId:run.runId,patchRefs},{
    ...scope,ledgerDirectory,authorizeRun
   }),
@@ -167,7 +170,7 @@ export function createDevelopmentWorkerCheck(options:Options&{
    return saved.reference;
   },
   execute:({candidate,review,registrationRef},{signal,authorizeCheck})=>runRegisteredAttentionCheck({
-   ...bundleInput(candidate),candidateRef:review.candidateRef,reviewDigest:review.reviewDigest,registrationRef
+   ...bundleInput(candidate),checkId,candidateRef:review.candidateRef,reviewDigest:review.reviewDigest,registrationRef
   },{
    ...workspaceOptions,signal,authorizeCheck,launcher,
    authorizeExecution:current=>!signal.aborted&&ledgerDigest(current)===ledgerDigest(review)

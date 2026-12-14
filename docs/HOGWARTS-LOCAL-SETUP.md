@@ -32,13 +32,13 @@ The pairing CLI loads the same environment files as Hub, including `BEJ_HOGWARTS
 
 ### Windows Startup
 
-The current user's Startup folder contains `Bej Hub.lnk`. It runs `scripts/Start-BejHubTray.vbs` through the Windows GUI script host and starts the PowerShell tray hidden. Its green **b** menu opens the Hub, shows both loopback listener states, refreshes status, and quits the tray without stopping services.
+The current user's Startup folder contains `Bej Hub.lnk`. It runs `scripts/Start-BejHubTray.vbs` through the Windows GUI script host and starts the PowerShell tray hidden. The tray uses `app/favicon.ico`, the same multi-size icon served by the Hub website. The tooltip shows Hub and Discord reader status. The menu also shows the Secretary listener, opens Hub, refreshes status, and quits the tray without stopping services.
 
-The tray runs the existing `Start-BejHub.ps1` in a hidden child. That launcher checks both ports, keeps healthy listeners in place, starts missing services independently, and checks Hub readiness before requesting Discord reader startup. Secretary still uses `pythonw.exe --no-open` and owns its separate tray icon. Startup diagnostics are in `data/diagnostics/`, with `bej-hub-tray-startup.*.log` for the bootstrap and `bej-hub-startup.*.log` for the Hub server.
+The tray runs `Start-BejHub.ps1` in a hidden child. That launcher checks both ports, keeps healthy listeners in place, starts missing services independently, and checks Hub readiness before requesting Discord reader startup. **Check / Start Discord Reader** is available when the Hub is listening, the reviewed task is ready, and the reader lock is absent or records a dead PID. The scheduler starts the hidden GUI wrapper, and the supervisor launches Node without a console. The reader itself verifies and archives stale locks. Following a disconnect, the tray can show **check link** until the reader logs a reconnect. Secretary still uses `pythonw.exe --no-open` and owns its green **b** icon. Startup diagnostics are in `data/diagnostics/`, with `bej-hub-tray-startup.*.log` for the bootstrap and `bej-hub-startup.*.log` for the Hub server.
 
 The installed setup has two Discord bot identities in the same private channel. Secretary uses its Credential Manager entry for outbound reminders. Hub's scheduled Gateway reader receives office interactions. Hub reads Secretary state through the paired local HTTP bridge.
 
-Test the tray without starting services with `cscript //NoLogo scripts/Start-BejHubTray.vbs --check-only` from the repository. The legacy console launcher is archived as `tmp/Bej-Hub.console-startup-20261210T141953065Z.cmd`. A fresh Windows sign-in remains the final Startup acceptance check.
+Test the tray without starting services with `cscript //NoLogo scripts/Start-BejHubTray.vbs --check-only` from the repository. To reload just the icon, quit the tray from its menu, then run `wscript //B //NoLogo scripts/Start-BejHubTray.vbs --tray-only`. Installations with the reviewed legacy reader action can update its definition with `powershell -NoProfile -File scripts/hogwarts-discord-task.ps1 -Action UpdateAction`. This changes the next launch without stopping a running reader. A fresh Windows sign-in remains the final Startup acceptance check.
 
 Revoke local owner sessions:
 

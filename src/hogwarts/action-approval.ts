@@ -138,12 +138,14 @@ export async function consumeActionApproval(
     throw Error(`Resource revision ${input.actualRevision} does not match approved revision ${preview.expectedRevision}.`);
   }
   const key = idempotencyKey.parse(input.idempotencyKey);
-  const currentNow = now();
-  if (Date.parse(preview.expiresAt) <= currentNow.getTime()) {
-    throw Error('Approval preview has expired; generate a fresh preview.');
-  }
-
   return withProjectWriteLock(directory, async () => {
+    const currentNow = now();
+    const expiresAt = Date.parse(preview.expiresAt);
+    const issuedAt = Date.parse(preview.issuedAt);
+    if (expiresAt <= currentNow.getTime() || issuedAt > currentNow.getTime() ||
+        expiresAt <= issuedAt || expiresAt - issuedAt > 1800_000) {
+      throw Error('Approval preview has expired or has an invalid validity window; generate a fresh preview.');
+    }
     const journal = loadJournalSync(directory);
     const existingReceipt = journal.receipts[key];
     if (existingReceipt) {
@@ -166,6 +168,11 @@ export async function consumeActionApproval(
       ...journal.receipts,
       [key]: { revision: nextRev, approvedDigest: preview.digest, consumedAt },
     });
+    // Never evict a replay marker while its approval could still be accepted.
+    const evicted = consumedEntries.slice(0, Math.max(0, consumedEntries.length - 256));
+    if (evicted.some(([, used]) => Date.parse(used.consumedAt) + 1800_000 > currentNow.getTime())) {
+      throw Error('Action approval journal is temporarily full. Review again after older approvals expire.');
+    }
 
     const next = JournalSchema.parse({
       version: 1,
@@ -175,5 +182,5 @@ export async function consumeActionApproval(
     });
     await publishJournal(directory, next);
     return { consumed: true as const, replayed: false, revision: nextRev };
-  });
+  }, 2000);
 }

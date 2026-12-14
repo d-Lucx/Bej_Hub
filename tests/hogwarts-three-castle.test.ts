@@ -4,7 +4,17 @@ import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { SCHEMATIC_ROOMS } from '../src/scene/floorMapLayout.ts';
 import { WAYPOINT_GRAPH, findWaypointPath } from '../src/scene/pathing.ts';
 import { DynamicWallManager } from '../src/scene/roomWalls.ts';
-import { ROOM_DEFINITIONS, castleCast } from '../src/scene/castle-cast.ts';
+import { ROOM_DEFINITIONS, castleCast, castleNameplate } from '../src/scene/castle-cast.ts';
+
+test('the castle roster gives each Weasley a distinct surname nameplate', () => {
+  const labels = castleCast.filter(character => character.name.endsWith(' Weasley'))
+    .map(character => castleNameplate(character.name)).sort();
+  assert.deepEqual(labels, ['A.', 'B.', 'C.', 'F.', 'G.', 'Gi.', 'M.', 'P.', 'R.']
+    .map(initial => `${initial} Weasley`).sort());
+  assert.equal(new Set(labels).size, labels.length);
+  assert.equal(castleNameplate('Albus Dumbledore'), 'Dumbledore');
+  assert.equal(castleNameplate('Hagrid'), 'Hagrid');
+});
 
 test('the Three.js castle covers 16 rooms and uses connected stair paths on three floors', () => {
   assert.equal(SCHEMATIC_ROOMS.length, 16);
@@ -35,6 +45,11 @@ test('wall opacity cuts away in front of the camera, returns behind it and honor
     assert.ok(panel.opacity < .35);
     for (let i = 0; i < 22; i++) walls.update(new Vector3(0, 2, -8), .1);
     assert.ok(panel.opacity > .95);
+    walls.update(front, .1, undefined, true);
+    assert.ok(panel.opacity < .35, 'reduced motion snaps to the cutaway opacity');
+    const cutaway = panel.opacity;
+    walls.update(front, .1, undefined, true);
+    assert.equal(panel.opacity, cutaway, 'a stationary camera produces no opacity drift');
     walls.setEnabled(false);
     for (let i = 0; i < 22; i++) walls.update(front, .1);
     assert.ok(panel.opacity > .95);

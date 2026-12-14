@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { readAdmissionCards, observeWorkerAdmission } from '../../hogwarts/worker-admission.ts';
 
-type Card=ReturnType<typeof readAdmissionCards>[number];
+type Card=ReturnType<typeof readAdmissionCards>[number] & {approvalDigests?: {approve:string;deny:string}};
 type Snapshot={cards:Card[];control:ReturnType<typeof observeWorkerAdmission>};
 const endpoint='/api/discord/command';
 
@@ -66,8 +66,8 @@ export function AdmissionApprovalCards(){
         {snapshot.cards.map(card=><li key={card.id}>
           <strong>{card.action} worker admission</strong> <span>Revision {card.revision} · {card.status}</span>
           {card.status==='pending'&& <div className="h4-actions">
-            <button type="button" disabled={busy} onClick={()=>void send({operation:'decide_admission',id:card.id,digest:card.digest,decision:'approve'})}>Approve</button>
-            <button type="button" disabled={busy} onClick={()=>void send({operation:'decide_admission',id:card.id,digest:card.digest,decision:'deny'})}>Deny</button>
+            <button type="button" disabled={busy} onClick={()=>void send({operation:'decide_admission',id:card.id,digest:card.digest,decision:'approve',approvalDigest:card.approvalDigests?.approve})}>Approve</button>
+            <button type="button" disabled={busy} onClick={()=>void send({operation:'decide_admission',id:card.id,digest:card.digest,decision:'deny',approvalDigest:card.approvalDigests?.deny})}>Deny</button>
           </div>}
         </li>)}
       </ul>

@@ -45,6 +45,24 @@ test('launch HTTP boundary rechecks owner after review and redacts private failu
  const result=await broken.GET(request());assert.equal(result.status,409);assert.doesNotMatch(await result.text(),/private account secret/);
 });
 
+test('approve and run accepts only the combined owner decision over the same origin',async()=>{
+ let calls=0,owner=true;
+ const input={previewId,commandDigest,credentialStaging:true};
+ const api=createResearchLaunchHandlers({authorize:async()=>owner,controller:{preview:async()=>({}),approve:async()=>assert.fail('Unexpected grant-only request'),revoke:async()=>({}),
+  async approveAndRun(_request,decision,confirmOwner){calls++;assert.deepEqual(decision,input);assert.equal(await confirmOwner(),true);return {status:'completed'};}
+ }});
+ const command={action:'approve_and_run',...input};
+ assert.equal((await api.POST(request('POST',command,'','http://evil.test'))).status,403);
+ assert.equal((await api.POST(request('POST',{...command,credentialStaging:false},''))).status,400);
+ owner=false;
+ assert.equal((await api.POST(request('POST',command,''))).status,401);
+ assert.equal(calls,0);
+ owner=true;
+ const result=await api.POST(request('POST',command,''));
+ assert.equal(result.status,200);assert.equal(calls,1);
+ assert.equal(result.headers.get('cache-control'),'private, no-store');
+});
+
 test('starting requires a separate local owner POST for one registered run',async()=>{
  const input={projectId,runId:'research-'+'a'.repeat(32),registrationId:'b'.repeat(48)};
  let calls=0,owner=true;

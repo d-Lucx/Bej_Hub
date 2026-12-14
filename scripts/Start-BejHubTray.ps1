@@ -1,51 +1,45 @@
-param([switch]$CheckOnly)
+param([switch]$CheckOnly, [switch]$TrayOnly)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms,System.Drawing
-Add-Type @'
-using System;
-using System.Runtime.InteropServices;
-public static class BejHubTrayNative {
-    [DllImport("user32.dll")]
-    internal static extern bool DestroyIcon(IntPtr icon);
-    public static void ReleaseIcon(IntPtr icon) { DestroyIcon(icon); }
-}
-'@
+. (Join-Path $PSScriptRoot 'hogwarts-discord-task-common.ps1')
+$favicon = Join-Path $readerRepository 'app\favicon.ico'
+$diagnostics = Join-Path $readerRepository 'data\diagnostics'
 
 function New-HubIcon {
-    $bitmap = [Drawing.Bitmap]::new(32, 32)
-    $graphics = [Drawing.Graphics]::FromImage($bitmap)
-    $font = [Drawing.Font]::new('Segoe UI', 24, [Drawing.FontStyle]::Bold, [Drawing.GraphicsUnit]::Pixel)
-    $format = [Drawing.StringFormat]::new()
+    return [Drawing.Icon]::new($favicon, [Windows.Forms.SystemInformation]::SmallIconSize)
+}
+
+function Get-TrayDiscordStatus {
     try {
-        $graphics.Clear([Drawing.ColorTranslator]::FromHtml('#235e44'))
-        $graphics.TextRenderingHint = [Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-        $format.Alignment = $format.LineAlignment = [Drawing.StringAlignment]::Center
-        $graphics.DrawString('b', $font, [Drawing.Brushes]::White, [Drawing.RectangleF]::new(0, 0, 32, 30), $format)
-        $handle = $bitmap.GetHicon()
-        $drawingIcon = [Drawing.Icon]::FromHandle($handle)
-        try { return [Drawing.Icon]$drawingIcon.Clone() }
-        finally {
-            $drawingIcon.Dispose()
-            [BejHubTrayNative]::ReleaseIcon($handle)
+        $lease = Get-HogwartsReaderLease
+        $task = Get-HogwartsReaderTask
+        if ($lease.State -eq 'Live') {
+            $ready = Get-Item -LiteralPath (Join-Path $diagnostics 'hogwarts-discord-task.stdout.log') -ErrorAction SilentlyContinue
+            $errorLog = Get-Item -LiteralPath (Join-Path $diagnostics 'hogwarts-discord-task.stderr.log') -ErrorAction SilentlyContinue
+            if (!$ready -or $ready.LastWriteTimeUtc -lt $lease.CreatedAt) { return @{ Text = 'starting'; CanStart = $false } }
+            if ($errorLog -and $errorLog.LastWriteTimeUtc -gt $ready.LastWriteTimeUtc) { return @{ Text = 'check link'; CanStart = $false } }
+            return @{ Text = 'online'; CanStart = $false }
         }
-    } finally {
-        $format.Dispose()
-        $font.Dispose()
-        $graphics.Dispose()
-        $bitmap.Dispose()
-    }
+        if ($task.State -in 'Queued', 'Running') { return @{ Text = 'starting'; CanStart = $false } }
+        return @{ Text = 'offline'; CanStart = ($task.State -eq 'Ready') }
+    } catch { return @{ Text = 'check setup'; CanStart = $false } }
 }
 
 function Update-TrayStatus {
     $ports = @([Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners() |
         Where-Object { $_.Address.ToString() -eq '127.0.0.1' } | ForEach-Object Port)
-    $hubStatus.Text = if ($ports -contains 3000) { 'Hub listener: online' } else { 'Hub listener: offline' }
+    $hub = if ($ports -contains 3000) { 'online' } else { 'offline' }
+    $hubStatus.Text = "Hub listener: $hub"
     $secretaryStatus.Text = if ($ports -contains 8766) { 'Secretary listener: online' } else { 'Secretary listener: offline' }
     if ($bootstrap -and $bootstrap.HasExited) {
         $startupStatus.Text = if ($bootstrap.ExitCode -eq 0) { 'Startup checks: complete' } else { 'Startup checks: see diagnostics' }
     }
-    $tray.Text = 'Bej Hub | ' + $hubStatus.Text
+    $discord = Get-TrayDiscordStatus
+    $discordStatus.Text = "Discord reader: $($discord.Text)"
+    $checkDiscord.Enabled = $hub -eq 'online' -and $discord.CanStart
+    $tooltip = "Bej Hub | Hub: $hub | Discord: $($discord.Text)"
+    $tray.Text = $tooltip.Substring(0, [Math]::Min($tooltip.Length, 63))
 }
 
 $mutex = if (!$CheckOnly) { [Threading.Mutex]::new($false, 'Local\Bej-Hub-Tray') }
@@ -69,8 +63,17 @@ try {
     $tray.Add_DoubleClick({ Start-Process 'http://127.0.0.1:3000/hogwarts' })
     $hubStatus = $menu.Items.Add('Hub listener: checking')
     $secretaryStatus = $menu.Items.Add('Secretary listener: checking')
+    $discordStatus = $menu.Items.Add('Discord reader: checking')
     $startupStatus = $menu.Items.Add('Startup checks: pending')
-    $hubStatus.Enabled = $secretaryStatus.Enabled = $startupStatus.Enabled = $false
+    $hubStatus.Enabled = $secretaryStatus.Enabled = $discordStatus.Enabled = $startupStatus.Enabled = $false
+    $checkDiscord = $menu.Items.Add('Check / Start Discord Reader')
+    $checkDiscord.Add_Click({
+        Update-TrayStatus
+        if (!$checkDiscord.Enabled) { return }
+        try { Start-HogwartsReader | Out-Null }
+        catch { $startupStatus.Text = 'Reader start refused: see setup' }
+        Update-TrayStatus
+    })
     $refresh = $menu.Items.Add('Refresh status')
     $refresh.Add_Click({ Update-TrayStatus })
     $quit = $menu.Items.Add('Quit tray')
@@ -78,13 +81,19 @@ try {
 
     Update-TrayStatus
     if ($CheckOnly) {
-        if ($menu.Items.Count -ne 6 -or $tray.Icon -ne $icon) { throw 'Hub tray initialization failed.' }
-        Write-Output 'Hub tray initialized. No service bootstrap requested.'
+        if ($menu.Items.Count -ne 8 -or $tray.Icon -ne $icon -or $tray.Text.Length -gt 63) { throw 'Hub tray initialization failed.' }
+        foreach ($size in 16, 32) {
+            $image = [Drawing.Icon]::new($favicon, $size, $size)
+            try { if ($image.Width -ne $size -or $image.Height -ne $size) { throw 'Web favicon size unavailable.' } }
+            finally { $image.Dispose() }
+        }
+        Write-Output "Hub tray initialized from app/favicon.ico. $($tray.Text). No service bootstrap requested."
         return
     }
 
     $tray.Visible = $true
-    try {
+    if ($TrayOnly) { $startupStatus.Text = 'Startup checks: tray reload only' }
+    else { try {
         $hubRoot = Split-Path -Parent $PSScriptRoot
         $diagnostics = Join-Path $hubRoot 'data\diagnostics'
         New-Item -ItemType Directory -Path $diagnostics -Force | Out-Null
@@ -95,7 +104,7 @@ try {
             -RedirectStandardError (Join-Path $diagnostics 'bej-hub-tray-startup.stderr.log')
     } catch {
         $startupStatus.Text = 'Startup checks: could not start launcher'
-    }
+    } }
 
     $timer.Interval = 5000
     $timer.Add_Tick({ Update-TrayStatus })

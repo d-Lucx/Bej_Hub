@@ -7,7 +7,8 @@ import { runLedgerDirectory } from './run-ledger.ts';
 import { fetchSecretarySnapshot } from './secretary-client.ts';
 import { acquireGatewayLease,gatewayOutboxDirectory } from './discord-lease.ts';
 import { createOfficeApprovalButtonHandler,createOfficeInteractionHandler,validateOfficeApplication,type OfficeDiscordSettings } from './discord-runtime.ts';
-import { applyWorkerAdmission,decideAdmissionCard,issueAdmissionCard,reviewWorkerAdmission } from './worker-admission.ts';
+import { consumeAdmissionCardApproval,previewAdmissionCardApproval } from './admission-action-approval.ts';
+import { applyWorkerAdmission,issueAdmissionCard,reviewWorkerAdmission } from './worker-admission.ts';
 import { taskWorkState } from './task-work.ts';
 import { recoverDiscordDeliveryClaims } from './discord-outbox.ts';
 import { deliverPendingDiscordEvents,guildDiscordCardUpdate,guildDiscordDelivery,projectDiscordUpdates,syncDiscordCardResolutions } from './discord-delivery.ts';
@@ -69,6 +70,7 @@ export async function startReadOnlyDiscord(settings:OfficeDiscordSettings,option
  const shardAvailable=(shard:number)=>{
   if(disconnectedShards.delete(shard)&&disconnectedShards.size===0){
    clearTimeout(reconnectTimer);reconnectTimer=undefined;
+   if(!live)console.log('Read-only Hogwarts Discord Gateway reconnected.');
   }
  };
  const stop=async()=>{
@@ -98,6 +100,8 @@ export async function startReadOnlyDiscord(settings:OfficeDiscordSettings,option
    readProjects,
    readSnapshot:fetchSecretarySnapshot,
    outboxDirectory,
+   approvalDirectory:projectDirectory(),
+   assignmentVersion:async()=>({projectRevision:(await readProjects()).revision,rosterRevision:(await readAgentRoster()).revision}),
    readInbox:async()=>{
     const items=await readOwnerQaInbox({directory:projectDirectory(),ledgerDirectory:runLedgerDirectory()})??[];
     return {development:items.length,qa:items.length,pendingAck:items.filter(item=>!item.acknowledged).length};
@@ -109,11 +113,14 @@ export async function startReadOnlyDiscord(settings:OfficeDiscordSettings,option
    },
    onAssign:assignDiscordTask,
    ...(live?{
-    requestAdmission:async(action:'pause'|'resume')=>issueAdmissionCard(action,false,{authorize:async()=>client.isReady()}),
-    assignmentVersion:async()=>({projectRevision:(await readProjects()).revision,rosterRevision:(await readAgentRoster()).revision}),
+    requestAdmission:async(action:'pause'|'resume')=>{
+     const card=await issueAdmissionCard(action,false,{authorize:async()=>client.isReady()});
+     return {...card,approvalDigest:previewAdmissionCardApproval(card,'approve','discord').digest};
+    },
    }:{}),
   });
-  const button=createOfficeApprovalButtonHandler(settings,(input,authorize)=>decideAdmissionCard(input,{authorize}));
+  const button=createOfficeApprovalButtonHandler(settings,(input,authorize)=>
+   consumeAdmissionCardApproval(input,{actorSource:'discord',authorize}));
   client.on(Events.InteractionCreate,async interaction=>{
    if(interaction.applicationId!==settings.DISCORD_APPLICATION_ID)return;
    try{

@@ -4608,7 +4608,7 @@ export function buildHogwartsCastle(textures: ProceduralTextureSet): CastleScene
       cameraPos?: THREE.Vector3,
       cameraTarget?: THREE.Vector3,
     ) => {
-      wallManager.update(cameraPos, dt, cameraTarget);
+      wallManager.update(cameraPos, dt, cameraTarget, reducedMotion);
       for (let i = 0; i < candleCount; i++) {
         const base = candleBasePositions[i];
         const bob = reducedMotion ? 0 : Math.sin(elapsed * 1.4 + i * 0.7) * 0.16;
@@ -4632,7 +4632,7 @@ export function buildHogwartsCastle(textures: ProceduralTextureSet): CastleScene
       });
 
       if (handoffState.active) {
-        handoffState.timer += dt;
+        handoffState.timer = reducedMotion ? handoffState.duration : handoffState.timer + dt;
         const progress = Math.min(1, handoffState.timer / handoffState.duration);
         const fade =
           progress < 0.15 ? progress / 0.15 : progress > 0.75 ? (1 - progress) / 0.25 : 1;

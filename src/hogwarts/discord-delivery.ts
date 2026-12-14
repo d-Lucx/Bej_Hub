@@ -1,5 +1,8 @@
 import { createHash } from 'node:crypto';
 import { ButtonStyle, ComponentType, PermissionFlagsBits, type BaseGuildTextChannel, type Client, type MessageCreateOptions } from 'discord.js';
+import { containsUnsafeCredentialText } from './audit-export.ts';
+import { discordOfficeTitle } from './discord-office.ts';
+import { milestoneAgentName, readOfficeCheck, recordedRunFiles } from './office-activity.ts';
 import { evaluateAlertDispatchPolicy } from './quiet-hours.ts';
 import { readAdmissionCards } from './worker-admission.ts';
 import { readProjects } from './projects.ts';
@@ -12,6 +15,11 @@ export type DiscordDeliveryPort = (entry:DiscordOutboxEntry,correlatedThread:str
 const digest=(value:string)=>createHash('sha256').update(value).digest('hex');
 export const approvalButtonId=(id:string,decision:'approve'|'deny')=>`hw-admission:${id}:${decision}`;
 
+const headmaster = { name: 'Dumbledore — Headmaster' };
+const shareableFile = (path: string) => /^(?:src|app|tests|scripts)\/(?:[\w.-]+\/)*[\w.-]+\.(?:[cm]?[jt]sx?|css)$/.test(path) &&
+  !path.split('/').some(part => part.startsWith('.') || /secret|credential|password|private|auth|token/i.test(part)) &&
+  !containsUnsafeCredentialText(path);
+
 export function discordDeliveryMessage(entry:DiscordOutboxEntry):MessageCreateOptions {
   const event=DiscordDeliveryEvent.parse(entry.event);
   const base={allowedMentions:{parse:[] as []},nonce:digest(entry.idempotencyKey).slice(0,24),enforceNonce:true};
@@ -21,6 +29,21 @@ export function discordDeliveryMessage(entry:DiscordOutboxEntry):MessageCreateOp
         {type:ComponentType.Button,style:ButtonStyle.Success,label:'Approve',custom_id:approvalButtonId(event.cardId,'approve')},
         {type:ComponentType.Button,style:ButtonStyle.Danger,label:'Deny',custom_id:approvalButtonId(event.cardId,'deny')},
       ]}]};
+  }
+  if(event.kind==='release_milestone') {
+    return {...base,embeds:[{author:headmaster,title:'Hogwarts Office ' + event.version,description:'The owner logged the release milestone.',color:0xe8c574}]};
+  }
+  if(event.kind==='agent_progress' && event.milestone){
+    const { agent, check, files, title } = event.milestone;
+    const label = { running:'Started',completed:'Completed',failed:'Failed',unknown:'Needs review',recovered:'Recovered' }[event.state];
+    const visibleFiles = files.filter(shareableFile);
+    const fields = [
+      {name:'Agent',value:discordOfficeTitle(agent)||'Office agent',inline:true},
+      {name:'Check',value:check.replaceAll('_',' '),inline:true},
+      {name:'Changed files',value:visibleFiles.join('\n') || 'No shareable changes recorded'},
+    ];
+    return {...base,embeds:[{author:headmaster,title:label+' · '+(discordOfficeTitle(title)||'Office task'),
+      fields,color:event.state==='failed'||event.state==='unknown'?0xd56d66:0xe8c574}]};
   }
   const task=entry.correlation;
   if(!task||!/^[a-f0-9]{24}$/.test(task.taskId))throw Error('Progress needs an exact task correlation.');
@@ -116,13 +139,14 @@ export async function projectDiscordUpdates(directory:string,now=()=>new Date())
   const [state,ledger,outbox]=await Promise.all([readProjects(),readRunLedger(),readDiscordOutbox(directory)]);
   const tasks:Record<string,string>=Object.create(null);
   const activeStates=new Map<string,Extract<DiscordDeliveryEvent,{kind:'task_progress'}>['state']>();
-  const owned=new Set<string>();
+  const owned=new Map<string,string>();
+  const enqueued=new Set(outbox.entries.map(entry=>entry.idempotencyKey));
   for(const project of state.projects)for(const task of project.tasks){
     if(task.source?.category==='personal')continue;
     const key=`${project.id}:${task.id}`;
     const work=taskWorkState(task);
     const value=work==='open'?task.status:work;
-    owned.add(key);
+    owned.set(key,discordOfficeTitle(task.title)||'Office task');
     activeStates.set(key,value);
     tasks[key]=digest(JSON.stringify([value,task.workHistory?.length??0,task.development.at(-1)?.revision??0,task.reviews.length]));
   }
@@ -144,7 +168,15 @@ export async function projectDiscordUpdates(directory:string,now=()=>new Date())
       if(!run)continue;
       const state=event.kind==='run.started'?'running':event.kind==='run.finished'?(run.state==='failed'?'failed':'completed'):
         event.kind==='run.unknown'?'unknown':event.kind==='run.recovered'?'recovered':null;
-      if(state)await save('hub-run-'+event.id,{kind:'agent_progress',state,role:run.start.role},
+      const key = 'hub-run-'+event.id;
+      if (!state || enqueued.has(key)) continue;
+      const [files, evidence] = state === 'running' ? [[], null] : await Promise.all([
+        recordedRunFiles(run.start,ledger).catch(()=>[]), readOfficeCheck(run,async()=>true).catch(()=>null),
+      ]);
+      await save(key,{kind:'agent_progress',state,role:run.start.role,
+        milestone:{agent:milestoneAgentName(run.start),title:owned.get(event.projectId+':'+event.taskId)!,
+          files:files.filter(path=>path.length<=150 && shareableFile(path)).slice(0,6),
+          check:state==='running'?'pending':evidence?.check.evidence.outcome??'unavailable'}},
         {projectId:event.projectId,taskId:event.taskId,runId:event.runId,threadId:null});
     }
   }

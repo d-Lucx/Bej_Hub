@@ -4,19 +4,20 @@ import {copyFile,lstat,mkdir,mkdtemp,open,readdir,realpath,rmdir,unlink} from 'n
 import {createRequire} from 'node:module';
 import {dirname,isAbsolute,join,relative,sep} from 'node:path';
 import {hostedOffice} from '../src/hogwarts/connection.ts';
+import {vaultMemoryCheckSupportPaths} from '../src/hogwarts/development-checks.ts';
 import {publishDevelopmentCheckBundle} from '../src/hogwarts/development-check-bundles.ts';
 import {ownerDirectory} from '../src/hogwarts/local-owner.ts';
 import {ledgerDigest} from '../src/hogwarts/run-ledger-contracts.ts';
 import {assertWindowsLaunchParent,assertWindowsLaunchPrivacy} from '../src/hogwarts/windows-launch-privacy.ts';
 
 // The focused test imports these modules in addition to its two candidate files.
-const supportPaths=[
+const attentionSupportPaths=[
  'package.json','pnpm-lock.yaml','src/hogwarts/contracts.ts',
  'src/hogwarts/execution-input-contracts.ts','src/hogwarts/execution-policy.ts',
  'src/hogwarts/project-contracts.ts','src/hogwarts/project-coordination.ts','src/hogwarts/task-work.ts'
 ];
 const maxFile=128*1024*1024,maxTotal=2*1024*1024*1024,maxFiles=32768;
-const refused=()=>Error('Attention check inventory refused. Verify local files and the installed Windows toolchain.');
+const refused=()=>Error('Focused check inventory refused. Verify local files and the installed Windows toolchain.');
 const within=(root:string,path:string)=>{
  const part=relative(root,path);
  return part!==''&&!isAbsolute(part)&&part!=='..'&&!part.startsWith('..'+sep);
@@ -49,6 +50,9 @@ async function manifestFile(source:string,path:string,installedPackage=false){
 
 async function main(){
  const args=process.argv.slice(2);
+ const vaultMemory=args[0]==='--vault-memory';
+ if(vaultMemory)args.shift();
+ const supportPaths=vaultMemory?vaultMemoryCheckSupportPaths:attentionSupportPaths;
  const reviewedDigest=args.length===2&&args[0]==='publish'&&/^[a-f0-9]{64}$/.test(args[1])?args[1]:null;
  if(process.platform!=='win32'||!['x64','arm64'].includes(process.arch)||hostedOffice()||(args.length&&!reviewedDigest))throw refused();
  const repository=await realpath(process.cwd());
@@ -102,7 +106,7 @@ async function main(){
   const body={version:1,kind,files};
   return {reference:kind+':'+ledgerDigest(body),files,totalBytes:files.reduce((sum,file)=>sum+file.bytes,0)};
  };
- const body={version:1,checkId:'attention-focused-tests',support:inventory('check-support',support),
+ const body={version:1,checkId:vaultMemory?'hogwarts-vault-memory':'attention-focused-tests',support:inventory('check-support',support),
   dependencies:inventory('check-dependencies',dependencies)};
  const digest=ledgerDigest(body);
  if(!reviewedDigest){
@@ -114,7 +118,7 @@ async function main(){
  if(!isAbsolute(ownerRoot)||within(repository,ownerRoot)||repository===ownerRoot||ownerRoot.startsWith('\\\\'))throw refused();
  await assertWindowsLaunchParent(ownerRoot);
  await assertWindowsLaunchPrivacy([ownerRoot]);
- const staging=await mkdtemp(join(ownerRoot,'attention-check-incoming-'));
+ const staging=await mkdtemp(join(ownerRoot,vaultMemory?'vault-memory-check-incoming-':'attention-check-incoming-'));
  await assertWindowsLaunchPrivacy([staging]);
  const copied:string[]=[];
  const directoriesCreated=new Set<string>();

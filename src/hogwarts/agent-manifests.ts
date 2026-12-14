@@ -329,10 +329,15 @@ export async function readAgentRoster(directory = agentsDirectory()): Promise<Ag
   return loadRosterSync(directory);
 }
 
-export async function seedAgentRoster({ directory = agentsDirectory() }: { directory?: string } = {}): Promise<AgentRosterState> {
+export async function seedAgentRoster({ directory = agentsDirectory(), expectedRevision }: {
+  directory?: string; expectedRevision?: number;
+} = {}): Promise<AgentRosterState> {
   if (hostedOffice()) throw Error('Agent manifests are managed only in the local office.');
   return withProjectWriteLock(directory, async () => {
     const existing = loadRosterSync(directory);
+    if (expectedRevision !== undefined && existing.revision !== expectedRevision) {
+      throw Error('Agent roster revision changed. Review the current roster.');
+    }
     if (existing.revision > 0 || existing.agents.length > 0) return existing;
     const seeded = RosterState.parse({
       version: 1,

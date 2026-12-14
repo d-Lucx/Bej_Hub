@@ -4,10 +4,31 @@ import {ExecutionPolicyInput} from './execution-policy.ts';
 import {ledgerDigest} from './run-ledger-contracts.ts';
 
 // Native launcher used by the focused check's no-model MXC profile.
-export const focusedCheckLauncherDigest='49b0ad59a400c0812791d5f5518e9cddb2a32e21e918801800655dbab29382a1';
+export const focusedCheckLauncherDigest='1b282960b16ec4295ca060ea1dd3f7db6825f6d4c5f030c8e63fb78ab717c418';
 
 const required=['package.json','pnpm-lock.yaml'] as const;
+export const vaultMemoryCheckSupportPaths=[
+ ...required,'src/hogwarts/agent-manifests.ts','src/hogwarts/audit-export.ts',
+ 'src/hogwarts/connection.ts','src/hogwarts/contracts.ts','src/hogwarts/credentials.ts',
+ 'src/hogwarts/execution-binding.ts','src/hogwarts/execution-input-contracts.ts','src/hogwarts/execution-inputs.ts',
+ 'src/hogwarts/execution-migration-state.ts','src/hogwarts/execution-policy.ts','src/hogwarts/execution-workspaces.ts',
+ 'src/hogwarts/live-vault-config.ts','src/hogwarts/project-contracts.ts',
+ 'src/hogwarts/project-coordination.ts','src/hogwarts/projects.ts','src/hogwarts/run-ledger-contracts.ts',
+ 'src/hogwarts/runtime-protocol.ts','src/hogwarts/secret-broker.ts','src/hogwarts/secretary-client.ts','src/hogwarts/task-work.ts',
+ 'src/hogwarts/vault-filesystem.ts','src/hogwarts/vault-run-contracts.ts',
+ 'src/lib/hogwarts/office-types.ts','src/lib/hogwarts/runner-failure.ts',
+ 'src/lib/hogwarts/task-triage.ts','src/lib/hogwarts/vault-reconcile.ts',
+] as const;
+export const focusedDevelopmentCheckIds=['attention-focused-tests','hogwarts-vault-memory'] as const;
+export type FocusedDevelopmentCheckId=typeof focusedDevelopmentCheckIds[number];
+const vaultMemoryScratchBytes=16*1024*1024;
+export const vaultMemoryScratchPreload='bej:private-check-scratch';
 const catalog={
+ 'hogwarts-vault-memory':{
+  label:'Hogwarts vault-memory tests',
+  args:['--preserve-symlinks','--preserve-symlinks-main','--experimental-transform-types','--experimental-sqlite','--import',vaultMemoryScratchPreload,'--test','--test-reporter=tap','--test-timeout=120000','tests/hogwarts-vault-memory.test.ts'],
+  support:[...required],timeoutMs:150000,outputRoots:[]
+ },
  'attention-focused-tests':{
   label:'Attention desk regression tests',
   args:['--preserve-symlinks','--preserve-symlinks-main','--experimental-transform-types','--experimental-sqlite','--test','--test-reporter=tap','--test-timeout=120000','tests/hogwarts-attention.test.ts'],
@@ -32,7 +53,7 @@ const catalog={
 const ids=['attention-focused-tests','core-typecheck','web-typecheck','production-build'] as const satisfies readonly (keyof typeof catalog)[];
 const hash=z.string().regex(/^[a-f0-9]{64}$/);
 const Selector=z.object({
- checkId:z.enum(ids),candidateRef:z.string().regex(/^change-workspace:[a-f0-9]{64}$/),reviewDigest:hash
+ checkId:z.enum([...ids,'hogwarts-vault-memory']),candidateRef:z.string().regex(/^change-workspace:[a-f0-9]{64}$/),reviewDigest:hash
 }).strict();
 const Inventory=z.object({
  nodeDigest:hash,dependencyRef:z.string().regex(/^check-dependencies:[a-f0-9]{64}$/),
@@ -47,8 +68,8 @@ type Dependencies={
 };
 const refused=()=>Error('Development check refused. Verify the fixed check, exact candidate and pinned supporting inputs.');
 
-export function developmentCheckProposals(){
- return ids.map(id=>({id,label:catalog[id].label,status:'unregistered' as const}));
+export function developmentCheckProposals(checkId?:'hogwarts-vault-memory'){
+ return (checkId?[checkId]:ids).map(id=>({id,label:catalog[id].label,status:'unregistered' as const}));
 }
 
 /** Build one fixed registration draft. There is no execution or tool authorization in this port. */
@@ -64,7 +85,7 @@ export async function prepareDevelopmentCheck(input:unknown,deps:Dependencies){
   const review={
    version:1 as const,...selected,label:definition.label,
    command:{executable:'node' as const,args:[...definition.args],cwd:'candidate-check-root' as const,shell:false as const},
-   ...(selected.checkId==='attention-focused-tests'?{launcher:{kind:'windows-mxc' as const,digest:focusedCheckLauncherDigest}}:{}),
+   ...((focusedDevelopmentCheckIds as readonly string[]).includes(selected.checkId)?{launcher:{kind:'windows-mxc' as const,digest:focusedCheckLauncherDigest}}:{}),
    inputs:{...verified,files},
    environment:{
     fixed:{NEXT_TELEMETRY_DISABLED:'1'},
@@ -73,7 +94,7 @@ export async function prepareDevelopmentCheck(input:unknown,deps:Dependencies){
    },
    boundary:{network:'deny' as const,source:'read-only' as const,ambientEnvironment:false as const,
     outputRoots:[...definition.outputRoots],temp:'private-disposable' as const,
-    timeoutMs:definition.timeoutMs,maxOutputBytes:262144,maxScratchBytes:selected.checkId==='attention-focused-tests'?0:268435456},
+    timeoutMs:definition.timeoutMs,maxOutputBytes:262144,maxScratchBytes:selected.checkId==='attention-focused-tests'?0:selected.checkId==='hogwarts-vault-memory'?vaultMemoryScratchBytes:268435456},
    runnable:false as const
   };
   return {...review,digest:ledgerDigest(review)};

@@ -25,9 +25,11 @@ export default function RoomsClient({ initial }: { initial: CastleRoomsWorkspace
   const [libQuery, setLibQuery] = useState('');
   const [libHits, setLibHits] = useState<Array<{ path: string; updatedAt: string; digest: string }>>([]);
   const [libNote, setLibNote] = useState('');
+  const [libError, setLibError] = useState('');
   const [diffPath, setDiffPath] = useState('Hogwarts Office/Policies/workspace-rules.md');
   const [diffContent, setDiffContent] = useState('');
   const [diffResult, setDiffResult] = useState<string>('');
+  const [diffError, setDiffError] = useState('');
 
   const wings = ['all', 'core', 'house', 'classroom', 'restricted'];
   const visibleRooms = initial.rooms.filter(
@@ -65,7 +67,9 @@ export default function RoomsClient({ initial }: { initial: CastleRoomsWorkspace
     e.preventDefault();
     if (!libQuery.trim()) return;
     setBusy(true);
-    setError('');
+    setLibError('');
+    setLibNote('');
+    setLibHits([]);
     try {
       const res = await fetch('/api/hogwarts/operator', {
         method: 'POST',
@@ -78,7 +82,7 @@ export default function RoomsClient({ initial }: { initial: CastleRoomsWorkspace
       setLibHits(Array.isArray(body.hits) ? body.hits : []);
       setLibNote(`Searched scoped prefixes (${(body.scopePrefixes ?? []).join(', ')}) — ${body.hits?.length ?? 0} match(es), no personal diaries exposed.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Library search failed.');
+      setLibError(err instanceof Error ? err.message : 'Library search failed.');
     } finally {
       setBusy(false);
     }
@@ -88,7 +92,8 @@ export default function RoomsClient({ initial }: { initial: CastleRoomsWorkspace
     e.preventDefault();
     if (!diffPath.trim() || !diffContent.trim()) return;
     setBusy(true);
-    setError('');
+    setDiffError('');
+    setDiffResult('');
     try {
       const res = await fetch('/api/hogwarts/operator', {
         method: 'POST',
@@ -103,10 +108,10 @@ export default function RoomsClient({ initial }: { initial: CastleRoomsWorkspace
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(typeof body?.error === 'string' ? body.error : 'Policy diff preview refused.');
       setDiffResult(
-        `Preview only (mutated: ${String(body.mutated)}, changed: ${String(body.changed)}). Diff SHA-256: ${body.diffDigest}`,
+        `Preview only (${body.changeKind === 'create' ? 'new policy' : 'existing note'}, writes: ${body.writes}, changed: ${String(body.changed)}). Diff SHA-256: ${body.diffDigest}`,
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Policy diff preview failed.');
+      setDiffError(err instanceof Error ? err.message : 'Policy diff preview failed.');
     } finally {
       setBusy(false);
     }
@@ -171,7 +176,7 @@ export default function RoomsClient({ initial }: { initial: CastleRoomsWorkspace
             ))}
           </div>
         </div>
-        <div className="hw-table-scroll">
+        <div className="hw-table-scroll" tabIndex={0} role="region" aria-labelledby="rooms-wings-heading">
           <table className="hw-op-table">
             <thead>
               <tr>
@@ -233,6 +238,7 @@ export default function RoomsClient({ initial }: { initial: CastleRoomsWorkspace
                 setLibAgent(e.target.value);
                 setLibHits([]);
                 setLibNote('');
+                setLibError('');
               }}
               disabled={busy || !libraryAgents.length}
             >
@@ -254,6 +260,7 @@ export default function RoomsClient({ initial }: { initial: CastleRoomsWorkspace
             Search Library
           </button>
         </form>
+        {libError && <p className="hw-alert" role="alert">{libError}</p>}
         {libNote && (
           <p className="hw-fine" role="status">
             {libNote}
@@ -293,6 +300,7 @@ export default function RoomsClient({ initial }: { initial: CastleRoomsWorkspace
             Preview exact diff
           </button>
         </form>
+        {diffError && <p className="hw-alert" role="alert">{diffError}</p>}
         {diffResult && (
           <p className="hw-pilot-effects" role="status">
             {diffResult}
@@ -346,7 +354,7 @@ export default function RoomsClient({ initial }: { initial: CastleRoomsWorkspace
           </div>
           <span className="hw-pill">{initial.assets.length} ASSETS · {initial.atlases.length} ATLASES</span>
         </div>
-        <div className="hw-table-scroll">
+        <div className="hw-table-scroll" tabIndex={0} role="region" aria-labelledby="rooms-assets-heading">
           <table className="hw-op-table">
             <thead>
               <tr>

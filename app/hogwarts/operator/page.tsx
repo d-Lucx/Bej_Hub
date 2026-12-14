@@ -42,7 +42,7 @@ async function operatorContent() {
 export default async function OperatorPage() {
   return (
     <main className="hw-main">
-      <div className="hw-control-buttons">
+      <nav className="hw-control-buttons" aria-label="Operator page links">
         <a href="/hogwarts?mode=live" className="hw-back">
           ← Back to the Great Hall
         </a>
@@ -52,7 +52,7 @@ export default async function OperatorPage() {
         <a href="/hogwarts/research" className="hw-secondary">
           Research launch
         </a>
-      </div>
+      </nav>
       <div className="hw-page-heading">
         <div>
           <p className="hw-eyebrow">THE CASTLE / OPERATOR CONSOLE</p>

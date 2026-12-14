@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {isAbsolute,join,parse,relative,resolve,sep} from 'node:path';
 import {z} from 'zod';
 import {ArtifactManifest,RunStart,type RunStartRecord} from './runtime-protocol.ts';
-import {runnerFailureModes} from '../lib/hogwarts/runner-failure.ts';
+import {runnerSettlementKinds} from '../lib/hogwarts/runner-failure.ts';
 
 const hash=z.string().regex(/^[a-f0-9]{64}$/),key=z.string().regex(/^[A-Za-z0-9_-]{12,128}$/);
 const reference=(kind:string)=>z.string().regex(new RegExp(`^${kind}:[a-f0-9]{64}$`));
@@ -14,12 +14,12 @@ const failure=()=>Error('Execution artifact store refused: authority, scope, int
 const folded=(s:string)=>process.platform==='win32'?s.toLowerCase():s;
 const sessionFacts=z.object({processId:z.number().int().positive(),threadId:z.string().min(1).max(200),turnId:z.string().min(1).max(200).nullable(),executableDigest:hash,configurationDigest:hash}).strict();
 const terminationFacts=z.object({sessionRef:reference('evidence'),confirmed:z.literal(true),activeProcesses:z.literal(0),reason:z.enum(['exit','cancel','timeout','controller-disconnected']),exitCode:z.number().int().min(-1).max(4294967295)}).strict();
-const faultOutput=z.object({kind:z.enum(runnerFailureModes),partialText:z.string().max(262144),events:z.array(z.enum(['turn/started','turn/completed','error','thread/tokenUsage/updated','item/agentMessage/delta'])).max(256),captureLimited:z.boolean(),
+const faultOutput=z.object({kind:z.enum(runnerSettlementKinds),partialText:z.string().max(262144),events:z.array(z.enum(['turn/started','turn/completed','error','thread/tokenUsage/updated','item/agentMessage/delta'])).max(256),captureLimited:z.boolean(),
  pty:z.object({bytes:z.number().int().min(0).max(65536),sha256:hash,truncated:z.boolean()}).strict().optional()}).strict();
 const faultFacts=faultOutput.extend({sessionRef:reference('evidence'),terminationRef:reference('evidence')}).strict();
 const maxCheckOutput=262144;
 const checkEvidence=z.object({
- version:z.literal(1),checkId:z.literal('attention-focused-tests'),candidateRef:reference('change-workspace'),
+ version:z.literal(1),checkId:z.enum(['attention-focused-tests','hogwarts-vault-memory']),candidateRef:reference('change-workspace'),
  registrationRef:reference('check-registration'),completion:terminationFacts.omit({sessionRef:true}),
  outcome:z.enum(['passed','failed','output_limit','timeout','interrupted']),limitExceeded:z.boolean(),
  outputBytes:z.number().int().min(0).max(maxCheckOutput),stdoutDigest:hash,stderrDigest:hash
@@ -255,6 +255,12 @@ export function createExecutionArtifactStore(options:{run:RunStartRecord;authori
    });
   },
   readChangeSet(ref:string){return guarded(false,db=>readChange(db,ref));},
+  hasPublishedChangeSet(){return guarded(false,db=>{
+   if(run.role!=='development')throw failure();
+   const rows=db.prepare("SELECT reference FROM publications WHERE kind='development' AND json_extract(CAST(payload AS TEXT),'$.producerRunId')=?").all(run.runId) as {reference:string}[];
+   for(const {reference} of rows)readChange(db,reference);
+   return rows.length>0;
+  });},
   async publishQaCheck(input:QaCheckInput){
    const facts=qaCheckFacts.parse({sessionRef:input.sessionRef,development:structuredClone(input.development),check:checkDraft(input.check)});
    return guarded(true,db=>{

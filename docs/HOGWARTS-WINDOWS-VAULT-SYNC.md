@@ -41,3 +41,7 @@ Applied the owner-approved nested layout at `C:\Users\Renelyn\Documents\Bej Hub\
 - Cleanup removed only the two verified synthetic Markdown files and their two empty test directories. A final read confirmed the six canonical folders remained. The running Hub configuration was not changed or restarted.
 
 The Direct Obsidian Vault Sync gate is verified at the live filesystem broker. Live Secretary IPC, Windows ConPTY Codex spawning, Outlook writes, and Discord.js token delivery remain open.
+
+## Read-only Library configuration
+
+For Library search and exact policy previews alone, set `BEJ_HUB_LIBRARY_VAULT_ROOT=C:\Users\Renelyn\Documents\Bej Hub` in the Hub process environment and keep `BEJ_HUB_LIVE_VAULT=0`. This binding does not bootstrap the vault, start a watcher, or enable note writes. The December 11 promotion set it for the detached Hub process. Reapply the setting when starting a replacement Hub process to retain Library access. The guarded preview for a new policy returns `writes: 0`. The proposed file stays absent.

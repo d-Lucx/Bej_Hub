@@ -3,13 +3,22 @@ import { privateResponse } from './access.ts';
 import { hostedOffice } from './connection.ts';
 import { localOwnerAccess, trustedLocal } from './local-owner.ts';
 import { ProjectError } from './project-contracts.ts';
-import { decideAdmissionCard, issueAdmissionCard, observeWorkerAdmission, readAdmissionCards } from './worker-admission.ts';
+import { consumeAdmissionCardApproval, previewAdmissionCardApproval } from './admission-action-approval.ts';
+import { issueAdmissionCard, observeWorkerAdmission, readAdmissionCards } from './worker-admission.ts';
 
 const Input=z.discriminatedUnion('operation',[
   z.object({operation:z.literal('request_admission'),action:z.enum(['pause','resume']),ownerUrgent:z.boolean().default(false)}).strict(),
   z.object({operation:z.literal('decide_admission'),id:z.string().regex(/^[a-f0-9]{32}$/),digest:z.string().regex(/^[a-f0-9]{64}$/),
-    decision:z.enum(['approve','deny'])}).strict(),
+    decision:z.enum(['approve','deny']),approvalDigest:z.string().regex(/^[a-f0-9]{64}$/).optional()}).strict(),
 ]);
+
+function withApprovalDigests(card: ReturnType<typeof readAdmissionCards>[number]) {
+  if(card.status!=='pending')return card;
+  return {...card,approvalDigests:{
+    approve:previewAdmissionCardApproval(card,'approve','hub').digest,
+    deny:previewAdmissionCardApproval(card,'deny','hub').digest,
+  }};
+}
 
 async function boundedBody(request:Request){
   const reader=request.body?.getReader();
@@ -45,7 +54,7 @@ export function createDiscordCommandHandlers({directory,authorize=localOwnerAcce
       try{
         const cards=readAdmissionCards(directory).sort((a,b)=>Number(b.status==='pending')-Number(a.status==='pending')).slice(0,24);
         if(!await authorize(request))return privateResponse({error:'Reconnect the local owner session.'},403);
-        return privateResponse({cards,control:observeWorkerAdmission(directory)});
+        return privateResponse({cards:cards.map(withApprovalDigests),control:observeWorkerAdmission(directory)});
       }catch{return privateResponse({error:'Approval records are unavailable.'},503);}
     },
     POST:async(request:Request)=>{
@@ -57,8 +66,8 @@ export function createDiscordCommandHandlers({directory,authorize=localOwnerAcce
       const options={directory,authorize:()=>authorize(request)};
       try{
         const decision=action.operation==='request_admission'
-          ? await issueAdmissionCard(action.action,action.ownerUrgent,options)
-          : await decideAdmissionCard(action,options);
+          ? withApprovalDigests(await issueAdmissionCard(action.action,action.ownerUrgent,options))
+          : await consumeAdmissionCardApproval(action,{...options,actorSource:'hub'});
         return privateResponse(decision);
       }catch(error){return error instanceof ProjectError?privateResponse({error:error.message},error.status)
         : privateResponse({error:'The operation could not be confirmed. Refresh the approval record.'},409);}

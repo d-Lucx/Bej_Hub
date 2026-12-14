@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {loadLaunchDecision,startResearch,submitLaunchDecision} from '../app/hogwarts/launch-decision-panel.tsx';
+import {approveAndRunResearch,loadLaunchDecision,startResearch,submitLaunchDecision} from '../app/hogwarts/launch-decision-panel.tsx';
 
 test('browser binds decisions to the reviewed project, exact action and explicit consent',async()=>{
  const original=globalThis.fetch;
@@ -38,5 +38,13 @@ test('browser binds decisions to the reviewed project, exact action and explicit
    return Response.json({status:'completed',projectId,runId,registrationId});
   };
   await startResearch({...review,action:'revoke_launch',canStart:true,registration:{...registration,registrationId,approvedAt:expiresAt}},signal);
+  const runCommandDigest='a'.repeat(64);
+  globalThis.fetch=async(_url,init)=>{
+   assert.equal(init?.credentials,'same-origin');
+   assert.deepEqual(JSON.parse(String(init?.body)),{action:'approve_and_run',previewId,commandDigest:runCommandDigest,credentialStaging:true});
+   return Response.json({status:'completed',projectId,runId});
+  };
+  await assert.rejects(approveAndRunResearch({...review,runCommandDigest},false,signal),/approve credential/);
+  await approveAndRunResearch({...review,runCommandDigest},true,signal);
  }finally{globalThis.fetch=original;}
 });

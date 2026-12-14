@@ -44,3 +44,31 @@ test('changed historical scope, other tasks and missing sealed workspaces cannot
  await assert.rejects(buildDevelopmentReview(source,{loadApproval:async()=>approval,verifyWorkspace}));
  assert.equal(checked,1);
 });
+
+test('receipt 561 permits only its exact Research handoff, sealed files and focused check',async()=>{
+ const {lessonDevelopmentSource:fixed,selectedDevelopmentCheck}=await import('../src/hogwarts/development-review.ts');
+ const paths=['src/hogwarts/vault-memory-broker.ts','src/hogwarts/vault-run-memory.ts','tests/hogwarts-vault-memory.test.ts'];
+ const {source,approval:original}=fixture();
+ const {projectId,taskId,runId,workspaceRef,inputManifestRef,artifactManifestRef,artifactDigest}=fixed;
+ const approval={...original,projectId,taskId,inputManifest:{...original.inputManifest!,projectId,taskId,
+  digest:inputManifestRef.slice(9),files:paths.map(path=>({path,bytes:100,digest:hash,identity:hash}))}};
+ const run={...source.run,projectId,taskId,runId,workspaceRef,inputManifestRef,approvalDigest:ledgerDigest(approval)};
+ const selected={run,artifactManifestRef,artifactDigest};
+ const receipt={sourceEventRevision:561,digest:fixed.receiptDigest,
+  message:{runId,projectId,taskId,artifactManifestRef}} as Awaited<ReturnType<typeof import('../src/hogwarts/development-inbox.ts').readDevelopmentInbox>>[number];
+ const deps={loadApproval:async()=>approval,verifyWorkspace:async()=>true as const,readInbox:async()=>[receipt]};
+ const review=await buildDevelopmentReview(selected,deps);
+ assert.deepEqual(review.sourceReceipt,{revision:561,digest:fixed.receiptDigest});
+ assert.equal(selectedDevelopmentCheck(review),'hogwarts-vault-memory');
+ assert.deepEqual(review.checks.map(check=>check.id),['hogwarts-vault-memory']);
+ assert.deepEqual(review.baseline.files.map(({path,access})=>[path,access]),
+  paths.map(path=>[path,path.startsWith('tests/')?'proposed-edit':'read']));
+ await assert.rejects(buildDevelopmentReview(selected,{...deps,readInbox:async()=>[]}));
+ await assert.rejects(buildDevelopmentReview(selected,{...deps,readInbox:async()=>[{...receipt,digest:hash}]}));
+ await assert.rejects(buildDevelopmentReview({...selected,artifactDigest:hash},deps));
+ const substituted={...approval,inputManifest:{...approval.inputManifest,files:[
+  ...approval.inputManifest.files.slice(1),{path:'src/hogwarts/codex-research-runtime.ts',bytes:100,digest:hash,identity:hash},
+ ]}};
+ await assert.rejects(buildDevelopmentReview({...selected,run:{...run,approvalDigest:ledgerDigest(substituted)}},
+  {...deps,loadApproval:async()=>substituted}));
+});

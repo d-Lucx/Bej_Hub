@@ -306,3 +306,48 @@ test('discord-runtime routes extended /hogwarts options and supports opt-in exte
   });
   assert.match(replies.at(-1)?.content ?? '', /Development receipts: 2/);
 });
+
+test('Discord exact confirmations share the canonical journal with Hub approvals', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'hw-shared-approval-'));
+  const now = () => new Date('2026-11-25T12:01:00Z');
+  try {
+    let rosterRevision = 1;
+    let assigned = 0;
+    const deps = {
+      approvalDirectory: directory,
+      now,
+      readProjects: async () => emptyProjects(),
+      readSnapshot: async () => snapshot,
+      assignmentVersion: async () => ({ projectRevision: 4, rosterRevision }),
+      onAssign: async () => { assigned++; return { summary: 'Assigned.' }; },
+    };
+    const command = { action: 'assign', taskId: 'target', assignee: 'hermione' };
+    const invoke = (input: typeof command & { confirmationDigest?: string }) =>
+      hogwartsExtendedCommand(identity, settings, input, deps);
+    const digest = (await invoke(command)).match(/[a-f0-9]{64}/)?.[0];
+    assert.ok(digest);
+    rosterRevision++;
+    assert.match(await invoke({ ...command, confirmationDigest: digest }), /mismatch/i);
+    assert.equal(assigned, 0);
+    rosterRevision--;
+    const { previewActionApproval, consumeActionApproval } = await import('../src/hogwarts/action-approval.ts');
+    const hub = previewActionApproval({
+      domain: 'agent_roster', action: 'reassign_agent_task', actorSource: 'hub',
+      resourceId: 'hermione', expectedRevision: 1, policyDigest: 'a'.repeat(64), payload: command,
+    }, now);
+    assert.match(await invoke({ ...command, confirmationDigest: hub.digest }), /mismatch/i);
+    await consumeActionApproval({
+      preview: hub, approvedDigest: hub.digest, actualRevision: 1,
+      actualPolicyDigest: hub.policyDigest, idempotencyKey: 'hub-test',
+    }, { directory, now });
+    assert.equal(await invoke({ ...command, confirmationDigest: digest }), 'Assigned.');
+    assert.match(await invoke({ ...command, confirmationDigest: digest }), /already consumed/i);
+    assert.equal(assigned, 1);
+    const { readFile } = await import('node:fs/promises');
+    const journal = JSON.parse(await readFile(join(directory, 'action-approvals.json'), 'utf8'));
+    assert.equal(journal.revision, 2);
+    assert.ok(journal.consumedDigests[hub.digest] && journal.consumedDigests[digest]);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

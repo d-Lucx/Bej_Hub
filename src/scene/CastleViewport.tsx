@@ -16,7 +16,7 @@ import {
   RoomHeatmapEntry,
   RoomId,
 } from './scene-types.ts';
-import { ROOM_DEFINITIONS } from './castle-cast.ts';
+import { castleNameplate, ROOM_DEFINITIONS } from './castle-cast.ts';
 import { resolveAgentRoomAtPoint } from './floorMapLayout.ts';
 import { computeRoomTaskHeatmap } from './scene-heatmap.ts';
 import { deriveAgentPriority, PRIORITY_META } from './scene-priority.ts';
@@ -844,9 +844,10 @@ export const CastleViewport: React.FC<CastleViewportProps> = ({
       if (disposed || document.hidden || contextLost) return;
       if (isSoftwareGl && now - lastFrame < 85) { scheduleNextFrame(); return; }
       lastFrame = now;
-      const dt = Math.min(clock.getDelta(), 0.1);
-      const elapsed = clock.getElapsedTime();
       const rm = reducedMotionRef.current;
+      const delta = clock.getDelta();
+      const dt = rm ? 0 : Math.min(delta, 0.1);
+      const elapsed = rm ? 0 : clock.elapsedTime;
       const speed = simSpeedRef.current;
 
       if (cameraGoalRef.current.active) {
@@ -869,6 +870,7 @@ export const CastleViewport: React.FC<CastleViewportProps> = ({
           }
         }
       }
+      controls.enableDamping = !rm && !isSoftwareGl;
       controls.update();
 
       castle.update(dt * speed, elapsed, rm, camera.position, controls.target);
@@ -877,7 +879,7 @@ export const CastleViewport: React.FC<CastleViewportProps> = ({
       }
 
       const lightingNowMs = performance.now();
-      if (lightingNowMs - lastLightingSync > 30000) {
+      if (!rm && lightingNowMs - lastLightingSync > 30000) {
         lastLightingSync = lightingNowMs;
         const preset = adjustLightingBySystemTime(
           lightingTargets,
@@ -927,7 +929,7 @@ export const CastleViewport: React.FC<CastleViewportProps> = ({
       }
 
       if (hedwig.isDelivering) {
-        hedwig.progress += dt * (rm ? 2.5 : 0.55) * Math.max(1, speed);
+        hedwig.progress = rm ? 1 : hedwig.progress + dt * .55 * Math.max(1, speed);
         const t = Math.min(1, hedwig.progress);
         hedwig.root.position.lerpVectors(hedwig.fromPos, hedwig.toPos, t);
         hedwig.root.position.y += Math.sin(t * Math.PI) * 2.4;
@@ -967,7 +969,7 @@ export const CastleViewport: React.FC<CastleViewportProps> = ({
           const recentMsg = latestDlg.find((d) => d.characterId === ag.id);
           nextLabels.push({
             id: ag.id,
-            name: ag.name.split(' ').slice(-1)[0],
+            name: castleNameplate(ag.name),
             state:
               ag.paused || (laptopOfflineRef.current && ag.id !== 'dumbledore')
                 ? 'offline'
@@ -1058,16 +1060,16 @@ export const CastleViewport: React.FC<CastleViewportProps> = ({
   };
   return (
     <div className="h4-viewport" role="region" aria-label="Castle scene" data-webgl={webglError ? 'unavailable' : ready ? 'ready' : 'loading'}>
-      <div ref={mountRef} className="h4-canvas" aria-label="Three.js Hogwarts castle" />
-      {!ready && <p className="h4-scene-notice" role="status">{webglError ? 'WebGL is unavailable. Choose Phaser or navigate with the floor map.' : 'Loading the connected castle…'}</p>}
+      <div ref={mountRef} className="h4-canvas" role="img" aria-label="Three.js Hogwarts castle" />
+      {!ready && <p className="h4-scene-notice" role="status">{webglError ? 'WebGL is unavailable. Use the floor map to navigate.' : 'Loading the connected castle…'}</p>}
       <div className="h4-scene-labels">
         {labels.filter(label => label.visible).map(label => (
           <button key={label.id} type="button" className="h4-scene-character"
             aria-label={`Inspect ${agents.find(agent => agent.id === label.id)?.name ?? label.name}`}
             aria-pressed={selectedCharacterId === label.id} data-state={label.state}
             onClick={() => onSelectCharacter(label.id)}
-            style={{ left: label.x, top: label.y }}>
-            {label.name}{agents.find(agent => agent.id === label.id)?.linked && <> · {labelsByState[label.state]}</>}
+            style={{ translate: `${label.x}px ${label.y}px` }}>
+            <span className="h4-nameplate"><span aria-hidden="true" />{label.name}<small> · {labelsByState[label.state]}</small></span>
           </button>
         ))}
       </div>

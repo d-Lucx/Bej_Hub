@@ -55,4 +55,12 @@ All 31 castle tests and the production build with TypeScript passed. Chrome veri
 
 Build `wpIsH6xPZvuUvS1U60XXj` is staged on port 3231. The production build and all 31 castle tests passed. Chrome verified the rendered art and keyboard arrival at both aisle stops, including movement with Pause motion selected. Desktop visual review awaits the owner.
 
+- [x] Owner approved the room-scale Three.js Great Hall art direction and prototype motion on build mmuOxlEyfdFXZQnuLtXH1.
+
 Build `haqZTXcAQxM9f1a6vCszn` on port 3232 adds a slight vertical hover to the 24 floating candles, with different base heights and timing. The wax and flame move together. Chrome verified animated frames, stable paused frames, and resumed motion on November 28, 2026. The production build and all 31 castle tests passed.
+
+## Connected-castle Great Hall review
+
+- [x] Owner approved the connected-castle Three.js Great Hall treatment and prototype rig motion on build mmuOxlEyfdFXZQnuLtXH1. [Live connected Great Hall](http://127.0.0.1:3000/hogwarts?room=great_hall)
+
+Other rooms, connected-route acceptance, and final illustrated character frames remain open.

@@ -1,26 +1,25 @@
 import {createHash} from 'node:crypto';
 import {hostedOffice} from './connection.ts';
-import type {DevelopmentReview} from './development-review.ts';
+import {developmentSourceFiles,isLessonDevelopmentSource,lessonDevelopmentSource,lessonDevelopmentTitle,type DevelopmentReview} from './development-review.ts';
 import {bindingDigest,policyBinding,taskBinding} from './execution-binding.ts';
 import type {ExecutionInputManifest} from './execution-input-contracts.ts';
 import {approvalReadiness,ExecutionPolicyInput,referenceBudgetControl} from './execution-policy.ts';
 import {executionWorkspaceReference,readOriginalExecutionSeal,sealReboundExecutionWorkspace} from './execution-workspaces.ts';
-import {PILOT_FILES,pilotTask} from './pilot-review.ts';
+import {pilotTask} from './pilot-review.ts';
 import type {ProjectState,ProjectTask} from './project-contracts.ts';
 import {changeProjects,projectDirectory,readProjects,withProjectWriteLock} from './projects.ts';
 
 type Config={source:DevelopmentReview;workspaceDirectory?:string;directory?:string};
 type OwnerOptions=Config&{authorize:()=>Promise<boolean>;now?:()=>Date};
 const refused=()=>Error('Sealed Development scope refused. Verify the research seal, task revision and exact owner decision.');
-const readOnlyPath='app/hogwarts/project-board.tsx';
 
-function proposedTask(projectId:string){
- const idempotencyKey='pilot-development-'+projectId;
+function proposedTask(projectId:string,lesson:boolean){
+ const idempotencyKey=(lesson?'receipt-561-development-':'pilot-development-')+projectId;
  const task:ProjectTask={
   id:createHash('sha256').update(idempotencyKey).digest('hex').slice(0,24),
-  title:'Project filter · development',
-  brief:'Reproduce the attention desk project filter from the sealed pre-filter baseline. Propose the smallest changes to the four editable files. Keep the project board read-only. Request the registered attention check.',
-  acceptance:'Show project-scoped counts, handle a missing project, and preserve exact Open brief navigation. Produce a private proposed change set with the patch and registered check evidence for independent QA.',
+  title:lesson?lessonDevelopmentTitle:'Project filter · development',
+  brief:lesson?'Review the sealed vault broker and run-memory logic for stale lesson-context invalidation. Propose a regression-test-only patch in tests/hogwarts-vault-memory.test.ts and request the focused hogwarts-vault-memory check.':'Reproduce the attention desk project filter from the sealed pre-filter baseline. Propose the smallest changes to the four editable files. Keep the project board read-only. Request the registered attention check.',
+  acceptance:lesson?'Keep both runtime sources read-only. Produce an exact private test patch and request separate owner approval for one focused check. The live castle must show Harry Working while the receipt-bound Development run is active and clear the cue after settlement.':'Show project-scoped counts, handle a missing project, and preserve exact Open brief navigation. Produce a private proposed change set with the patch and registered check evidence for independent QA.',
   status:'planned',development:[],reviews:[]
  };
  return {task,idempotencyKey};
@@ -29,17 +28,22 @@ function proposedTask(projectId:string){
 async function scope(state:ProjectState,config:Config){
  if(hostedOffice())throw refused();
  const source=structuredClone(config.source),{digest:reviewDigest,...review}=source;
+ const lesson=isLessonDevelopmentSource(source);
  const project=state.projects.find(item=>item.id===source.projectId);
  if(!project||source.kind!=='development_input_review'||source.baseline.kind!=='sealed_reproduction'||
-  source.upstream.taskId!==pilotTask(project.id).id||bindingDigest(review)!==reviewDigest)throw refused();
+  (!lesson&&source.upstream.taskId!==pilotTask(project.id).id)||bindingDigest(review)!==reviewDigest||
+  (lesson&&(source.sourceReceipt?.revision!==lessonDevelopmentSource.sourceEventRevision||
+   source.sourceReceipt.digest!==lessonDevelopmentSource.receiptDigest||source.checks.length!==1||
+   source.checks[0].id!=='hogwarts-vault-memory')))throw refused();
  const original=await readOriginalExecutionSeal(source.baseline.workspaceRef,{directory:config.workspaceDirectory});
- const files=original.files.map(({path,digest,bytes})=>({path,digest,bytes,access:path===readOnlyPath?'read' as const:'proposed-edit' as const}));
+ const access=new Map(developmentSourceFiles(lesson).map(file=>[file.path,file.access]));
+ if(original.files.length!==access.size||!original.files.every(file=>access.has(file.path)))throw refused();
+ const files=original.files.map(({path,digest,bytes})=>({path,digest,bytes,access:access.get(path)!}));
  if(original.projectId!==project.id||original.taskId!==source.upstream.taskId||
-  'manifest:'+original.digest!==source.baseline.inputManifestRef||files.length!==PILOT_FILES.length||
-  !PILOT_FILES.every(path=>files.some(file=>file.path===path))||
+  'manifest:'+original.digest!==source.baseline.inputManifestRef||
   bindingDigest(files)!==bindingDigest(source.baseline.files.map(({path,digest,bytes,access})=>({path,digest,bytes,access}))))throw refused();
 
- const {task,idempotencyKey}=proposedTask(project.id);
+ const {task,idempotencyKey}=proposedTask(project.id,lesson);
  const saved=project.tasks.find(item=>item.id===task.id);
  const taskRevision=taskBinding(project.id,task);
  if(saved&&taskBinding(project.id,saved)!==taskRevision)throw refused();
@@ -54,6 +58,7 @@ async function scope(state:ProjectState,config:Config){
  const {id,title,brief,acceptance}=task;
  const details={version:1 as const,kind:'sealed_development_scope' as const,projectId:project.id,upstream:source.upstream,
   task:{id,title,brief,acceptance,revision:taskRevision},policy,files,sealedSource,
+  ...(lesson?{sourceReceipt:source.sourceReceipt,checks:source.checks}:{}),
   inputManifestDigest:manifest.digest,workspaceRef:executionWorkspaceReference(manifest),readyToRun:false as const};
  const preview={...details,digest:bindingDigest(details),projectRevision:state.revision,task:{...details.task,saved:!!saved},
   ...(!saved?{saveTask:{action:'create_task' as const,projectId:project.id,title,brief,acceptance,idempotencyKey,expectedRevision:state.revision}}:{})};

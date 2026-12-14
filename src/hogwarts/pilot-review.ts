@@ -25,16 +25,35 @@ const WORKER_BINDING_FILES=Object.freeze([...WORKER_INSPECTION_FILES,'src/hogwar
 export const QUEUE_INTENT_TASK_KEY='native-queue-intent-research-20261120';
 const QUEUE_INTENT_FILES=Object.freeze(['src/hogwarts/queue-intents.ts','src/hogwarts/queue-review.ts','src/hogwarts/worker-heartbeat.ts']);
 export const EMERGENCY_STOP_LIVE_TASK_KEY='native-emergency-stop-live-research-20261125';
+export const EMERGENCY_STOP_LIVE_DEDICATED_TASK_KEY='native-emergency-stop-live-research-20261212';
+export const EMERGENCY_STOP_LIVE_MULTIPASS_TASK_KEY='native-emergency-stop-live-multipass-20261212';
+export const EMERGENCY_STOP_LIVE_OWNER_CONSOLE_TASK_KEY='native-emergency-stop-live-multipass-owner-console-20261212';
+export const EMERGENCY_STOP_LIVE_OWNER_CONSOLE_RETRY_TASK_KEY='native-emergency-stop-live-owner-console-retry-20261212';
 const EMERGENCY_STOP_LIVE_FILES=Object.freeze(['src/hogwarts/operator-handler.ts','src/hogwarts/worker-stop.ts','src/hogwarts/worker-admission.ts']);
 export const STALE_INPUT_RESEARCH_TASK_KEY='phase3-stale-input-approval-regression-v1';
 const STALE_INPUT_RESEARCH_FILES=Object.freeze(['src/hogwarts/execution-binding.ts','src/hogwarts/research-candidate.ts','tests/hogwarts-research-candidate.test.ts']);
 export const LIVE_LESSON_RETRIEVAL_TASK_KEY='phase3-live-lesson-retrieval-v1';
 const LIVE_LESSON_RETRIEVAL_FILES=Object.freeze(['src/hogwarts/vault-memory-broker.ts','src/hogwarts/vault-run-memory.ts','tests/hogwarts-vault-memory.test.ts']);
-export type ResearchPurpose='worker-inspection'|'worker-binding'|'queue-intent'|'emergency-stop-live'|'stale-input-approval-regression'|'live-lesson-retrieval';
+export const RECONNECT_REPLAY_TASK_KEY='phase3-reconnect-replay-regression-v1';
+const RECONNECT_REPLAY_FILES=Object.freeze(['src/hogwarts/remote-heartbeat.ts','src/hogwarts/quiet-hours.ts','src/hogwarts/action-approval.ts']);
+const differentialResearchPurposes=['worker-binding','queue-intent','emergency-stop-live','emergency-stop-live-dedicated','emergency-stop-live-multipass','emergency-stop-live-owner-console','emergency-stop-live-owner-console-retry','stale-input-approval-regression','live-lesson-retrieval','reconnect-replay-regression'] as const;
+type DifferentialResearchPurpose=(typeof differentialResearchPurposes)[number];
+export type ResearchPurpose='worker-inspection'|DifferentialResearchPurpose;
+
+export function supportsDifferentialResearch(purpose:string|undefined):purpose is DifferentialResearchPurpose {
+ return differentialResearchPurposes.some(value=>value===purpose);
+}
 
 export function researchTaskScope(projectId:string,purpose?:ResearchPurpose){
  if(purpose===undefined)return {task:pilotTask(projectId),files:PILOT_FILES};
  if(purpose==='worker-inspection')return {task:workerInspectionTask(),files:WORKER_INSPECTION_FILES};
+ if(purpose==='reconnect-replay-regression'){
+  const task:ProjectTask={id:hash(RECONNECT_REPLAY_TASK_KEY).slice(0,24),title:'Regression oracle for heartbeat replay and reconnect delivery',
+   brief:'Read only the three selected TypeScript files. Trace how a signed heartbeat is accepted once, how Manila quiet hours and reconnect epochs control catch-up, and how an exact owner action receipt prevents repeat application. Cite the relevant functions and source lines. Explain one regression a successful smoke check could miss, then describe how to reproduce it with disposable inputs and what result would verify the fix. Use mismatch or superseded for invalid inputs. Separate source analysis from tests actually run. Do not write files, run commands, open other paths, or contact external services.',
+   acceptance:'Return one proposed research_brief with a root cause, fix pattern, and verification rule for duplicate delivery or overwrite. Include source path and line evidence. The proposed regression check should distinguish a successful initial result from refusal of the identical replay and preservation of the first durable receipt. Clearly label the check as proposed.',
+   status:'planned',development:[],reviews:[]};
+  return {task,files:RECONNECT_REPLAY_FILES,lessonTarget:'regression-check' as const};
+ }
  if(purpose==='live-lesson-retrieval'){
   const task:ProjectTask={id:hash(LIVE_LESSON_RETRIEVAL_TASK_KEY).slice(0,24),title:"Hermione lesson retrieval and stale approval invalidation",
    brief:"Read only the three selected files. Explain how a stale approval is invalidated when the reviewed lesson revision changes, and how superseded or forgotten observations are excluded from reviewed context. Cite the source symbols and describe a verification rule without running tests or changing the vault.",
@@ -49,8 +68,22 @@ export function researchTaskScope(projectId:string,purpose?:ResearchPurpose){
    status:'planned',development:[],reviews:[]};
   return {task,files:STALE_INPUT_RESEARCH_FILES};
  }
- if(purpose==='emergency-stop-live'){
-  const task:ProjectTask={id:hash(EMERGENCY_STOP_LIVE_TASK_KEY).slice(0,24),title:'Emergency stop cancellation · native live acceptance',
+ if(purpose==='emergency-stop-live-multipass'||purpose==='emergency-stop-live-owner-console'||purpose==='emergency-stop-live-owner-console-retry'){
+  const variants={
+   'emergency-stop-live-multipass':{key:EMERGENCY_STOP_LIVE_MULTIPASS_TASK_KEY,title:'Emergency stop cancellation · multi-pass live acceptance'},
+   'emergency-stop-live-owner-console':{key:EMERGENCY_STOP_LIVE_OWNER_CONSOLE_TASK_KEY,title:'Emergency stop cancellation · multi-pass owner-console acceptance'},
+   'emergency-stop-live-owner-console-retry':{key:EMERGENCY_STOP_LIVE_OWNER_CONSOLE_RETRY_TASK_KEY,title:'Emergency stop cancellation · owner-console retry acceptance'},
+  };
+  const {key,title}=variants[purpose];
+  const task:ProjectTask={id:hash(key).slice(0,24),title,
+   brief:"Read the three sealed TypeScript files using read_files only. Make three evidence passes. First, inspect operator-handler.ts and map the owner route, request schema, and stop authorization boundaries. Second, inspect worker-stop.ts and trace how the run ID, fence, controller identity and review digest bind the request, receipt and driver outcome. Third, inspect worker-admission.ts and distinguish pause or resume from stopping a live controller. Then make a separate verification read of each file, cross-check the call sites and reject any conclusion whose citation cannot be located. Produce a proposed Research brief with a trace table, a stale-target refusal case, and a checklist that distinguishes a live driver-confirmed stop from a normal exit or a stop before job creation. Cite file paths, symbols and line ranges for each claim. Label runtime checks as proposed. Do not edit files, run shell commands, read outside the seal, or contact external services.",
+   acceptance:"A proposed research_brief cites all three files, traces owner review through exact-target stop receipt and native termination, and separates admission control, normal completion, and stale-stop refusal. Include source-line citations and expected observable evidence for each proposed live acceptance check.",
+   status:'planned',development:[],reviews:[]};
+  return {task,files:EMERGENCY_STOP_LIVE_FILES};
+ }
+ if(purpose==='emergency-stop-live'||purpose==='emergency-stop-live-dedicated'){
+  const dedicated=purpose==='emergency-stop-live-dedicated';
+  const task:ProjectTask={id:hash(dedicated?EMERGENCY_STOP_LIVE_DEDICATED_TASK_KEY:EMERGENCY_STOP_LIVE_TASK_KEY).slice(0,24),title:dedicated?'Emergency stop cancellation · dedicated live acceptance':'Emergency stop cancellation · native live acceptance',
    brief:'Read only the three sealed operator/stop/admission files. Summarize the emergency stop digest check, controller receipt path, and driver termination settlement. Cite source paths and symbols without modifying files.',
    acceptance:'Verified live no-model containment probe, live active controller reservation, emergency stop request receipt, driver_confirmed Windows job termination, and ledger recovery to idle.',
    status:'planned',development:[],reviews:[]};

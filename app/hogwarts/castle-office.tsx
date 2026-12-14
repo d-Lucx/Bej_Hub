@@ -1,32 +1,44 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
-import { useReducedMotion } from 'motion/react';
 import { assertProjectIdentities, type ProjectState } from '../../src/hogwarts/project-contracts.ts';
 import type { OperatorSnapshot } from '../../src/hogwarts/operator-handler.ts';
 import type { CastleCameraPose, HandoffCommand } from '../../src/scene/CastleViewport.tsx';
 import type { PropInteractionEvent } from '../../src/scene/scene-types.ts';
 import { officeAudio } from '../../src/scene/audio.ts';
 import { projectOfficeTasks } from '../../src/lib/hogwarts/office-projections.ts';
-import { castleRooms, type RoomId } from '../../src/lib/hogwarts/floor-map-layout.ts';
+import type { RoomId } from '../../src/lib/hogwarts/floor-map-layout.ts';
 import type { OfficeDialogue } from '../../src/lib/hogwarts/office-types.ts';
 import type { CharacterId } from '../../src/components/hogwarts/character-roster.ts';
-import { BottomDock, type OfficeTab } from '../../src/components/hogwarts/BottomDock.tsx';
-import { TopBar, type RendererChoice } from '../../src/components/hogwarts/TopBar.tsx';
+import { officeTabs, type OfficeTab } from '../../src/components/hogwarts/BottomDock.tsx';
+import { CastleSettings, TopBar } from '../../src/components/hogwarts/TopBar.tsx';
+import { CastleControlDock } from '../../src/components/hogwarts/CastleControlDock.tsx';
 import { FloorMapModal } from '../../src/components/hogwarts/FloorMapModal.tsx';
 import { KeyboardShortcutsModal } from '../../src/components/hogwarts/KeyboardShortcutsModal.tsx';
 import { CharacterDrawer } from '../../src/components/hogwarts/CharacterDrawer.tsx';
 import { OfficeModal } from '../../src/components/hogwarts/OfficeModal.tsx';
 import { OfficePanels } from '../../src/components/hogwarts/OfficePanels.tsx';
 import { ProximityWarningBanner } from '../../src/components/hogwarts/ProximityWarningBanner.tsx';
-import { projectProximity, sceneRoster, type OfficeMutation, type TodayRecords } from '../../src/components/hogwarts/castle-office-data.ts';
+import { AgentStatusBanner, TaskTracker, useOfficeActivity } from './office-activity.tsx';
+import { castleDevelopmentCharacter, projectProximity, sceneRoster, type OfficeMutation, type TodayRecords } from '../../src/components/hogwarts/castle-office-data.ts';
 
 const ThreeCastle = dynamic(() => import('../../src/scene/CastleViewport').then(module => module.CastleViewport), {
-  ssr: false, loading: () => <div className="h4-viewport" role="status">Loading the castle renderer…</div>,
+  ssr: false, loading: () => <div className="h4-viewport">
+    <div className="h4-canvas" role="status">Loading the castle renderer…</div>
+    <div className="h4-scene-labels" aria-hidden="true" />
+  </div>,
 });
-const PhaserHall = dynamic(() => import('./room'), { ssr: false });
-type Overlay = 'map' | 'shortcuts' | 'agent' | 'chamber';
+type Overlay = 'map' | 'shortcuts' | 'settings' | 'chamber' | 'task-tracker';
+
+const motionQuery = '(prefers-reduced-motion: reduce)';
+const readMotionPreference = () => window.matchMedia(motionQuery).matches;
+const serverMotionPreference = () => false;
+function subscribeMotionPreference(onChange: () => void) {
+  const media = window.matchMedia(motionQuery);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
 
 async function readRecord<T>(path: string, signal: AbortSignal): Promise<T | null> {
   try {
@@ -35,13 +47,17 @@ async function readRecord<T>(path: string, signal: AbortSignal): Promise<T | nul
   } catch { return null; }
 }
 
-export default function CastleOffice({ initialRoom = 'overview' }: { initialRoom?: RoomId | 'overview' }) {
-  const [renderer, setRenderer] = useState<RendererChoice>('three');
+export default function CastleOffice({ canReadRecords, initialRoom = 'overview' }: { canReadRecords: boolean; initialRoom?: RoomId | 'overview' }) {
   const [tab, setTab] = useState<OfficeTab>('castle');
   const [collapsed, setCollapsed] = useState(false);
   const [room, setRoom] = useState(initialRoom);
   const [selected, setSelected] = useState<CharacterId>('dumbledore');
   const [overlay, setOverlay] = useState<Overlay>();
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [simSpeed, setSimSpeed] = useState(1);
+  const [candles, setCandles] = useState(true);
+  const [simOffline, setSimOffline] = useState(false);
+  const [simAvailable, setSimAvailable] = useState(true);
   const [paused, setPaused] = useState(false);
   const [audioOptIn, setAudio] = useState(false);
   const [heatmap, setHeatmap] = useState(false);
@@ -56,14 +72,18 @@ export default function CastleOffice({ initialRoom = 'overview' }: { initialRoom
   const [handoffCommand, setHandoff] = useState<HandoffCommand | null>(null);
   const reading = useRef<AbortController | null>(null);
   const saving = useRef(false);
+  const inspectorTrigger = useRef<HTMLElement | null>(null);
+  const handoffTimer = useRef<number | undefined>(undefined);
   const cameraPose = useRef<CastleCameraPose | undefined>(undefined);
-  const prefersReducedMotion = useReducedMotion();
-  const reducedMotion = paused || !!prefersReducedMotion;
-  const audible = audioOptIn && !reducedMotion && renderer === 'three';
+  const prefersReducedMotion = useSyncExternalStore(subscribeMotionPreference, readMotionPreference, serverMotionPreference);
+  const reducedMotion = paused || prefersReducedMotion;
+  const audible = audioOptIn && !reducedMotion;
   const chamberOpen = !!state && chamberOptIn;
   const activeRoom = room === 'chamber_of_secrets' && !chamberOpen ? 'overview' : room;
+  const selectTab = useCallback((next: OfficeTab) => { setTab(next); setCollapsed(false); }, []);
 
   const refresh = useCallback(async () => {
+    if (!canReadRecords) return;
     reading.current?.abort();
     const controller = new AbortController();
     reading.current = controller;
@@ -82,7 +102,7 @@ export default function CastleOffice({ initialRoom = 'overview' }: { initialRoom
       setToday(current ? plan : null);
       if (!current) setChamber(false);
     }
-  }, []);
+  }, [canReadRecords]);
   useEffect(() => { void refresh(); return () => reading.current?.abort(); }, [refresh]);
   useEffect(() => {
     const destinations: Partial<Record<string, OfficeTab>> = { '#hall': 'castle', '#plan': 'today', '#projects': 'tasks', '#team': 'agents', '#connections': 'connections' };
@@ -118,8 +138,9 @@ export default function CastleOffice({ initialRoom = 'overview' }: { initialRoom
   }, [refresh]);
 
   const toggleDock = useCallback(() => {
-    if (document.getElementById('h4-office-hud')?.contains(document.activeElement)
-      || document.querySelector('.h4-tabs')?.contains(document.activeElement)) document.querySelector<HTMLButtonElement>('.h4-dock > button')?.focus();
+    if (document.activeElement?.closest('#h4-office-hud, #h4-dock-content, #h4-inspector')) {
+      document.querySelector<HTMLButtonElement>('.h4-dock-toggle')?.focus();
+    }
     setCollapsed(value => !value);
   }, []);
   useEffect(() => {
@@ -128,10 +149,14 @@ export default function CastleOffice({ initialRoom = 'overview' }: { initialRoom
       if (event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable]')) return;
       if (event.key.toLowerCase() === 'h') { event.preventDefault(); toggleDock(); }
       if (event.key === '?') { event.preventDefault(); setOverlay('shortcuts'); }
+      if (event.key === '0') setRoom('overview');
+      const index = /^[1-8]$/.test(event.key) ? Number(event.key) - 1 : -1;
+      if (index >= 0) selectTab(officeTabs[index].id);
     };
     window.addEventListener('keydown', keyboard);
     return () => window.removeEventListener('keydown', keyboard);
-  }, [toggleDock]);
+  }, [selectTab, toggleDock]);
+  useEffect(() => () => window.clearTimeout(handoffTimer.current), []);
 
   useEffect(() => {
     officeAudio.enabled = audible;
@@ -139,18 +164,37 @@ export default function CastleOffice({ initialRoom = 'overview' }: { initialRoom
   }, [audible]);
   useEffect(() => () => officeAudio.dispose(), []);
 
-  const activeRun = operator?.runHistory.find(run => run.state === 'running');
+  const { snapshot: activity, unavailable: activityUnavailable } = useOfficeActivity(canReadRecords);
+  const development = activity?.activity ?? null;
+  const developmentCharacter = castleDevelopmentCharacter(development);
+  const activeRun = development ?? operator?.runHistory.find(run => run.state === 'running' && run.role !== 'development');
   const tasks = useMemo(() => state ? projectOfficeTasks(state, activeRun) : [], [state, activeRun]);
-  const agents = useMemo(() => sceneRoster(operator, tasks), [operator, tasks]);
+  const agents = useMemo(() => sceneRoster(operator, tasks, development), [operator, tasks, development]);
   const conflicts = useMemo(() => projectProximity(today), [today]);
   const conflictRooms = useMemo(() => new Set(conflicts.map(conflict => conflict.room)), [conflicts]);
   const close = () => setOverlay(undefined);
   const selectRoom = (value: RoomId | 'overview') => {
     if (value === 'chamber_of_secrets' && !chamberOpen) return;
     setRoom(value);
-    if (renderer === 'phaser' && value !== 'great_hall') setRenderer('three');
   };
-  const inspect = (id: CharacterId) => { setSelected(id); setOverlay('agent'); };
+  const inspect = (id: CharacterId) => {
+    inspectorTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setSelected(id);
+    setInspectorOpen(true);
+    setCollapsed(false);
+    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.h4-close-inspector')?.focus({ preventScroll: true }));
+  };
+  const closeInspector = () => {
+    setInspectorOpen(false);
+    const trigger = inspectorTrigger.current?.isConnected ? inspectorTrigger.current : document.getElementById('h4-tab-agents');
+    trigger?.focus({ preventScroll: true });
+  };
+  const simulateHandoff = () => {
+    window.clearTimeout(handoffTimer.current);
+    const label = 'Simulated Research → Development → QA handoff';
+    setHandoff({ id: Date.now(), fromId: 'hermione', toId: 'harry', label });
+    handoffTimer.current = window.setTimeout(() => setHandoff({ id: Date.now(), fromId: 'harry', toId: 'cedric', label }), reducedMotion ? 0 : 3500);
+  };
   const prop = (event: PropInteractionEvent) => {
     const entry = { id: crypto.randomUUID(), agentId: event.speakerId, at: new Date().toISOString(), text: event.dialogue };
     setSceneDialogue(previous => [entry, ...previous.slice(0, 39)]);
@@ -164,43 +208,74 @@ export default function CastleOffice({ initialRoom = 'overview' }: { initialRoom
     if (!owner?.state) { setNotice('Reconnect the local owner before unlocking the Chamber preview.'); await refresh(); return; }
     setChamber(true);
     setRoom('chamber_of_secrets');
-    setRenderer('three');
     close();
   }
-  const mini = selected === 'hermione' || selected === 'mcgonagall' ? selected : 'dumbledore';
+  const reviewCount = state ? tasks.filter(task => task.status === 'IN_REVIEW').length : undefined;
 
   return <main className="h4-office">
-    <TopBar renderer={renderer} onRenderer={setRenderer} motion={!reducedMotion} toggleMotion={() => setPaused(value => !value)}
-      audible={audible} toggleAudio={() => {
-        const next = !audioOptIn && !reducedMotion && renderer === 'three'; officeAudio.enabled = next;
-        if (next) officeAudio.playChime(); setAudio(next);
-      }} onMap={() => setOverlay('map')} onShortcuts={() => setOverlay('shortcuts')} owner={!!state} />
-    <div className="h4-stage-title"><span>{renderer === 'phaser' ? 'Great Hall' : castleRooms.find(item => item.id === activeRoom)?.title ?? 'Castle overview'}</span>
-      <span>Visual movement is simulated</span></div>
-    {renderer === 'three' ? <ThreeCastle agents={agents} tasks={tasks} activeRoom={activeRoom} selectedCharacterId={selected}
-      drawerOpen={overlay === 'agent'} heatmapEnabled={heatmap} reducedMotion={reducedMotion} audible={audible} conflictRooms={conflictRooms}
+    <TopBar current={tab} select={selectTab} reviewCount={reviewCount} developmentWorking={development !== null} />
+    <AgentStatusBanner snapshot={activity} unavailable={activityUnavailable} enabled={canReadRecords}
+      onTasks={() => setOverlay('task-tracker')} />
+    <div className="h4-stage" data-renderer="three">
+    <ThreeCastle agents={agents} tasks={tasks} activeRoom={activeRoom} selectedCharacterId={selected}
+      heatmapEnabled={heatmap} reducedMotion={reducedMotion} audible={audible} conflictRooms={conflictRooms}
       initialPose={cameraPose.current} onCameraDispose={pose => { cameraPose.current = pose; }}
-      simSpeed={1} candlesBright chamberSandboxEnabled={chamberOpen} dynamicWallsEnabled={dynamicWalls}
+      simSpeed={simSpeed} candlesBright={candles} chamberSandboxEnabled={chamberOpen} dynamicWallsEnabled={dynamicWalls}
       dialogues={sceneDialogue.map(entry => ({ characterId: entry.agentId as CharacterId, text: entry.text }))}
-      handoffCommand={handoffCommand} interactionCommand={null} laptopOffline={false} globalAgentAvailability={state?.agentsAvailable !== false}
+      handoffCommand={handoffCommand} interactionCommand={null} laptopOffline={simOffline} globalAgentAvailability={simAvailable && state?.agentsAvailable !== false}
       onSelectCharacter={inspect} onSelectRoom={selectRoom} onToggleHeatmap={() => setHeatmap(false)} onPropInteract={prop} />
-      : <div className="h4-phaser" aria-label="Phaser Great Hall"><PhaserHall selected={mini} onSelect={inspect} motion={!reducedMotion} /></div>}
-    {renderer === 'three' && <div className="h4-toolbar h4-scene-controls">
-      <button type="button" aria-pressed={heatmap} onClick={() => setHeatmap(value => !value)}>Task heatmap</button>
-      <button type="button" aria-pressed={dynamicWalls} onClick={() => setDynamicWalls(value => !value)}>Wall cutaway</button>
-    </div>}
-    <ProximityWarningBanner conflicts={conflicts} select={selectRoom} />
-    <BottomDock current={tab} collapsed={collapsed} select={setTab} toggle={toggleDock} />
-    {notice && <p className="h4-status" role="status">{notice}</p>}
     <OfficePanels tab={tab} collapsed={collapsed} state={state} operator={operator} today={today} tasks={tasks} room={activeRoom}
-      chamberOpen={chamberOpen} dialogues={sceneDialogue} busy={busy} save={save} selectRoom={selectRoom} selectCharacter={inspect} refresh={() => void refresh()}
+      chamberOpen={chamberOpen} dialogues={sceneDialogue} busy={busy} save={save} selectCharacter={inspect} refresh={() => void refresh()}
+      roomControls={<div className="h4-toolbar" aria-label="Room view controls" role="group">
+        <button type="button" onClick={() => setOverlay('map')}>Floor Map</button>
+          <button type="button" aria-pressed={heatmap} onClick={() => setHeatmap(value => !value)}>Heatmap</button>
+          <button type="button" aria-pressed={dynamicWalls} onClick={() => setDynamicWalls(value => !value)}>Cutaway</button>
+        <button type="button" onClick={() => selectTab('today')}>Open Today Plan</button>
+      </div>}
       onChamber={() => { if (chamberOpen) { setChamber(false); if (room === 'chamber_of_secrets') setRoom('overview'); } else if (state) setOverlay('chamber'); }} />
-    <footer className="h4-footer"><a href="/hogwarts?castle=legacy&mode=live">Legacy office</a><a href="/hogwarts/rooms">Castle Rooms</a><a href="/hogwarts/operator">Operator</a></footer>
+    <aside className="h4-float h4-inspector" id="h4-inspector" aria-labelledby="h4-inspector-heading" hidden={collapsed || !inspectorOpen}
+      onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); closeInspector(); } }}>
+      <CharacterDrawer key={selected} character={selected} tasks={tasks} operator={operator} revision={state?.revision}
+        development={development} developmentWorking={selected === developmentCharacter}
+        available={simAvailable && !simOffline && state?.agentsAvailable !== false} reducedMotion={reducedMotion} busy={busy} save={save} onClose={closeInspector}
+        locate={() => selectRoom(agents.find(agent => agent.id === selected)?.workRoom ?? 'great_hall')}
+        openTasks={() => selectTab('tasks')}
+        handoff={(fromId, toId, label) => {
+          window.clearTimeout(handoffTimer.current);
+          setHandoff({ id: Date.now(), fromId, toId, label });
+        }} />
+    </aside>
+    <CastleControlDock room={activeRoom} selectRoom={selectRoom} chamberOpen={chamberOpen} collapsed={collapsed} toggle={toggleDock}>
+      <button type="button" onClick={() => void refresh()} disabled={!canReadRecords || busy}>Sync Secretary Plan</button>
+      <button type="button" onClick={simulateHandoff} title="Animate a handoff without dispatching a run">Run Research → Dev → QA Handoff</button>
+      <button type="button" aria-pressed={simOffline} onClick={() => setSimOffline(value => !value)}>Simulate Laptop Offline</button>
+      <button type="button" aria-pressed={simAvailable} onClick={() => setSimAvailable(value => !value)}>Global Agent Availability</button>
+      <div className="h4-speed" role="group" aria-label="Simulation speed">
+        <button type="button" aria-pressed={reducedMotion} onClick={() => setPaused(value => !value)} disabled={prefersReducedMotion}>Pause</button>
+        {[1, 2].map(speed => <button type="button" key={speed} aria-pressed={!reducedMotion && simSpeed === speed}
+          disabled={prefersReducedMotion} onClick={() => { setSimSpeed(speed); setPaused(false); }}>{speed}×</button>)}
+      </div>
+      <button type="button" aria-pressed={candles} onClick={() => setCandles(value => !value)}>Candles</button>
+      <button type="button" aria-pressed={reducedMotion} onClick={() => setPaused(value => !value)} disabled={prefersReducedMotion}>Reduced Motion</button>
+      <button type="button" aria-pressed={audible} onClick={() => {
+        const next = !audioOptIn && !reducedMotion;
+        officeAudio.enabled = next;
+        if (next) officeAudio.playChime();
+        setAudio(next);
+      }}>Audio {audible ? 'on' : 'off'}</button>
+      <button type="button" onClick={() => setOverlay('settings')}>Settings</button>
+    </CastleControlDock>
+    </div>
+    <ProximityWarningBanner conflicts={conflicts} select={selectRoom} />
+    {notice && <p className="h4-status" role="status">{notice}</p>}
+    <nav className="h4-footer" aria-label="Hogwarts office pages"><a href="/hogwarts?castle=legacy&mode=live">Legacy office</a><a href="/hogwarts/rooms">Castle Rooms</a><a href="/hogwarts/operator">Operator</a></nav>
+    {overlay === 'task-tracker' && <TaskTracker snapshot={activity} onClose={close} />}
     {overlay === 'map' && <FloorMapModal activeRoom={activeRoom} chamberOpen={chamberOpen} select={value => { selectRoom(value); close(); }} onClose={close} />}
     {overlay === 'shortcuts' && <KeyboardShortcutsModal onClose={close} />}
-    {overlay === 'agent' && <CharacterDrawer key={selected} character={selected} tasks={tasks} operator={operator} revision={state?.revision}
-      available={state?.agentsAvailable !== false} reducedMotion={reducedMotion} busy={busy} save={save} onClose={close}
-      handoff={(fromId, toId, label) => setHandoff({ id: Date.now(), fromId, toId, label })} />}
+    {overlay === 'settings' && <OfficeModal title="Castle settings" onClose={close}>
+      <CastleSettings motion={!reducedMotion} toggleMotion={() => setPaused(value => !value)}
+        audible={audible} toggleAudio={() => setAudio(value => !value)} onShortcuts={() => setOverlay('shortcuts')} />
+    </OfficeModal>}
     {overlay === 'chamber' && state && <OfficeModal title="Chamber of Secrets" onClose={close}>
       <p>Unlock the Chamber scenery for this session. This control changes the visual preview only.</p>
       <button type="button" disabled={busy} onClick={() => void unlockChamber()}>Unlock Chamber preview</button>

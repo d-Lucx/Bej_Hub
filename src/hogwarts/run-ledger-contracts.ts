@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {z} from 'zod';
 import {BudgetControlSchema,budgetLimitEnabled} from './execution-policy.ts';
 import {RunStart,UsageRecord} from './runtime-protocol.ts';
-import {runnerFailureModes} from '../lib/hogwarts/runner-failure.ts';
+import {runnerFailureModes,runnerSettlementKinds} from '../lib/hogwarts/runner-failure.ts';
 import {RunVaultAudit} from './vault-run-contracts.ts';
 const id=z.string().regex(/^[a-f0-9]{24}$/),key=z.string().regex(/^[A-Za-z0-9_-]{12,128}$/),hash=z.string().regex(/^[a-f0-9]{64}$/);
 const amount=z.object({milliseconds:z.number().int().min(0).max(1800000),tokens:z.number().int().min(0).max(100000),costMicrousd:z.number().int().min(0).max(100000000)}).strict();
@@ -12,7 +12,7 @@ const observations=z.object({tokens:metric,costMicrousd:metric}).strict();
 const base={expectedRevision:z.number().int().min(0),idempotencyKey:key};
 export const PatchProposalReceipt=z.object({runId:key,projectId:id,taskId:id,workspaceRef:z.string().regex(/^workspace:[a-f0-9]{64}$/),inputManifestRef:z.string().regex(/^manifest:[a-f0-9]{64}$/),requestId:key,fileId:hash,beforeDigest:hash,afterDigest:hash,patchRef:z.string().regex(/^patch:[a-f0-9]{64}$/),commandRevision:z.number().int().min(0)}).strict();
 const patchFields=PatchProposalReceipt.omit({commandRevision:true}).shape;
-const faultKind=z.enum(runnerFailureModes),fence=z.number().int().positive().safe(),evidenceRef=z.string().regex(/^evidence:[a-f0-9]{64}$/);
+const faultKind=z.enum(runnerFailureModes),settlementKind=z.enum(runnerSettlementKinds),fence=z.number().int().positive().safe(),evidenceRef=z.string().regex(/^evidence:[a-f0-9]{64}$/);
 export const AdapterFailureCode=z.enum(['rpc_framing','rpc_transport','rpc_timeout','invalid_notification','provider_retry','provider_error','child_exit','native_stderr']);
 export const RpcFramingSubtype=z.enum([
  'invalid_json_line','malformed_envelope','invalid_request_id','invalid_response_id','unmatched_response_id',
@@ -36,13 +36,13 @@ export const RunLedgerCommand=z.discriminatedUnion('action',[
  z.object({...base,action:z.literal('recover_qa'),runId:key,reviewDigest:hash,sessionRef:z.string().regex(/^evidence:[a-f0-9]{64}$/),terminationEvidenceRef:z.string().regex(/^evidence:[a-f0-9]{64}$/)}).strict(),
  z.object({...base,action:z.literal('finish_run'),runId:key,outcome:z.enum(['completed','failed']),terminationEvidenceRef:z.string().regex(/^evidence:[a-f0-9]{64}$/),artifactManifestRef:z.string().regex(/^manifest:[a-f0-9]{64}$/)}).strict(),
  z.object({...base,action:z.literal('request_runner_fault'),runId:key,fence,kind:faultKind}).strict(),
- z.object({...base,action:z.literal('settle_runner_fault'),runId:key,fence,kind:faultKind,sessionRef:evidenceRef,terminationEvidenceRef:evidenceRef,failureEvidenceRef:evidenceRef,elapsedMilliseconds:z.number().int().nonnegative().safe(),reportedTokens:z.number().int().nonnegative().safe().nullable()}).strict(),
+ z.object({...base,action:z.literal('settle_runner_fault'),runId:key,fence,kind:settlementKind,sessionRef:evidenceRef,terminationEvidenceRef:evidenceRef,failureEvidenceRef:evidenceRef,elapsedMilliseconds:z.number().int().nonnegative().safe(),reportedTokens:z.number().int().nonnegative().safe().nullable()}).strict(),
  z.object({...base,action:z.literal('record_patch_proposal'),...patchFields}).strict(),
  z.object({...base,action:z.literal('record_vault_memory'),runId:key,result:RunVaultAudit}).strict(),
  z.object({...base,action:z.literal('ack_event'),eventId:hash}).strict(),
 ]);
 const parent=z.object({projectId:id,taskId:id,authorizationDigest:hash,budgetControl:BudgetControlSchema.optional(),budgetReaction:z.enum(['none','steer','constrain','stop']).optional(),limits:amount,consumed:observedAmount}).strict().superRefine((parent,ctx)=>{if((!parent.budgetControl&&(!amount.safeParse(parent.consumed).success||parent.budgetReaction!==undefined))||(parent.budgetControl?.hardStop===false&&parent.budgetReaction==='stop'))ctx.addIssue({code:'custom',message:'Strict parent consumption must retain historical numeric bounds.'});});
-const run=z.object({start:RunStart,fence:z.number().int().positive(),state:z.enum(['reserved','running','unknown','completed','failed','recovered']),usage:UsageRecord.nullable(),observedUsage:observations.optional(),sessionRef:evidenceRef.optional(),terminationEvidenceRef:evidenceRef.optional(),artifactManifestRef:z.string().regex(/^manifest:[a-f0-9]{64}$/).optional(),unknownReason:z.enum(['termination_unconfirmed','telemetry_unavailable','supervision_lost','budget_exceeded']).optional(),recoveryReviewDigest:hash.optional(),failureKind:faultKind.optional(),failureEvidenceRef:evidenceRef.optional(),faultRequestedAt:z.iso.datetime().optional(),adapterFailure:AdapterFailureDiagnostic.optional(),vaultMemory:RunVaultAudit.optional()}).strict();
+const run=z.object({start:RunStart,fence:z.number().int().positive(),state:z.enum(['reserved','running','unknown','completed','failed','recovered']),usage:UsageRecord.nullable(),observedUsage:observations.optional(),sessionRef:evidenceRef.optional(),terminationEvidenceRef:evidenceRef.optional(),artifactManifestRef:z.string().regex(/^manifest:[a-f0-9]{64}$/).optional(),unknownReason:z.enum(['termination_unconfirmed','telemetry_unavailable','supervision_lost','budget_exceeded']).optional(),recoveryReviewDigest:hash.optional(),failureKind:settlementKind.optional(),failureEvidenceRef:evidenceRef.optional(),faultRequestedAt:z.iso.datetime().optional(),adapterFailure:AdapterFailureDiagnostic.optional(),vaultMemory:RunVaultAudit.optional()}).strict();
 const event=z.object({id:hash,revision:z.number().int().positive(),projectId:id,taskId:id,runId:key.nullable(),kind:z.enum(['parent.registered','run.reserved','run.started','usage.recorded','run.unknown','run.finished','run.recovered','run.fault_requested','run.vault_memory','patch.proposed']),at:z.iso.datetime(),payloadDigest:hash,acknowledged:z.boolean()}).strict();
 export const RunLedgerState=z.object({version:z.literal(1),revision:z.number().int().min(0),fence:z.number().int().min(0),activeRunId:key.nullable(),parents:z.array(parent).max(128),runs:z.array(run).max(1024),outbox:z.array(event).max(4096),patchProposals:z.array(PatchProposalReceipt).max(4096).optional()}).strict();
 export type LedgerState=z.infer<typeof RunLedgerState>;
@@ -85,7 +85,8 @@ export function checkedRunLedger(input:unknown):LedgerState{
    if(!r.recoveryReviewDigest||!(isUnadmittedResearch(r)||recoveredAdmitted))throw Error();
   }else if(r.recoveryReviewDigest)throw Error();
   if(r.state!=='unknown'&&r.usage&&((budgetLimitEnabled(r.start.policy.budgetControl,'time')&&r.usage.elapsedMilliseconds>r.start.remaining.milliseconds)||(!observed(r)&&(r.usage.kind!=='measured'||r.usage.tokens!>r.start.remaining.tokens||r.usage.costMicrousd!>r.start.remaining.costMicrousd))))throw Error();
-  if(r.faultRequestedAt&&!r.failureKind)throw Error();
+  if(r.faultRequestedAt&&(!r.failureKind||!faultKind.safeParse(r.failureKind).success))throw Error();
+  if(r.failureKind==='declined_by_owner'&&(r.start.role!=='development'||r.state!=='failed'))throw Error();
   if(r.failureKind&&(!observed(r)||!r.sessionRef||r.state==='completed'||(r.state==='failed'&&!r.failureEvidenceRef)))throw Error();
   if(r.failureEvidenceRef&&(r.state!=='failed'||!r.failureKind||r.artifactManifestRef||r.failureEvidenceRef===r.terminationEvidenceRef||r.failureEvidenceRef===r.sessionRef||r.terminationEvidenceRef===r.sessionRef))throw Error();
   if(['completed','failed'].includes(r.state)&&(!r.terminationEvidenceRef||(!r.artifactManifestRef&&!r.failureEvidenceRef)||!r.usage||(!observed(r)&&r.usage.kind!=='measured')))throw Error();
@@ -96,7 +97,7 @@ export function checkedRunLedger(input:unknown):LedgerState{
  const requests=new Set<string>();
  for(const p of s.patchProposals??[]){
   const r=s.runs.find(r=>r.start.runId===p.runId),request=p.runId+'/'+p.requestId;
-  if(!r||r.state==='recovered'||requests.has(request)||p.commandRevision>=s.revision||r.start.projectId!==p.projectId||r.start.taskId!==p.taskId||r.start.workspaceRef!==p.workspaceRef||r.start.inputManifestRef!==p.inputManifestRef||r.start.role!=='development'||!r.start.policy.tools.includes('read_files')||!r.start.policy.tools.includes('edit_files'))throw Error();requests.add(request);
+  if(!r||requests.has(request)||p.commandRevision>=s.revision||r.start.projectId!==p.projectId||r.start.taskId!==p.taskId||r.start.workspaceRef!==p.workspaceRef||r.start.inputManifestRef!==p.inputManifestRef||r.start.role!=='development'||!r.start.policy.tools.includes('read_files')||!r.start.policy.tools.includes('edit_files'))throw Error();requests.add(request);
  }
  for(const e of s.outbox){if(events.has(e.id)||e.revision>s.revision||!parents.has(`${e.projectId}/${e.taskId}`)||(e.runId!==null&&!runs.has(e.runId)))throw Error();events.add(e.id);}
  return s;
@@ -123,8 +124,8 @@ function isAdmittedWithoutArtifact(run:LedgerState['runs'][number]){
 export function recoverableAdmittedRun(state:LedgerState,runId:string,role:'research'|'development'|'qa'){
  const run=state.runs.find(entry=>entry.start.runId===runId);
  if(state.activeRunId!==runId||!run||run.state!=='unknown'||run.unknownReason!=='telemetry_unavailable'||
-  run.start.role!==role||!isAdmittedWithoutArtifact(run)||run.terminationEvidenceRef||state.patchProposals?.some(p=>p.runId===runId)){
-  throw new RunLedgerError('Recovery requires the exact admitted reservation, confirmed termination and no recorded patch. Development and QA require reported usage.');
+  run.start.role!==role||!isAdmittedWithoutArtifact(run)||run.terminationEvidenceRef||(role!=='development'&&state.patchProposals?.some(p=>p.runId===runId))){
+  throw new RunLedgerError('Recovery requires the exact admitted reservation without a published artifact and confirmed termination. Only Development can retain recorded patches. Development and QA require reported usage.');
  }
  return run;
 }
@@ -193,6 +194,7 @@ export function applyRunLedgerCommand(previous:LedgerState,command:LedgerCommand
    r.failureKind=command.kind;r.faultRequestedAt=at;kind='run.fault_requested';
   }else if(command.action==='settle_runner_fault'){
    if(r.fence!==command.fence||r.state!=='running'||!observed(r)||r.sessionRef!==command.sessionRef||(r.failureKind&&r.failureKind!==command.kind))throw new RunLedgerError('Fault settlement requires the exact active observational run and session.');
+   if(command.kind==='declined_by_owner'&&r.start.role!=='development')throw new RunLedgerError('Only Development can settle an owner-declined check.');
    const elapsedMilliseconds=Math.max(command.elapsedMilliseconds,r.usage?.elapsedMilliseconds??0);
    const prior=r.observedUsage??{tokens:{reported:null,estimated:null},costMicrousd:{reported:null,estimated:null}};
    if(command.reportedTokens!==null)prior.tokens.reported=Math.max(prior.tokens.reported??0,command.reportedTokens);

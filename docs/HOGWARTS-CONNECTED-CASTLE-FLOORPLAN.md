@@ -115,6 +115,30 @@ Build `C-4JfOKPnVD0UwAQ0QtE1` is staged in `tmp/castle-restricted-stage`. Sevent
 
 The approved threshold build now serves port 3000. Rollback build `o5ldgvddmOUaa8Ep-3kwj` is retained at `tmp/castle-restricted-release-rollback`. The threshold deep link returned HTTP 200, and the anonymous handoff API returned 401 with private, no-store caching. Live Chrome verified the movement limit, owner Library link, and focus return.
 
+### Connected-castle Three.js Library review
+
+- [x] Owner approved the connected-castle Three.js Library treatment and prototype rig motion on build mmuOxlEyfdFXZQnuLtXH1. [Live Library](http://127.0.0.1:3000/hogwarts?room=library) · [Approved standalone Great Hall](HOGWARTS-GREAT-HALL-DESIGN-REVIEW.md#threejs-detail-pass) · [Approved connected Great Hall](HOGWARTS-GREAT-HALL-DESIGN-REVIEW.md#connected-castle-great-hall-review)
+
+### December 12 Gemini HUD restoration
+
+The castle opens on the Great Hall in a full-width viewport. The dark top bar, room card, character inspector, and three-row control dock follow the Gemini prototype. Narrow screens place the dock and cards below the shorter scene so controls and nameplates retain 44 px targets. The `H` key hides and restores all three panels. Handoff, laptop-offline, and availability simulations stay in the browser. The inspector's saved handoff still uses the existing owner-authenticated action. The room occupancy panel displays unknown intervals where no telemetry is available. [Gemini prototype](https://github.com/d-Lucx/Bej_Hub_Gemini)
+
+| Paired hardware Chrome | 1440 px | 390 px |
+| --- | --- | --- |
+| Dark unified navigation, room card, inspector, dock, and `H` hide/restore | Pass | Pass |
+| Horizontal page overflow and controls below 44 × 44 px | 0 / 0 | 0 / 0 |
+| Initial reduced-motion pause | Pass | Pass |
+| Cold-load CLS | 0.00162 | 0.00032 |
+| Console errors, uncaught errors, failed requests | 0 / 0 / 0 | 0 / 0 / 0 |
+
+The castle roster test verifies nine distinct Weasley labels, from `A. Weasley` through `Gi. Weasley` for Ginny and `G. Weasley` for George. Both browser widths showed only distinct initial-prefixed labels for the Weasleys visible in the Great Hall frame. Core TypeScript, isolated web TypeScript, and the production build passed. The staging session was revoked and port `3199` was released.
+
+Live Hub PID `5968` serves build `eHBLDw-8uCZZpW4qtEci7` on port `3000`. The `tmp/hud-v2-release-rollback` archive contains the previous build `mmuOxlEyfdFXZQnuLtXH1`, with 417 files and matching `BUILD_ID` SHA-256 `c2d472db0e403e5494c56b235990a53492d937048b550b1e7071da55bdd9b83b`. All five Hogwarts pages and compiled JS/CSS returned HTTP `200`. Anonymous task evidence, Research launch, Operator, and heartbeat returned HTTP `401` with `Cache-Control: private, no-store`. Secretary PID `2440`, ledger `562` with `no_lock`, registry `40`, and the saved heartbeat and Discord reader lock metadata remained intact during promotion.
+
+The public live Chrome rerun measured CLS `0` and zero console, page, or request errors at both widths. The focused castle, heartbeat, and office tests passed `19/19`. The broader run with LocalAppData scratch passed 544 of 546 tests. The Operator test that read production heartbeat state at repository root passed from a clean working directory. The Windows Development/QA recovered-retry fixture timed out at 180 seconds in both the broader run and its isolated rerun.
+
+The approval covers the Library art, visible threshold, camera controls, and verified manual pause. Other rooms, connected-route acceptance, Restricted Section access enforcement, and final illustrated character frames remain open.
+
 ### Transfiguration Classroom
 
 A branch from the Teaching Landing connects the Library route to a classroom with tall windows, rows of desks, and a demonstration desk. The wiki’s room description and image gallery provide references for the furnishings. Its description places Classroom 1B off the Middle Courtyard. Bej Hub places it on the Teaching Floor to follow the approved adapted layout. The scene uses original pixel art at the Great Hall concept scale. [Classroom 1B](https://harrypotter.fandom.com/wiki/Classroom_1B) · [Classroom image gallery](https://harrypotter.fandom.com/wiki/Category:Images_of_Classroom_1B)

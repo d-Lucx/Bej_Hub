@@ -37,6 +37,14 @@ async function postOperator<T>(body: Record<string, unknown>, signal?: AbortSign
   return payload as T;
 }
 
+async function postApprovedOperator<T>(command: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
+  const { actionApprovalId, approvalDigest } = await postOperator<{ actionApprovalId: string; approvalDigest: string }>(
+    { action: 'preview_action_approval', command }, signal,
+  );
+  if (!actionApprovalId || !approvalDigest) throw new Error('Operator approval preview is unavailable.');
+  return postOperator<T>({ ...command, actionApprovalId, approvalDigest }, signal);
+}
+
 export async function loadOperatorSnapshot(signal?: AbortSignal): Promise<OperatorSnapshot> {
   const res = await fetch('/api/hogwarts/operator', {
     method: 'GET',
@@ -56,7 +64,7 @@ export function previewAdmissionChange(direction: 'pause' | 'resume', signal?: A
 
 export function confirmAdmissionChange(preview: AdmissionPreview, confirmed: boolean, signal?: AbortSignal) {
   if (!confirmed) throw new Error('Explicit confirmation is required before changing worker admission.');
-  return postOperator<{ state: 'open' | 'paused'; revision: number; replayed: boolean }>(
+  return postApprovedOperator<{ state: 'open' | 'paused'; revision: number; replayed: boolean }>(
     { action: 'apply_admission', direction: preview.action, approvedDigest: preview.digest },
     signal,
   );
@@ -71,14 +79,14 @@ export function submitEmergencyStop(
   if (!confirmed || !digest) {
     throw new Error('Explicit emergency stop confirmation against the current review digest is required.');
   }
-  return postOperator<{ status: string; replayed: boolean; stopState: string }>(
+  return postApprovedOperator<{ status: string; replayed: boolean; stopState: string }>(
     { action: 'request_emergency_stop', runId: target.runId, fence: target.fence, digest },
     signal,
   );
 }
 
 export function seedRosterAgents(signal?: AbortSignal) {
-  return postOperator<{ roster: OperatorSnapshot['roster'] }>({ action: 'seed_roster' }, signal);
+  return postApprovedOperator<{ roster: OperatorSnapshot['roster'] }>({ action: 'seed_roster' }, signal);
 }
 
 export function submitAgentStatusChange(
@@ -88,7 +96,7 @@ export function submitAgentStatusChange(
   idempotencyKey: string,
   signal?: AbortSignal,
 ) {
-  return postOperator<{ replayed: boolean; roster: OperatorSnapshot['roster'] }>(
+  return postApprovedOperator<{ replayed: boolean; roster: OperatorSnapshot['roster'] }>(
     { action: 'change_agent_status', operation, agentId, expectedRevision, idempotencyKey },
     signal,
   );
@@ -101,7 +109,7 @@ export function submitAgentTaskReassignment(
   idempotencyKey: string,
   signal?: AbortSignal,
 ) {
-  return postOperator<{ replayed: boolean; roster: OperatorSnapshot['roster'] }>(
+  return postApprovedOperator<{ replayed: boolean; roster: OperatorSnapshot['roster'] }>(
     { action: 'reassign_agent_task', agentId, currentTask, expectedRevision, idempotencyKey },
     signal,
   );
@@ -113,7 +121,7 @@ export function previewQaAck(sourceEventRevision: number, signal?: AbortSignal) 
 
 export function confirmQaAck(preview: QaAckPreview, confirmed: boolean, signal?: AbortSignal) {
   if (!confirmed) throw new Error('Explicit confirmation is required to acknowledge a QA inbox handoff.');
-  return postOperator<{ acknowledgedAt: string }>(
+  return postApprovedOperator<{ acknowledgedAt: string }>(
     { action: 'apply_qa_ack', eventId: preview.eventId, approvedDigest: preview.digest },
     signal,
   );
@@ -132,7 +140,7 @@ export function submitCreateTemporaryTeam(
   },
   signal?: AbortSignal,
 ) {
-  return postOperator<{ replayed: boolean; temporaryTeams: OperatorSnapshot['temporaryTeams'] }>(
+  return postApprovedOperator<{ replayed: boolean; temporaryTeams: OperatorSnapshot['temporaryTeams'] }>(
     { action: 'create_temporary_team', ...input },
     signal,
   );
@@ -144,7 +152,7 @@ export function submitArchiveTemporaryTeam(
   idempotencyKey: string,
   signal?: AbortSignal,
 ) {
-  return postOperator<{ replayed: boolean; temporaryTeams: OperatorSnapshot['temporaryTeams'] }>(
+  return postApprovedOperator<{ replayed: boolean; temporaryTeams: OperatorSnapshot['temporaryTeams'] }>(
     { action: 'archive_temporary_team', teamId, expectedRevision, idempotencyKey },
     signal,
   );
@@ -155,7 +163,7 @@ export function submitCleanupTemporaryTeams(
   idempotencyKey: string,
   signal?: AbortSignal,
 ) {
-  return postOperator<{ replayed: boolean; temporaryTeams: OperatorSnapshot['temporaryTeams'] }>(
+  return postApprovedOperator<{ replayed: boolean; temporaryTeams: OperatorSnapshot['temporaryTeams'] }>(
     { action: 'cleanup_expired_teams', expectedRevision, idempotencyKey },
     signal,
   );
@@ -167,7 +175,7 @@ export function submitReconcileDiscordOutbox(
   receiptDigest: string,
   signal?: AbortSignal,
 ) {
-  return postOperator<{ discordOutbox: OperatorSnapshot['discordOutbox'] }>(
+  return postApprovedOperator<{ discordOutbox: OperatorSnapshot['discordOutbox'] }>(
     { action: 'reconcile_discord_outbox', idempotencyKey, resolution, receiptDigest },
     signal,
   );
@@ -381,7 +389,7 @@ export default function OperatorConsole({ initial }: { initial: OperatorSnapshot
         {snap.parentBudgets.length === 0 ? (
           <p className="hw-fine">No observational parent tasks recorded yet.</p>
         ) : (
-          <div className="hw-table-scroll">
+          <div className="hw-table-scroll" tabIndex={0} role="region" aria-labelledby="op-budget-heading">
             <table className="hw-op-table">
               <thead>
                 <tr>
@@ -501,7 +509,7 @@ export default function OperatorConsole({ initial }: { initial: OperatorSnapshot
           </div>
         ) : (
           <>
-            <div className="hw-table-scroll">
+            <div className="hw-table-scroll" tabIndex={0} role="region" aria-labelledby="op-roster-heading">
               <table className="hw-op-table">
                 <thead>
                   <tr>
@@ -706,7 +714,7 @@ export default function OperatorConsole({ initial }: { initial: OperatorSnapshot
           </div>
           <span className="hw-pill">{snap.engines.length} ENGINES</span>
         </div>
-        <div className="hw-table-scroll">
+        <div className="hw-table-scroll" tabIndex={0} role="region" aria-labelledby="op-engines-heading">
           <table className="hw-op-table">
             <thead>
               <tr>
@@ -753,7 +761,7 @@ export default function OperatorConsole({ initial }: { initial: OperatorSnapshot
         {!(snap.runHistory?.length) ? (
           <p className="hw-fine">No run ledger history loaded yet.</p>
         ) : (
-          <div className="hw-table-scroll">
+          <div className="hw-table-scroll" tabIndex={0} role="region" aria-labelledby="op-trophy-heading">
             <table className="hw-op-table">
               <thead>
                 <tr>
@@ -961,7 +969,7 @@ export default function OperatorConsole({ initial }: { initial: OperatorSnapshot
         {!(snap.temporaryTeams?.teams?.length) ? (
           <p className="hw-fine">No temporary Room-of-Requirement teams active.</p>
         ) : (
-          <div className="hw-table-scroll">
+          <div className="hw-table-scroll" tabIndex={0} role="region" aria-labelledby="op-requirement-heading">
             <table className="hw-op-table">
               <thead>
                 <tr>
@@ -1041,7 +1049,7 @@ export default function OperatorConsole({ initial }: { initial: OperatorSnapshot
         ) : !snap.discordOutbox.entries.length ? (
           <p className="hw-fine">No Discord outbox delivery entries recorded.</p>
         ) : (
-          <div className="hw-table-scroll">
+          <div className="hw-table-scroll" tabIndex={0} role="region" aria-labelledby="op-discord-outbox-heading">
             <table className="hw-op-table">
               <thead>
                 <tr>
@@ -1122,7 +1130,7 @@ export default function OperatorConsole({ initial }: { initial: OperatorSnapshot
           </div>
           <span className="hw-pill">{(snap.castleRooms ?? []).length} ROOMS</span>
         </div>
-        <div className="hw-table-scroll">
+        <div className="hw-table-scroll" tabIndex={0} role="region" aria-labelledby="op-castle-heading">
           <table className="hw-op-table">
             <thead>
               <tr>

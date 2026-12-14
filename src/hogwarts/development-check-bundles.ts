@@ -4,6 +4,7 @@ import {lstat,mkdir,mkdtemp,open,readdir,realpath,rename} from 'node:fs/promises
 import {dirname,isAbsolute,join,relative,resolve,sep} from 'node:path';
 import {z} from 'zod';
 import {hostedOffice} from './connection.ts';
+import {vaultMemoryCheckSupportPaths} from './development-checks.ts';
 import {readDevelopmentCheckRegistration} from './development-check-registration.ts';
 import {verifyDevelopmentWorkspace} from './development-workspace.ts';
 import {ownerDirectory} from './local-owner.ts';
@@ -202,6 +203,23 @@ export async function publishDevelopmentCheckBundle(source:string,input:{kind:Bu
 }
 
 /** Supply actual verified bundle pins to the fixed check registry without running a tool. */
+/** Verify a separately approved immutable support bundle before reviewing the launch. */
+export async function verifyVaultMemoryCheckBundles(supportRef:string,dependencyRef:string,sealedPaths:readonly string[],options:BundleOptions){
+ const {owner,store}=roots(options);
+ if(!/^check-support:[a-f0-9]{64}$/.test(supportRef)||!/^check-dependencies:[a-f0-9]{64}$/.test(dependencyRef))throw refused();
+ await exactDirectory(store);
+ await assertWindowsLaunchPrivacy([owner,store]);
+ const [{manifest},{manifest:dependencies}]=await Promise.all([
+  inspect(join(store,supportRef.replace(':','-')),supportRef),
+  inspect(join(store,dependencyRef.replace(':','-')),dependencyRef),
+ ]);
+ if(!['runtime/node.exe','node_modules/zod/index.js'].every(path=>dependencies.files.some(file=>file.path===path)))throw refused();
+ const paths=new Set(manifest.files.map(file=>file.path.toLowerCase()));
+ const sealed=sealedPaths.map(path=>path.toLowerCase());
+ if(paths.size!==vaultMemoryCheckSupportPaths.length||!vaultMemoryCheckSupportPaths.every(path=>paths.has(path))||
+  [...paths].some(path=>sealed.some(input=>path===input||path.startsWith(input+'/')||input.startsWith(path+'/'))))throw refused();
+}
+
 export function createDevelopmentCheckInputVerifier(input:CheckInputs,options:WorkspaceOptions){
  const snapshot=structuredClone(input);
  return async (selection:CheckSelection)=>{
@@ -222,6 +240,7 @@ async function resolveCheckInputs(snapshot:CheckInputs,selection:CheckSelection,
  const dependencies=await inspect(join(store,snapshot.dependencyRef.replace(':','-')),snapshot.dependencyRef);
  const checkEntries=new Map([
   ['attention-focused-tests','node_modules/zod/index.js'],
+  ['hogwarts-vault-memory','node_modules/zod/index.js'],
   ['production-build','node_modules/next/dist/bin/next'],
   ['core-typecheck','node_modules/typescript/bin/tsc'],
   ['web-typecheck','node_modules/typescript/bin/tsc']
@@ -229,6 +248,9 @@ async function resolveCheckInputs(snapshot:CheckInputs,selection:CheckSelection,
  const checkEntry=checkEntries.get(selection.checkId);
  const node=dependencies.manifest.files.find(file=>file.path==='runtime/node.exe');
  if(!node||!checkEntry||!dependencies.manifest.files.some(file=>file.path===checkEntry))throw refused();
+ if(selection.checkId==='hogwarts-vault-memory'&&
+  (support.manifest.files.length!==vaultMemoryCheckSupportPaths.length||
+   !vaultMemoryCheckSupportPaths.every(path=>support.manifest.files.some(file=>file.path===path))))throw refused();
  const occupied=new Set(candidate.revision.files.map(file=>file.path.toLowerCase()));
  if(support.manifest.files.some(file=>{
   const path=file.path.toLowerCase();

@@ -1,15 +1,16 @@
 import {writeFile} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import {isAbsolute,join,resolve} from 'node:path';
+import {supportsDifferentialResearch} from '../src/hogwarts/pilot-review.ts';
 import {prepareResearchCandidateStorage,reviewResearchCandidate,storeResearchCandidate,researchCandidateMarkdown,probeApprovedResearchCandidate,type ResearchCandidateOptions} from '../src/hogwarts/research-candidate.ts';
 const args=process.argv.slice(2),mode=args.shift();
 if(!['prepare','probe'].includes(mode??'')||args.length%2!==0)throw Error('Use prepare --executable <canonical codex.exe>, or probe --executable <path> --reviewed-digest <approved candidate SHA-256>.');
 const values=new Map<string,string>();for(let i=0;i<args.length;i+=2){if(!['--executable','--reviewed-digest','--purpose','--loopback-proof','--retry-expired-registration'].includes(args[i])||values.has(args[i])||!args[i+1])throw Error('Unsupported candidate argument.');values.set(args[i],args[i+1]);}
 const executable=values.get('--executable');if(!executable||!isAbsolute(executable)||resolve(executable)!==executable||!executable.toLowerCase().endsWith('.exe'))throw Error('A canonical installed native Codex executable is required.');
 const purpose=values.get('--purpose');
-if(purpose!==undefined&&purpose!=='worker-inspection'&&purpose!=='worker-binding'&&purpose!=='queue-intent'&&purpose!=='emergency-stop-live'&&purpose!=='stale-input-approval-regression'&&purpose!=='live-lesson-retrieval')throw Error('Unsupported Research candidate purpose.');
+if(purpose!==undefined&&purpose!=='worker-inspection'&&!supportsDifferentialResearch(purpose))throw Error('Unsupported Research candidate purpose.');
 const proof=values.get('--loopback-proof');
-if(proof!==undefined&&(proof!=='differential'||(purpose!=='worker-binding'&&purpose!=='queue-intent'&&purpose!=='emergency-stop-live'&&purpose!=='stale-input-approval-regression'&&purpose!=='live-lesson-retrieval')))throw Error('Unsupported loopback proof mode.');
+if(proof!==undefined&&(proof!=='differential'||!supportsDifferentialResearch(purpose)))throw Error('Unsupported loopback proof mode.');
 const retryExpiredRegistration=values.get('--retry-expired-registration');
 const options:ResearchCandidateOptions={executable,purpose,windowsLoopbackComparison:proof==='differential'?true:undefined,retryExpiredRegistration,authFile:join(process.env.CODEX_HOME||join(homedir(),'.codex'),'auth.json')};
 const pilotName=purpose?.toUpperCase()??'RESEARCH';

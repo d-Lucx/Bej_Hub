@@ -12,7 +12,7 @@ import {assertExecutionMigration} from './execution-migration.ts';
 import {startWorkerHeartbeat} from './worker-heartbeat.ts';
 import {readWorkerAdmission} from './worker-admission.ts';
 import {findWorkerStopRequest,type WorkerStopSettlement} from './worker-stop.ts';
-import {RunnerFaultError,type RunnerFailureMode} from '../lib/hogwarts/runner-failure.ts';
+import {RunnerFaultError,type RunnerSettlementKind} from '../lib/hogwarts/runner-failure.ts';
 import {ProjectError} from './project-contracts.ts';
 
 export type BudgetReaction='none'|'steer'|'constrain'|'stop';
@@ -30,7 +30,7 @@ export type ExecutionAccounting={
  authorize:(run:RunStartRecord,approval:ExecutionApproval,parentApproval:ExecutionApproval)=>boolean;
  sample:(run:RunStartRecord)=>Promise<unknown>;
  collect:(run:RunStartRecord)=>Promise<{usage:unknown;terminationEvidenceRef:string;artifactManifestRef:string}>;
- collectFault?:(run:RunStartRecord,kind:RunnerFailureMode)=>Promise<{evidenceRef:string;terminationEvidenceRef:string;reportedTokens?:number|null}>;
+ collectFault?:(run:RunStartRecord,kind:RunnerSettlementKind)=>Promise<{evidenceRef:string;terminationEvidenceRef:string;reportedTokens?:number|null}>;
  /** First redacted adapter failure, available after the matching native receipt is published. */
  failureDiagnostic?:()=>AdapterFailureDiagnostic|undefined;
  /** Controller-only follow-up after durable settlement, while the worker lease is still held. */
@@ -43,7 +43,7 @@ type Options<T>={
  loadTask:()=>Promise<{id:string;projectId:string;workState?:TaskWorkState;coordination?:{dependencies:string[]};dependencyBlockers?:string[];executionApproval?:ExecutionApproval;development:{revision:number}[]}>;
  capabilities:AdapterCapabilities;verifyInputs?:(approval:ExecutionApproval)=>Promise<void>;accounting?:ExecutionAccounting;
  run:(policy:ExecutionPolicy,signal:AbortSignal)=>Promise<{terminated:boolean;value:T}>;
- terminate:(fault?:RunnerFailureMode)=>Promise<boolean>;now?:()=>Date;signal?:AbortSignal;
+ terminate:(fault?:RunnerSettlementKind)=>Promise<boolean>;now?:()=>Date;signal?:AbortSignal;
  /** Controller-owned monotonic clock; override only for deterministic synthetic tests. */
  monotonicNow?:()=>number;
 };
@@ -217,7 +217,7 @@ export async function executeApprovedTask<T>(options:Options<T>):Promise<T>{
    try{confirmed=await Promise.race([options.terminate(fault),new Promise<boolean>(resolve=>{stopTimer=setTimeout(()=>resolve(false),10000);})]);if(confirmed)stoppedAt=monotonic();}catch{confirmed=false;}finally{if(stopTimer)clearTimeout(stopTimer);}
   }
   await polling;
-  let settledFault:RunnerFailureMode|undefined;
+  let settledFault:RunnerSettlementKind|undefined;
   if(reserved&&confirmed&&accounting.collectFault){
    try{await locked(async()=>{
     const state=await readRunLedger({directory:ledgerDirectory});

@@ -1,6 +1,7 @@
 import { privateResponse } from './access.ts';
 import { hostedOffice } from './connection.ts';
 import { readHistoricalEvidence } from './historical-evidence.ts';
+import { readOfficeActivity, readOfficeRunLog } from './office-activity.ts';
 import { localOwnerAccess, trustedLocal } from './local-owner.ts';
 import { matchQueueIntentRun, readQueueIntents } from './queue-intents.ts';
 import type { LedgerState } from './run-ledger-contracts.ts';
@@ -45,17 +46,31 @@ async function queueMatches(projectId: string, taskId: string): Promise<QueuedRu
 const id = /^[a-f0-9]{24}$/;
 
 export function createTaskEvidenceHandler({ local = () => !hostedOffice(), access = localOwnerAccess,
-  read = readHistoricalEvidence, readQueuedRuns = queueMatches }: { local?: () => boolean;
+  read = readHistoricalEvidence, readQueuedRuns = queueMatches, activity = readOfficeActivity, log = readOfficeRunLog }: { local?: () => boolean;
     access?: (request: Request) => Promise<boolean>; read?: typeof readHistoricalEvidence;
-    readQueuedRuns?: typeof queueMatches } = {}) {
+    readQueuedRuns?: typeof queueMatches; activity?: typeof readOfficeActivity; log?: typeof readOfficeRunLog } = {}) {
   return async (request: Request) => {
     if (!local() || !trustedLocal(request)) return privateResponse({ error: 'Available in the local office only.' }, 403);
     const reconnect = () => privateResponse({ error: 'Connect your local owner session.' }, 401);
     try {
       if (!await access(request)) return reconnect();
       const query = new URL(request.url).searchParams;
+      if (query.size === 1 && query.get('view') === 'office') {
+        const snapshot = await activity(() => access(request));
+        return await access(request) ? privateResponse(snapshot) : reconnect();
+      }
       const projectId = query.get('projectId') ?? '';
       const taskId = query.get('taskId') ?? '';
+      if (query.get('view') === 'run-log') {
+        const runId = query.get('runId');
+        if (query.size !== (runId ? 4 : 3) || !id.test(projectId) || !id.test(taskId) ||
+            (runId !== null && !/^[A-Za-z0-9_-]{12,128}$/.test(runId))) {
+          return privateResponse({ error: 'Select one saved task or run.' }, 400);
+        }
+        const result = await log(projectId, taskId, runId, () => access(request));
+        if (!await access(request)) return reconnect();
+        return result ? privateResponse(result) : privateResponse({ error: 'This run is unavailable.' }, 404);
+      }
       if (query.size !== 2 || !id.test(projectId) || !id.test(taskId)) {
         return privateResponse({ error: 'Select one saved project task.' }, 400);
       }

@@ -1,20 +1,21 @@
+import {RunnerFaultError} from '../lib/hogwarts/runner-failure.ts';
 import {z} from 'zod';
 import {executionFileId} from './execution-read-broker.ts';
 import type {ExecutionInputManifest} from './execution-input-contracts.ts';
-import type {DevelopmentReview} from './development-review.ts';
+import {selectedDevelopmentCheck,type DevelopmentReview} from './development-review.ts';
 import type {DevelopmentCheckReview} from './development-checks.ts';
 import {executeDevelopmentWorker,type createDevelopmentWorkerCheck} from './development-worker-check.ts';
 import {ExactTextEdits,type createExecutionPatchPreparer} from './execution-patch-broker.ts';
 import type {createExecutionArtifactStore,DevelopmentChangeSetInput} from './execution-artifact-store.ts';
 import {RunStart} from './runtime-protocol.ts';
 import {ledgerDigest} from './run-ledger-contracts.ts';
-import {applySteerAdvisory,codexReadToolSchema,createCodexControllerSession,createCodexReadHandler,isBudgetConstrained,type CodexResearchOptions} from './codex-research-adapter.ts';
+import {applySteerAdvisory,codexReadToolSchema,createCodexControllerSession,createCodexReadHandler,isBudgetConstrained,type CodexResearchOptions,type CodexToolContext} from './codex-research-adapter.ts';
 
 type Checks=Pick<ReturnType<typeof createDevelopmentWorkerCheck>,'prepare'|'execute'>;
 type Options=Omit<CodexResearchOptions,'store'>&{
  input:ExecutionInputManifest;review:DevelopmentReview;
  patchBroker:Pick<ReturnType<typeof createExecutionPatchPreparer>,'preparePatch'>;
- /** Return the exact owner-approved registration, or null while the review is pending. */
+ /** Return the exact owner-approved registration, or null when the owner declines. */
  registrationFor:(review:DevelopmentCheckReview,signal:AbortSignal)=>Promise<string|null>;
  store:Omit<CodexResearchOptions['store'],'publishResearch'>&Pick<ReturnType<typeof createExecutionArtifactStore>,'publishChangeSet'>;
 };
@@ -40,6 +41,7 @@ export function createCodexDevelopmentAdapter(options:Options){
   input.taskRevision!==run.taskRevision||run.inputManifestRef!=='manifest:'+input.digest||
   run.briefRef!=='brief:'+ledgerDigest(options.context.brief)||
   input.files.length!==review.baseline.files.length||run.policy.allowedPaths.length!==input.files.length)throw refused();
+ const checkId=selectedDevelopmentCheck(review);
  const editable=new Map<string,string>();
  for(const file of input.files){
   const reviewed=review.baseline.files.find(entry=>entry.path===file.path);
@@ -50,12 +52,36 @@ export function createCodexDevelopmentAdapter(options:Options){
  const {credential,grantRef}=options;
  const read=createCodexReadHandler({...options,run});
  const patches=new Map<string,string>();
- let checks:Checks|undefined,checkRequested=false,lastCheck:DevelopmentChangeSetInput['check']|undefined;
+ let checks:Checks|undefined,checkRequested=false,checkDeclined=false,lastCheck:DevelopmentChangeSetInput['check']|undefined;
+ async function runCheck({signal,authorize,budgetReaction}:Pick<CodexToolContext,'signal'|'authorize'|'budgetReaction'>){
+  if(!checks||!patches.size||lastCheck)return {success:false,text:'Check request denied.'};
+  if(checkDeclined)return {success:false,text:JSON.stringify({outcome:'declined_by_owner'})};
+  checkRequested=true;
+  const draft=await checks.prepare([...patches.values()]);
+  if(draft.checkId!==checkId)throw refused();
+  await authorize();
+  const registrationRef=await options.registrationFor(draft,signal);
+  signal.throwIfAborted();await authorize();
+  if(!registrationRef){
+   checkDeclined=true;
+   return {success:false,text:JSON.stringify({outcome:'declined_by_owner'})};
+  }
+  if(registrationRef!=='check-registration:'+draft.digest)throw refused();
+  const result=await checks.execute(registrationRef);
+  await authorize();
+  if(!result.publishable||!result.stdout||!result.stderr||!result.evidence.completion.confirmed||
+   result.evidence.completion.activeProcesses!==0||result.evidence.candidateRef!==draft.candidateRef||
+   result.evidence.registrationRef!==registrationRef||result.evidence.checkId!==checkId||
+   result.evidenceDigest!==ledgerDigest(result.evidence))throw refused();
+  lastCheck={evidence:structuredClone(result.evidence),evidenceDigest:result.evidenceDigest,
+   stdout:Buffer.from(result.stdout),stderr:Buffer.from(result.stderr)};
+  return applySteerAdvisory({success:result.evidence.outcome==='passed',text:`Development check outcome: ${result.evidence.outcome}.`},budgetReaction);
+ }
  const bridge=createCodexControllerSession({...options,run},{
   role:'development',
   retryReads:value=>Tool.safeParse(value).data?.operation==='read_file',
   instructions:'Use only bej_hub_tool with the fileId and SHA-256 listed in the brief. Read the relevant sealed file, then call prepare_patch with edits, an array of {find, replace} text pairs. Copy each find span exactly from the source, with enough context for one unique match. The controller applies the pairs in order and accepts one successful proposal per editable file. You may correct a rejected edit and retry with a new call. After the needed proposals succeed, call run_check to request owner review. Summarize the actual patch and check results.',
-  description:'Read an approved input, propose exact text changes to an editable file, or request the fixed attention check.',
+  description:'Read an approved input, propose exact text changes to an editable file, or request the fixed scope-bound check.',
   schema:{type:'object',additionalProperties:false,required:['operation'],properties:{
    ...codexReadToolSchema.properties,operation:{enum:['read_file','prepare_patch','run_check']},
    edits:{type:'array',minItems:1,maxItems:12,items:{type:'object',additionalProperties:false,required:['find','replace'],
@@ -81,23 +107,12 @@ export function createCodexDevelopmentAdapter(options:Options){
     patches.set(args.fileId,result.patchRef);
     return applySteerAdvisory({success:true,text:`Patch proposed. ${result.patchRef}`},budgetReaction);
    }
-   if(!checks||!patches.size||lastCheck)return {success:false,text:'Check request denied.'};
-   checkRequested=true;
-   const draft=await checks.prepare([...patches.values()]);
-   await authorize();
-   const registrationRef=await options.registrationFor(draft,signal);
-   signal.throwIfAborted();await authorize();
-   if(!registrationRef)return {success:false,text:'The exact candidate check registration is awaiting owner approval.'};
-   if(registrationRef!=='check-registration:'+draft.digest)throw refused();
-   const result=await checks.execute(registrationRef);
-   await authorize();
-   if(!result.publishable||!result.stdout||!result.stderr||!result.evidence.completion.confirmed||
-    result.evidence.completion.activeProcesses!==0||result.evidence.candidateRef!==draft.candidateRef||
-    result.evidence.registrationRef!==registrationRef||result.evidence.checkId!=='attention-focused-tests'||
-    result.evidenceDigest!==ledgerDigest(result.evidence))throw refused();
-   lastCheck={evidence:structuredClone(result.evidence),evidenceDigest:result.evidenceDigest,
-    stdout:Buffer.from(result.stdout),stderr:Buffer.from(result.stderr)};
-   return applySteerAdvisory({success:result.evidence.outcome==='passed',text:`Attention check outcome: ${result.evidence.outcome}.`},budgetReaction);
+   return runCheck({signal,authorize,budgetReaction});
+  },
+  async beforePublish(context){
+   if(options.settleIncompleteRun&&!checkRequested&&patches.size)await runCheck(context);
+   if(checkDeclined)throw new RunnerFaultError('declined_by_owner');
+   if(options.settleIncompleteRun&&!lastCheck)throw new RunnerFaultError('incomplete_run');
   },
   publish(summary,sessionRef,terminationRef){
    if(!lastCheck||!patches.size)throw refused();

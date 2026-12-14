@@ -1,3 +1,4 @@
+import { consumeAdmissionCardApproval, previewAdmissionCardApproval } from '../src/hogwarts/admission-action-approval.ts';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -47,7 +48,7 @@ const queue=(directory:string,id:string,event:DiscordDeliveryEvent,now=active)=>
 test('owner and channel restrictions close both the web and button boundary before a decision',()=>fixture(async directory=>{
   const card=await issueAdmissionCard('pause',false,{directory,authorize:auth});
   const local=createDiscordCommandHandlers({directory,authorize:async()=>false});
-  const payload={operation:'decide_admission',id:card.id,digest:card.digest,decision:'approve'};
+  const payload={operation:'decide_admission',id:card.id,digest:card.digest,decision:'approve',approvalDigest:previewAdmissionCardApproval(card,'approve','hub').digest};
   assert.equal((await local.POST(request(payload,{spoof:true}))).status,403);
   const paired=createDiscordCommandHandlers({directory,authorize:auth});
   assert.equal((await paired.POST(request(payload,{crossOrigin:true}))).status,403);
@@ -71,7 +72,7 @@ test('a Discord click and web approval consume one record in a single admission 
   const card=await issueAdmissionCard('pause',false,{directory,authorize:auth});
   const web=createDiscordCommandHandlers({directory,authorize:auth});
   const messages:string[]=[];
-  const button=createOfficeApprovalButtonHandler(settings,(value,authorize)=>decideAdmissionCard(value,{directory,authorize}));
+  const button=createOfficeApprovalButtonHandler(settings,(value,authorize)=>consumeAdmissionCardApproval(value,{directory,authorize,actorSource:'discord'}));
   const body={operation:'decide_admission',id:card.id,digest:card.digest,decision:'approve'};
   const [webResult]=await Promise.all([web.POST(request(body)),button(interaction(card.id,'deny',messages))]);
   const decision=readAdmissionCards(directory)[0].status;

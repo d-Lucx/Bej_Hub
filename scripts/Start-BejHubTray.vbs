@@ -9,9 +9,15 @@ command = """" & powershell & """ -NoLogo -NoProfile -NonInteractive -STA -Windo
 checkOnly = False
 If WScript.Arguments.Count > 0 Then
     If WScript.Arguments.Count <> 1 Then WScript.Quit 2
-    If WScript.Arguments(0) <> "--check-only" Then WScript.Quit 2
-    checkOnly = True
-    command = command & " -CheckOnly"
+    Select Case WScript.Arguments(0)
+        Case "--check-only"
+            checkOnly = True
+            command = command & " -CheckOnly"
+        Case "--tray-only"
+            command = command & " -TrayOnly"
+        Case Else
+            WScript.Quit 2
+    End Select
 End If
 
 WScript.Quit shell.Run(command, 0, checkOnly)

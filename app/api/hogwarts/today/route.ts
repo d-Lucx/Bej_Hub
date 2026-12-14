@@ -13,12 +13,15 @@ export async function GET(request:Request) {
   const day=params.get('date')??manilaDay();if(!isoDay.safeParse(day).success)return privateResponse({error:'Invalid calendar date.'},400);
   const [{snapshot,...bridge},runner]=await Promise.all([readSecretaryBridge(day),localRunnerHealth()]);
   const revoked=await hogwartsAccess(request);if(revoked)return revoked;
-  if(!snapshot)return privateResponse({mode:'local',hub:'online',runner,bridge,state:bridge.state,error:bridge.message},503);
+  if(!snapshot)return privateResponse({mode:'local',hub:'online',runner,bridge,state:bridge.state,snapshot:null,message:bridge.message});
   try {
     const assignments=await assignmentsForSnapshot(snapshot);
     const revoked=await hogwartsAccess(request);if(revoked)return revoked;
     return privateResponse({mode:'local',hub:'online',runner,state:'online',bridge,availability:'unknown',
       snapshot,assignments,receivedAt:bridge.lastContact,
       outlookEnabled:liveOutlookEnabled(),reminderActionsEnabled:liveSecretaryActionsEnabled()});
-  }catch{return privateResponse({mode:'local',hub:'online',runner,bridge,state:'online',error:'The Hub assignment view is unavailable.'},503);}
+  }catch{
+    const revoked=await hogwartsAccess(request);if(revoked)return revoked;
+    return privateResponse({mode:'local',hub:'online',runner,bridge,state:'unavailable',snapshot:null,message:'The Hub assignment view is unavailable.'});
+  }
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { seedAgentRoster } from '../src/hogwarts/agent-manifests.ts';
@@ -182,6 +182,17 @@ test('library search and exact policy diff respect agent read scopes and never m
     assert.equal(diff.mutated, false);
     assert.equal(diff.changed, true);
     assert.match(diff.diffDigest, /^[a-f0-9]{64}$/);
+    assert.equal(diff.writes, 0);
+    const proposed = { relativePath: 'Hogwarts Office/Policies/new-policy.md', proposedContent: 'Proposed policy.' };
+    const creation = await previewVaultPolicyDiff(proposed, { vaultRoots: async () => [vault] });
+    assert.equal(creation.changeKind, 'create');
+    assert.equal(creation.beforeDigest, null);
+    assert.equal(creation.writes, 0);
+    assert.equal(creation.requiresOwnerApproval, true);
+    assert.equal((await previewVaultPolicyDiff(proposed, { vaultRoots: async () => [vault] })).diffDigest, creation.diffDigest);
+    assert.deepEqual(await readdir(join(vault, 'Hogwarts Office', 'Policies')), ['rules.md']);
+    await assert.rejects(previewVaultPolicyDiff({ ...proposed, relativePath: 'Hogwarts Office/Projects/absent.md' },
+      { vaultRoots: async () => [vault] }), { code: 'ENOENT' });
     await assert.rejects(
       previewVaultPolicyDiff({ relativePath: 'Personal/private.md', proposedContent: 'Tamper' }, { vaultRoots: async () => [vault] }),
       /Policies|Hogwarts Office|allowed/i,

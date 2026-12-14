@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef } from 'react';
-import { BookOpen, CalendarDays, Castle, ChartNoAxesCombined, ChevronsDown, ChevronsUp, ClipboardList, Link2, ShieldCheck, UsersRound } from 'lucide-react';
+import { BookOpen, CalendarDays, Castle, ChartNoAxesCombined, ClipboardList, Link2, ShieldCheck, UsersRound } from 'lucide-react';
 
 export const officeTabs = [
   { id: 'castle', label: 'Castle', icon: Castle }, { id: 'today', label: 'Today', icon: CalendarDays },
@@ -11,7 +11,7 @@ export const officeTabs = [
 ] as const;
 export type OfficeTab = (typeof officeTabs)[number]['id'];
 
-export function BottomDock({ current, collapsed, select, toggle }: { current: OfficeTab; collapsed: boolean; select: (id: OfficeTab) => void; toggle: () => void }) {
+export function OfficeTabs({ current, select, reviewCount }: { current: OfficeTab; select: (id: OfficeTab) => void; reviewCount?: number }) {
   const tabs = useRef<HTMLDivElement>(null);
   const handleKey = (event: React.KeyboardEvent, index: number) => {
     let next: number;
@@ -26,17 +26,13 @@ export function BottomDock({ current, collapsed, select, toggle }: { current: Of
     select(officeTabs[next].id);
     tabs.current?.querySelectorAll('button')[next]?.focus();
   };
-  return <div className="h4-dock">
-    <button type="button" aria-expanded={!collapsed} aria-controls="h4-office-hud" aria-keyshortcuts="H" onClick={toggle}>
-      {collapsed ? <ChevronsUp size={18} aria-hidden="true" /> : <ChevronsDown size={18} aria-hidden="true" />}
-      {collapsed ? 'Show office HUD' : 'Hide office HUD'} <kbd>H</kbd>
-    </button>
-    <div className="h4-tabs" role="tablist" aria-label="Office workspaces" hidden={collapsed} ref={tabs}>
-      {officeTabs.map(({ id, label, icon: Icon }, index) => <button key={id} id={`h4-tab-${id}`}
+  return <nav aria-label="Hogwarts office views">
+    <div className="h4-tabs" role="tablist" aria-label="Office workspaces" ref={tabs}>
+      {officeTabs.map(({ id, label }, index) => <button key={id} id={`h4-tab-${id}`}
         type="button" role="tab" aria-controls={`h4-panel-${id}`} aria-selected={current === id}
         tabIndex={current === id ? 0 : -1} onKeyDown={event => handleKey(event, index)} onClick={() => select(id)}>
-        <Icon size={18} aria-hidden="true" />{label}
+        {label}{id === 'approvals' && reviewCount !== undefined ? ` (${reviewCount})` : ''}
       </button>)}
     </div>
-  </div>;
+  </nav>;
 }

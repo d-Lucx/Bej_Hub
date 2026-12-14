@@ -31,7 +31,10 @@ export const DiscordThreadCorrelation = z
 
 export const DiscordDeliveryEvent=z.discriminatedUnion('kind',[
   z.object({kind:z.literal('task_progress'),state:z.enum(['open','blocked','completed','cancelled','planned','awaiting_qa','changes_requested','verified'])}).strict(),
-  z.object({kind:z.literal('agent_progress'),state:z.enum(['running','completed','failed','unknown','recovered']),role:z.enum(['research','development','qa'])}).strict(),
+  z.object({kind:z.literal('agent_progress'),state:z.enum(['running','completed','failed','unknown','recovered']),role:z.enum(['research','development','qa']),
+    milestone:z.object({agent:z.string().min(1).max(24),title:z.string().min(1).max(90),files:z.array(z.string().min(1).max(150)).max(6),
+      check:z.enum(['passed','failed','output_limit','timeout','interrupted','pending','unavailable'])}).strict().optional()}).strict(),
+  z.object({kind:z.literal('release_milestone'),version:z.literal('v1.0')}).strict(),
   z.object({kind:z.literal('approval_card'),cardId:z.string().regex(/^[a-f0-9]{32}$/),action:z.enum(['pause','resume']),
     revision:z.number().int().nonnegative(),expiresAt:z.iso.datetime(),ownerUrgent:z.boolean()}).strict(),
 ]);
@@ -222,12 +225,15 @@ export async function reconcileDiscordUnknownDelivery(
   { directory, now = () => new Date(), review }: {
     directory: string;
     now?: () => Date;
-    review?: { receiptDigest: string; authorize: () => Promise<boolean> };
+    review?: { receiptDigest: string; authorize: () => Promise<boolean>; expectedRevision?: number };
   },
 ): Promise<DiscordOutboxEntry> {
   const key = idempotencyKey.parse(keyInput);
   return withProjectWriteLock(directory, async () => {
     const state = loadSync(directory);
+    if (review?.expectedRevision !== undefined && state.revision !== review.expectedRevision) {
+      throw Error('Discord outbox revision changed. Refresh and review its current state.');
+    }
     const index = state.entries.findIndex(e => e.idempotencyKey === key);
     if (index < 0) throw Error('Unknown Discord outbox entry.');
     const current = state.entries[index];

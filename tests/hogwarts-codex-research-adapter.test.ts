@@ -181,7 +181,8 @@ test('fresh Codex QA denies edits, runs only one fixed check and records uncover
  }finally{if(!f.stopped)await qa.terminate();}
 });
 
-test('Development proposes an editable replacement and publishes controller evidence after a registered check',async t=>{
+for(const mode of ['interactive','declined','automatic'] as const)test('Development check settlement for '+mode,async t=>{
+ const decline=mode==='declined';
  const f=fixture({role:'development'});
  const {options}=f,policy=options.run.policy;
  policy.tools.push('edit_files','run_tests');
@@ -207,14 +208,14 @@ test('Development proposes an editable replacement and publishes controller evid
  const checkEvidence={version:1,checkId:checkReview.checkId,candidateRef,registrationRef,outcome:'passed',
   completion:{confirmed:true,activeProcesses:0,reason:'exit',exitCode:0},limitExceeded:false,outputBytes:0,
   stdoutDigest:emptyDigest,stderrDigest:emptyDigest};
- let approved=false,checks=0,patches=0;
- const bridge=createCodexDevelopmentAdapter({...options,input,review:originalReview,
+ let checks=0,patches=0;
+ const bridge=createCodexDevelopmentAdapter({...options,input,review:originalReview,settleIncompleteRun:mode==='automatic',
   patchBroker:{async preparePatch(request:Record<string,unknown>,credential:string){
    patches++;assert.equal(request.operation,'prepare_patch');assert.equal(request.runId,options.run.runId);
    assert.equal(request.fileId,fileId);assert.equal(credential,options.credential);
    return {outcome:'proposed',requestId:request.requestId,patchRef,beforeDigest:hash,afterDigest:hash};
   }},
-  registrationFor:async()=>approved?registrationRef:null,
+  registrationFor:async()=>decline?null:registrationRef,
   store:{...store,publishChangeSet:(receipt:Parameters<typeof store.publishChangeSet>[0])=>{
    assert.equal(f.stopped,1);return store.publishChangeSet(receipt);
   }}
@@ -247,16 +248,29 @@ test('Development proposes an editable replacement and publishes controller evid
   assert.equal((await call('read-only-file',{operation:'prepare_patch',fileId:executionFileId(input,'view.md'),expectedDigest:hash,replacementBase64:'YQ=='})).success,false);
   assert.equal((await call('arbitrary-command',{operation:'run_check',command:'fixture'})).success,false);
   assert.equal((await call('patch',{operation:'prepare_patch',fileId,expectedDigest:hash,replacementBase64:'YQ=='})).success,true);
-  assert.equal((await call('needs-review',{operation:'run_check'})).success,false);
-  assert.equal(checks,0);
-  approved=true;
-  assert.equal((await call('approved-check',{operation:'run_check'})).success,true);
-  assert.equal((await call('approved-check',{operation:'run_check'})).success,true);
-  assert.equal(checks,1);
+  if(mode!=='automatic'){
+   const response=await call('candidate-check',{operation:'run_check'});
+   assert.equal(response.success,!decline);
+   if(decline)assert.deepEqual(JSON.parse(response.contentItems[0].text),{outcome:'declined_by_owner'});
+   assert.equal((await call('candidate-check',{operation:'run_check'})).success,!decline);
+  }
+  assert.equal(checks,mode==='interactive'?1:0);
   assert.equal(patches,1);
   f.output.write(JSON.stringify({method:'thread/tokenUsage/updated',params:{threadId:'fresh-thread',turnId:'fresh-turn',tokenUsage:{total:{totalTokens:7}}}})+'\n'+
    JSON.stringify({method:'turn/completed',params:{threadId:'fresh-thread',turn:{id:'fresh-turn',status:'completed',items:[{type:'agentMessage',text:'Checked candidate',phase:'final_answer'}]}}})+'\n');
+  if(decline){
+   await assert.rejects(pending,/declined_by_owner/);
+   const ledger=await readRunLedger({directory:join(directory,'ledger')});
+   assert.equal(ledger.activeRunId,null);
+   assert.equal(ledger.runs[0].failureKind,'declined_by_owner');
+   assert.equal(ledger.runs[0].usage?.tokens,7);
+   assert.equal(await store.hasPublishedChangeSet(),false);
+   assert.match(ledger.runs[0].failureEvidenceRef??'',/^evidence:/);
+   return;
+  }
   const result=await pending;
+  assert.equal(checks,1);
+  assert.equal(await store.hasPublishedChangeSet(),true);
   const {changeSet}=await store.readChangeSet(result.artifactManifestRef);
   assert.equal(changeSet.check.evidence.candidateRef,candidateRef);
   assert.deepEqual(changeSet.patchRefs,[patchRef]);

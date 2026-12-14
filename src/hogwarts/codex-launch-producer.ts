@@ -2,7 +2,7 @@ import {constants,type BigIntStats} from 'node:fs';
 import {createHash,randomBytes,randomUUID} from 'node:crypto';
 import {createServer} from 'node:net';
 import {mkdir,open,readFile,lstat,readdir,realpath,rmdir,unlink,copyFile} from 'node:fs/promises';
-import {dirname,join,resolve,isAbsolute} from 'node:path';
+import {basename,dirname,join,resolve,isAbsolute} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {finished} from 'node:stream/promises';
 import {z} from 'zod';
@@ -129,7 +129,8 @@ export async function runCodexLaunchProbe(options:Options){
   const candidateConnections=connections;
   stage='verify_loopback';
   if(output.loopback!=='access_denied'){
-   if(process.platform!=='win32'||run.role!=='research'||options.windowsLoopbackComparison!==true||output.loopback!=='os_timed_out')throw refused();
+   if(process.platform!=='win32'||(run.role!=='research'&&run.role!=='development')||
+    options.windowsLoopbackComparison!==true||output.loopback!=='os_timed_out')throw refused();
    // The retry authority reopens the registry, which refuses temporary canary files.
    await cleanCanaries();
    await authority();
@@ -208,8 +209,24 @@ export async function runCodexLaunchProbe(options:Options){
 async function writeExclusive(path:string,content:Buffer|string){const file=await open(path,'wx',0o600);try{await file.writeFile(content);await file.sync();}finally{await file.close();}}
 const cliFileStamp=(s:BigIntStats)=>[s.dev,s.ino,s.nlink,s.size,s.mtimeNs,s.ctimeNs].join(':');
 const sandboxLogName=/^sandbox\.(\d{4}-\d\d-\d\d)\.log$/;
-const sandboxRecord=/^\[\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} [a-z]{5}\.[a-z]{3}\] MXC pid=\d{1,10} (?:phase=[a-z_]{1,32}(?: [a-z_]{1,24}=[a-z0-9_().-]{1,40})*|filesystem [a-z_]{1,24}(?: [a-z_]{1,24}=\d{1,10})+)$/i;
+const sandboxPrefix=/^\[\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} [a-z]{5}\.[a-z]{3}\] MXC pid=\d{1,10} /i;
+const sandboxRecord=/^(?:phase=[a-z_]{1,32}(?: [a-z_]{1,24}=[a-z0-9_().-]{1,40})*|filesystem [a-z_]{1,24}(?: [a-z_]{1,24}=\d{1,10})+)$/i;
+// Codex 26.1209.2770.0 adds this exact trailer to the filesystem grants record.
+const sandboxArgv0MatchRecord=/^filesystem grants read=\d{1,10} write=\d{1,10} deny=\d{1,10} argv0_deny_prefix=match$/;
 const secretMarker=/\b(?:access[_-]?token|refresh[_-]?token|id[_-]?token|api[_-]?key|password|authorization|cookie|bearer|client[_-]?secret|credentials?)\b|\bsk-[A-Za-z0-9_-]{16,}|\beyJ[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}/i;
+
+export function verifyProbeSandboxLog(name:string,bytes:Uint8Array){
+ const date=sandboxLogName.exec(name)?.[1];
+ const midnight=date?new Date(date+'T00:00:00Z'):null;
+ if(!midnight||!Number.isFinite(midnight.valueOf())||midnight.toISOString().slice(0,10)!==date||bytes.length>65536)throw refused();
+ const content=new TextDecoder('utf-8',{fatal:true}).decode(bytes).replace(/\r?\n$/,'');
+ if(secretMarker.test(content)||content.split(/\r?\n/).some(line=>{
+  const prefix=sandboxPrefix.exec(line);
+  if(!prefix)return true;
+  const record=line.slice(prefix[0].length);
+  return !sandboxRecord.test(record)&&!sandboxArgv0MatchRecord.test(record);
+ }))throw refused();
+}
 
 /** Inventory only the bounded artifacts created by a credential-free Windows sandbox invocation. */
 async function cleanProbeCliArtifacts(cli:string,expectedFiles:readonly string[]){
@@ -227,6 +244,8 @@ async function cleanProbeCliArtifacts(cli:string,expectedFiles:readonly string[]
   if(!initial.isFile()||initial.nlink!==1n||initial.ino===0n||initial.size>65536n||!same(await realpath(path),path))throw refused();
   const stamp=cliFileStamp(initial);
   if(kind==='log'){
+   const name=basename(path);
+   if(!sandboxLogName.test(name))throw refused();
    const file=await open(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0));
    try{
     if(cliFileStamp(await file.stat({bigint:true}))!==stamp)throw refused();
@@ -234,8 +253,7 @@ async function cleanProbeCliArtifacts(cli:string,expectedFiles:readonly string[]
     let used=0;
     while(used<bytes.length){const chunk=await file.read(bytes,used,bytes.length-used,used);if(!chunk.bytesRead)break;used+=chunk.bytesRead;}
     if(used!==Number(initial.size)||cliFileStamp(await file.stat({bigint:true}))!==stamp)throw refused();
-    const content=new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,used)).replace(/\r?\n$/,'');
-    if(secretMarker.test(content)||content.split(/\r?\n/).some(line=>!sandboxRecord.test(line)))throw refused();
+    verifyProbeSandboxLog(name,bytes.subarray(0,used));
    }finally{await file.close();}
   }
   files.push({path,stamp});
@@ -245,13 +263,7 @@ async function cleanProbeCliArtifacts(cli:string,expectedFiles:readonly string[]
   const parent=join(cli,'.sandbox');await directory(parent);
   const names=await readdir(parent);
   if(names.length<1||names.length>2)throw refused();
-  for(const name of names){
-   const date=sandboxLogName.exec(name)?.[1];
-   if(!date)throw refused();
-   const midnight=new Date(date+'T00:00:00Z');
-   if(!Number.isFinite(midnight.valueOf())||midnight.toISOString().slice(0,10)!==date)throw refused();
-   await inspectFile(join(parent,name),'log');
-  }
+  for(const name of names)await inspectFile(join(parent,name),'log');
   sandboxLogs=names.length;directories.push(parent);
  }
  if(entries.includes('tmp')){

@@ -57,6 +57,57 @@ $safeDiagnostics = @(
     'Reader shutdown timed out. Inspect its gateway lock before restarting.',
     'Reader shutdown was not confirmed. Inspect its gateway lock before restarting.'
 )
+
+function Write-ChildDiagnostic([string]$line) {
+    $line = $line.Trim()
+    if ($line -cin @('Read-only Hogwarts Discord reader connected.', 'Read-only Hogwarts Discord Gateway reconnected.')) {
+        Add-Content -LiteralPath $stdout -Value $line -ErrorAction Stop
+    } elseif ($line -cin $safeDiagnostics) {
+        Write-ReaderDiagnostic $line
+    } elseif ($line -match '^Discord setup was not confirmed(?: \(HTTP ([1-5][0-9]{2})\))?\.') {
+        if ($Matches[1]) { Write-ReaderDiagnostic "Discord reader setup failed (HTTP $($Matches[1]))." }
+        else { Write-ReaderDiagnostic 'Discord reader setup failed. Check the local setup guide.' }
+    }
+}
+
+function Invoke-HiddenReader {
+    $start = [Diagnostics.ProcessStartInfo]::new()
+    $start.FileName = $taskRuntime
+    $start.WorkingDirectory = $taskRepository
+    $start.Arguments = '--env-file-if-exists=.env --env-file-if-exists=.env.local --experimental-sqlite --import tsx scripts/hogwarts-discord.ts run --connect'
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = $true
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    $child = [Diagnostics.Process]::Start($start)
+    try {
+        $streams = @(
+            @{ Reader = $child.StandardOutput; Pending = $child.StandardOutput.ReadLineAsync() },
+            @{ Reader = $child.StandardError; Pending = $child.StandardError.ReadLineAsync() }
+        )
+        while ($true) {
+            $processed = $false
+            foreach ($stream in $streams) {
+                if (!$stream.Pending -or !$stream.Pending.IsCompleted) { continue }
+                $line = $stream.Pending.GetAwaiter().GetResult()
+                $processed = $true
+                if ($null -eq $line) { $stream.Pending = $null }
+                else {
+                    Write-ChildDiagnostic $line
+                    $stream.Pending = $stream.Reader.ReadLineAsync()
+                }
+            }
+            if (!$processed) { Start-Sleep -Milliseconds 100 }
+            if (!($streams | Where-Object { $null -ne $_.Pending })) { break }
+        }
+        $child.WaitForExit()
+        return $child.ExitCode
+    } finally {
+        if (!$child.HasExited) { $child.Kill(); $child.WaitForExit() }
+        $child.Dispose()
+    }
+}
+
 try {
     if (Test-ExistingReader) { exit 0 }
     if (-not (Test-Path -LiteralPath $taskRuntime -PathType Leaf)) {
@@ -76,21 +127,7 @@ try {
     for ($attempt = 0; $attempt -le $backoff.Count; $attempt++) {
         if (Test-ExistingReader) { exit 0 }
         # Only fixed lifecycle strings reach the logs. The Node lease remains authoritative.
-        $ErrorActionPreference = 'Continue'
-        try {
-            & $taskRuntime --env-file-if-exists=.env --env-file-if-exists=.env.local --experimental-sqlite --import tsx scripts/hogwarts-discord.ts run --connect 2>&1 | ForEach-Object {
-                $line = ([string]$_).Trim()
-                if ($line -ceq 'Read-only Hogwarts Discord reader connected.') {
-                    Add-Content -LiteralPath $stdout -Value $line -ErrorAction Stop
-                } elseif ($line -cin $safeDiagnostics) {
-                    Write-ReaderDiagnostic $line
-                } elseif ($line -match '^Discord setup was not confirmed(?: \(HTTP ([1-5][0-9]{2})\))?\.') {
-                    if ($Matches[1]) { Write-ReaderDiagnostic "Discord reader setup failed (HTTP $($Matches[1]))." }
-                    else { Write-ReaderDiagnostic 'Discord reader setup failed. Check the local setup guide.' }
-                }
-            }
-            $exitCode = $LASTEXITCODE
-        } finally { $ErrorActionPreference = 'Stop' }
+        $exitCode = Invoke-HiddenReader
         if ($exitCode -eq 0) { exit 0 }
         Write-ReaderDiagnostic "Discord reader exited with code $exitCode."
         if ($attempt -eq $backoff.Count) { exit $exitCode }

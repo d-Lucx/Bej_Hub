@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { constants, type BigIntStats } from 'node:fs';
-import { link, lstat, mkdir, open, readdir, realpath, rename, unlink } from 'node:fs/promises';
+import { copyFile, link, lstat, mkdir, open, readdir, realpath, rename, unlink } from 'node:fs/promises';
 import { dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
 import { isRestrictedVaultSegment, normalizeVaultPath, previewVaultEntry } from '../lib/hogwarts/vault-reconcile.ts';
 import { ProjectError } from './project-contracts.ts';
@@ -119,8 +119,9 @@ export async function listVaultDirectory(root: string, value?: string) {
   return readdir(path, {withFileTypes:true});
 }
 
-/** The rename stages fully flushed bytes. The final link publishes exclusively, preserving an existing note. */
-export async function publishNewVaultFile(root: string, value: string, content: string, beforeCommit?: () => Promise<void>) {
+/** Prefer atomic publication. Windows lesson folders also support an exclusive copy when hard links are denied. */
+export async function publishNewVaultFile(root: string, value: string, content: string, beforeCommit?: () => Promise<void>,
+  { platform = process.platform, linkFile = link } = {}) {
   const target = await resolveVaultPath(root, value, {write:true, missingLeaf:true});
   if (/^Hogwarts Office\/Policies\//i.test(target.cleanRel) && (!beforeCommit || !/\.bej-approved-[a-f0-9]{32}\.md$/i.test(target.cleanRel))) {
     throw unsafeVaultPath();
@@ -148,8 +149,15 @@ export async function publishNewVaultFile(root: string, value: string, content: 
     await beforeCommit?.();
     await resolveVaultPath(root, stagedRel, {write:true});
     await resolveVaultPath(root, target.cleanRel, {write:true, missingLeaf:true});
-    try { await link(staged, target.absolutePath); }
-    catch (error) {
+    try {
+      await linkFile(staged, target.absolutePath).catch(async (error: NodeJS.ErrnoException) => {
+        if (platform !== 'win32' || error.code !== 'EPERM' ||
+            !beforeCommit || !/^(?:Hogwarts Office\/)?Agents\/[^/]+\/lessons\//i.test(target.cleanRel)) throw error;
+        await resolveVaultPath(root, stagedRel, {write:true});
+        await resolveVaultPath(root, target.cleanRel, {write:true, missingLeaf:true});
+        await copyFile(staged, target.absolutePath, constants.COPYFILE_EXCL);
+      });
+    } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw new ProjectError('A vault file already exists at the target.',409);
       throw error;
     }

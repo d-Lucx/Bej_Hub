@@ -195,6 +195,7 @@ export class DynamicWallManager {
     cameraPos: THREE.Vector3 | undefined,
     dt: number,
     cameraTarget?: THREE.Vector3,
+    reducedMotion = false,
   ): void {
     if (!cameraPos) return;
     this.sharedCameraPos.copy(cameraPos);
@@ -270,7 +271,7 @@ export class DynamicWallManager {
         }
       }
 
-      const nextOpacity = THREE.MathUtils.damp(p.opacity, target, 12, stepDt);
+      const nextOpacity = reducedMotion ? target : THREE.MathUtils.damp(p.opacity, target, 12, stepDt);
       if (Math.abs(nextOpacity - p.opacity) < 0.002 && Math.abs(target - nextOpacity) < 0.002) {
         p.opacity = target;
       } else {

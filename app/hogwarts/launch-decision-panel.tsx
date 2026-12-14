@@ -66,6 +66,13 @@ export async function submitLaunchDecision(preview:Preview,consent:boolean,signa
  return result;
 }
 
+export async function approveAndRunResearch(preview:Preview,consent:boolean,signal:AbortSignal){
+ if(preview.action!=='approve_launch'||!consent||!preview.runCommandDigest||!(Date.parse(preview.expiresAt)>Date.now()))throw Error('Review the current scope and approve credential staging before running.');
+ const body=JSON.stringify({action:'approve_and_run',previewId:preview.previewId,commandDigest:preview.runCommandDigest,credentialStaging:true});
+ const result=await requestDecision(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body},signal);
+ if(result?.status!=='completed'||result.runId!==preview.runId||result.projectId!==preview.projectId)throw Error('The run response did not match this review.');
+}
+
 function ReviewDetails({preview}:{preview:Preview}){
  const {review}=preview;
  const {policy}=review;
@@ -90,7 +97,7 @@ function ReviewDetails({preview}:{preview:Preview}){
    <p>Executable SHA-256 <code>{review.executableDigest}</code></p>
    <p>Configuration SHA-256 <code>{review.configurationDigest}</code></p>
    <p>Launch SHA-256 <code>{review.launchDigest}</code></p>
-   <p>Decision SHA-256 <code>{preview.commandDigest}</code></p>
+   <p>Decision SHA-256 <code>{preview.runCommandDigest??preview.commandDigest}</code></p>
   </details>
  </>;
 }
@@ -155,7 +162,7 @@ export default function LaunchDecisionPanel({projectId}:{projectId:string}){
  }
  return <section className="hw-pilot-review" aria-labelledby={title} aria-busy={busy}>
   <h3 id={title}>Codex research launch</h3>
-  <p>Review the current launch before deciding whether to grant or withdraw approval. Starting research requires a separate action.</p>
+  <p>Review the exact Research scope before approving a run. Existing launch approvals can still be withdrawn.</p>
   <button type="button" className="hw-secondary" disabled={busy} onClick={()=>void reviewAttempt(attempt)}>{busy?'Checking launch decision…':attempt?'Refresh next attempt':review?'Refresh launch decision':'Review launch decision'}</button>
   {attempt
    ?<button type="button" className="hw-secondary" disabled={busy} onClick={()=>void reviewAttempt()}>Review saved attempts</button>
@@ -174,15 +181,21 @@ export default function LaunchDecisionPanel({projectId}:{projectId:string}){
     setReview(null);
     setNotice('Research completed. The proposed result is saved in Hub.');
    },'start')}>Start Codex research</button>}
+   {approval&&preview.probeIncluded&&<p>A fresh containment probe will run before credentials are staged.</p>}
    {approval
-    ?<label><input type="checkbox" checked={consent} disabled={busy||expired} onChange={event=>setConsent(event.target.checked)}/> I authorize Bej Hub to stage my existing Codex login at the private target above when this exact research launch is started.</label>
+    ?<label><input type="checkbox" checked={consent} disabled={busy||expired} onChange={event=>setConsent(event.target.checked)}/> I authorize Bej Hub to stage my existing Codex login at the private target above and start this exact Research run.</label>
     :<p>Withdrawing this approval removes launch authority for this run.</p>}
-   <button type="button" className="hw-secondary" disabled={busy||expired||(approval&&!consent)} onClick={()=>void run(async signal=>{
-    const receipt=await submitLaunchDecision(preview,consent,signal);
+   <button type="button" className={approval?'hw-primary':'hw-secondary'} disabled={busy||expired||(approval&&!consent)} onClick={()=>void run(async signal=>{
+    if(approval){
+     await approveAndRunResearch(preview,consent,signal);
+     setNotice('Research completed. The proposed result is saved in Hub.');
+    }else{
+     await submitLaunchDecision(preview,false,signal);
+     setNotice('Launch approval withdrawn.');
+    }
     setReview(null);
     setConsent(false);
-    setNotice(receipt.status==='revoked'?'Launch approval withdrawn.':'Launch approval saved. Research is awaiting a separate start action.');
-   },'decision')}>{approval?'Approve research launch':'Withdraw launch approval'}</button>
+   },approval?'start':'decision')}>{approval?'Approve & Run':'Withdraw launch approval'}</button>
   </>}
  </section>;
 }

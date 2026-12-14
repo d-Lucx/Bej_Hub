@@ -1,3 +1,4 @@
+import { lstat } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   getCharacterAtlas,
@@ -12,6 +13,8 @@ import { listCastleRooms, type CastleRoomDescriptor } from './castle-rooms.ts';
 import { matchesConfiguredCodexReadiness, readLatestCodexReadiness } from './codex-readiness-evidence.ts';
 import { defaultEngineMatrix, type EngineDescriptor } from './engine-matrix.ts';
 import { configuredMemoryVaultRoots } from './live-vault.ts';
+import { canonicalVaultRoot, resolveVaultPath, sha256VaultBytes, vaultRelative } from './vault-filesystem.ts';
+import { ledgerDigest } from './run-ledger-contracts.ts';
 import { hostedOffice } from './connection.ts';
 import { ProjectError, type ProjectState } from './project-contracts.ts';
 import { projectDirectory, readProjects } from './projects.ts';
@@ -26,6 +29,15 @@ import {
   searchScopedVaultNotes,
   type VaultGrant,
 } from './vault-memory-broker.ts';
+
+// Library access does not enable vault startup, watches, or the general memory writer.
+async function configuredLibraryVaultRoots() {
+  const root = process.env.BEJ_HUB_LIBRARY_VAULT_ROOT;
+  if (!root) return configuredMemoryVaultRoots();
+  return process.platform === 'win32' && !hostedOffice() && !process.env.CI &&
+    process.env.NODE_ENV !== 'test' && process.env.NODE_TEST_CONTEXT === undefined
+    ? [await canonicalVaultRoot(root)] : [];
+}
 
 export interface CastleWingTelemetry {
   gryffindorTasks: number;
@@ -75,7 +87,7 @@ export async function readCastleRoomsWorkspace(deps: RoomsWorkspaceDeps = {}): P
     readTemporaryTeams(aDir, () => now).catch(() => ({ version: 1 as const, revision: 0, archivedCount: 0, teams: [], receipts: {} })),
     readRunWorkerInspection(lDir).catch(() => null),
     readLatestCodexReadiness(deps.diagnosticsDirectory).then(readiness => matchesConfiguredCodexReadiness(readiness)),
-    (deps.vaultRoots ?? configuredMemoryVaultRoots)()
+    (deps.vaultRoots ?? configuredLibraryVaultRoots)()
       .then(async ([root]) => Boolean(root && await previewVaultLayout(root)))
       .catch(() => false),
   ]);
@@ -160,7 +172,7 @@ export async function searchVaultLibrary(
     (scope !== `Agents/${cleanAgent}` && scope !== `Hogwarts Office/Agents/${cleanAgent}`)) {
     throw Error('Library search requires a registered agent with its own enabled memory scope.');
   }
-  const roots = await (deps.vaultRoots ?? configuredMemoryVaultRoots)();
+  const roots = await (deps.vaultRoots ?? configuredLibraryVaultRoots)();
   const vaultRoot = roots[0];
   if (!vaultRoot) throw Error('No configured Obsidian vault root is available.');
 
@@ -207,15 +219,30 @@ export async function previewVaultPolicyDiff(
   if (containsUnsafeCredentialText(input.proposedContent)) {
     throw new ProjectError('Policy or source proposals cannot contain credentials or secret references.',403);
   }
-  const roots = await (deps.vaultRoots ?? configuredMemoryVaultRoots)();
+  const roots = await (deps.vaultRoots ?? configuredLibraryVaultRoots)();
   const vaultRoot = roots[0];
   if (!vaultRoot) throw Error('No configured Obsidian vault root is available.');
-  const proposal = await proposePolicyOrSourceEdit(vaultRoot, cleanPath, input.proposedContent);
-  return {
-    ...proposal,
-    mutated: false as const,
-    changed: proposal.beforeDigest !== proposal.afterDigest,
-  };
+  try {
+    const proposal = await proposePolicyOrSourceEdit(vaultRoot, cleanPath, input.proposedContent);
+    return { ...proposal, changeKind: 'update' as const, mutated: false as const, writes: 0 as const,
+      changed: proposal.beforeDigest !== proposal.afterDigest };
+  } catch (error) {
+    // Preview absence only for new policy Markdown under an existing, verified directory.
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    const targetPath = vaultRelative(cleanPath);
+    if (!targetPath.startsWith('Hogwarts Office/Policies/') || !targetPath.endsWith('.md')) throw error;
+    const {absolutePath} = await resolveVaultPath(vaultRoot, targetPath, { missingLeaf: true });
+    const present = await lstat(absolutePath).then(() => true, (failure: NodeJS.ErrnoException) => {
+      if (failure.code !== 'ENOENT') throw failure;
+      return false;
+    });
+    if (present) throw error;
+    const afterDigest = sha256VaultBytes(input.proposedContent);
+    return { version: 1 as const, targetPath, beforeDigest: null, afterDigest, beforeStamp: null,
+      proposedContent: input.proposedContent, requiresOwnerApproval: true as const,
+      diffDigest: ledgerDigest({ targetPath, beforeDigest: null, afterDigest }),
+      changeKind: 'create' as const, changed: true, mutated: false as const, writes: 0 as const };
+  }
 }
 
 /** Synchronous Headmaster's Office saved-state advisory Q&A; never starts a model turn or exposes briefs. */

@@ -67,3 +67,24 @@ test('Secretary adapter rejects invalid date before credentials and never follow
   await assert.rejects(()=>fetchSecretarySnapshot('2026-11-16',{...dependencies,request:async()=>new Response('private-token',{status:500})}),error=> !String(error).includes('private-token'));
   await assert.rejects(()=>fetchSecretarySnapshot('2026-11-16',{...dependencies,request:async()=>new Response('x'.repeat(1048577))}),/large/);
 });
+
+test('disabled Secretary is an authenticated Today availability status with no plan', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'hogwarts-today-'));
+  const previous = process.env.BEJ_HOGWARTS_OWNER_DIRECTORY;
+  process.env.BEJ_HOGWARTS_OWNER_DIRECTORY = directory;
+  try {
+    const token = await consumeOwnerBootstrap(await createOwnerBootstrap(directory), directory);
+    const result = await today(local('bej_hogwarts=' + token));
+    const body = await result.json();
+    assert.equal(result.status, 200);
+    assert.match(result.headers.get('cache-control')!, /private, no-store/);
+    assert.equal(body.state, 'disabled');
+    assert.equal(body.snapshot, null);
+    assert.equal(body.outlookEnabled, undefined);
+    assert.equal(body.reminderActionsEnabled, undefined);
+  } finally {
+    if (previous === undefined) delete process.env.BEJ_HOGWARTS_OWNER_DIRECTORY;
+    else process.env.BEJ_HOGWARTS_OWNER_DIRECTORY = previous;
+    await rm(directory, { recursive: true, force: true });
+  }
+});

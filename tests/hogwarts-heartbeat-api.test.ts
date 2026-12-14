@@ -97,6 +97,8 @@ test('heartbeat API preserves last contact after expired, future, backward or di
       assert.equal((await api.POST(req('POST', packet))).status, 409);
       const { health } = await (await api.GET(req())).json();
       assert.equal(health.lastContactAt, accepted.payload.observedAt);
+      assert.equal(health.laptopInstanceId, accepted.payload.laptopInstanceId);
+      assert.equal(health.sequence, accepted.payload.sequence);
     }
     assert.equal((await api.POST(req('POST', report('2026-11-26T00:04:46Z', 11)))).status, 200);
   } finally {

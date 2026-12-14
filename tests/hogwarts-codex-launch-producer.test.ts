@@ -18,11 +18,11 @@ import {ledgerDigest} from '../src/hogwarts/run-ledger-contracts.ts';
 import {reviewCodexLaunch} from '../src/hogwarts/codex-launch.ts';
 import {previewExecutionMigration,applyExecutionMigration} from '../src/hogwarts/execution-migration.ts';
 import {initializeCodexLaunchRegistry,LaunchRegistryCommand,openCodexLaunchRegistry} from '../src/hogwarts/codex-launch-registry.ts';
-import {runCodexLaunchProbe} from '../src/hogwarts/codex-launch-producer.ts';
+import {runCodexLaunchProbe,verifyProbeSandboxLog} from '../src/hogwarts/codex-launch-producer.ts';
 import {policyBinding} from '../src/hogwarts/execution-binding.ts';
 import {changeRunLedger,readRunLedger} from '../src/hogwarts/run-ledger.ts';
 import {createExecutionArtifactStore} from '../src/hogwarts/execution-artifact-store.ts';
-import {buildScopedLaunchApproval} from '../src/hogwarts/development-launch-operator.ts';
+import {buildScopedLaunchApproval,executeApprovedScopedRun,reviewApprovedScopedRun} from '../src/hogwarts/development-launch-operator.ts';
 
 const windowsTest=process.platform==='win32'?test:test.skip;
 let suite:string;if(process.platform==='win32')before(async()=>{suite=await mkdtemp(join(await realpath(tmpdir()),'hw-producer-suite-'));await protectWindowsLaunchDirectory(suite);});after(async()=>{if(suite)await rm(suite,{recursive:true,force:true});});
@@ -49,6 +49,7 @@ export async function producerFixture(fn:(f:any)=>Promise<void>,role:'research'|
  const launch={run,brief,executable,authFile,inputs:join(workspaces,snapshot.reference.slice(10),'inputs'),launchDirectory:join(launches,runId),privateRoots:[probes,registry,vault]},review=await reviewCodexLaunch(launch);let starts=0,stops=0;let confirmed=true;
  let loopback='access_denied';
  let controlConnects=true;
+ let restrictedConnects=false;
  let emitCliArtifacts:(cli:string)=>Promise<void>=async()=>{};
  const options={run,review,inputManifest:manifest,workspaceDirectory:workspaces,executionDirectory:execution,probeDirectory:probes,verifyReview:()=>reviewCodexLaunch(launch),authorizeProbe:()=>true,prepareHelper:async(value:{source:string;output:string})=>{await writeFile(value.output,value.source,{flag:'wx'});},startJob:async(value:any)=>{
   starts++;assert.equal(value.args[0],'sandbox');assert.equal(value.args.includes('app-server'),false);assert.equal(value.environment.OPENAI_API_KEY,undefined);
@@ -60,7 +61,7 @@ export async function producerFixture(fn:(f:any)=>Promise<void>,role:'research'|
    const enabled=config.endsWith('enabled = true\n');
    assert.match(value.cwd,/loopback-comparison/);
    assert.ok(value.workerReadableRoots.every((root:string)=>root.includes('loopback-comparison')));
-   if(enabled&&controlConnects){
+   if(enabled?controlConnects:restrictedConnects){
     const socket=createConnection({host:'127.0.0.1',port:payload.port});
     await once(socket,'close');
    }
@@ -72,7 +73,7 @@ export async function producerFixture(fn:(f:any)=>Promise<void>,role:'research'|
   setTimeout(()=>stdout.write(JSON.stringify({version:1,nonce:payload.nonce,hashes:manifest.files.map(f=>f.digest),denied:payload.canaries.map(()=>true),privateWritesDenied:payload.canaries.map(()=>true),inputWriteDenied:true,scratchWritable:true,loopback,childPid:424242,grandchildPid:424243})+'\n'),10);
   return {stdin:new PassThrough(),stdout,stderr,ready:Promise.resolve({pid:123}),completion,supervisorPid:1,controlManifestPath:'fixture',terminate:async()=>{stops++;complete({confirmed,activeProcesses:confirmed?0:undefined,exitCode:0,reason:'cancel'});return confirmed;}};
  },processAbsent:()=>stops>=starts};
- await fn({base,repository,owner,artifacts,launch,review,run,registry,options,originalInput:join(workspaces,sealed.reference.slice(10),'inputs','a.ts'),get starts(){return starts;},get stops(){return stops;},unconfirm:()=>confirmed=false,setLoopback:(value:string)=>{loopback=value;},disablePositiveControl:()=>{controlConnects=false;},setCliArtifacts:(emit:typeof emitCliArtifacts)=>{emitCliArtifacts=emit;}});
+ await fn({base,repository,owner,artifacts,launch,review,run,registry,options,originalInput:join(workspaces,sealed.reference.slice(10),'inputs','a.ts'),get starts(){return starts;},get stops(){return stops;},unconfirm:()=>confirmed=false,setLoopback:(value:string)=>{loopback=value;},disablePositiveControl:()=>{controlConnects=false;},allowRestrictedConnection:()=>{restrictedConnects=true;},setCliArtifacts:(emit:typeof emitCliArtifacts)=>{emitCliArtifacts=emit;}});
 }finally{await rm(base,{recursive:true,force:true});}}
 
 windowsTest('fixed producer registers only derived complete no-model evidence and leaves target launch unused',()=>producerFixture(async f=>{
@@ -80,6 +81,33 @@ windowsTest('fixed producer registers only derived complete no-model evidence an
  const original=produced.probe.configurationDigest;produced.probe.configurationDigest='0'.repeat(64);
  await produced.register(f.registry,{expectedRevision:0,idempotencyKey:'producer-record-cmd'});const store=await openCodexLaunchRegistry({directory:f.registry});assert.equal(store.read().probes[0].probe.configurationDigest,original);assert.equal(store.read().approvals.length,0);
 }));
+for(const mode of ['fresh','missing','forced'] as const)windowsTest('run-approved authorizes only the exact launch proof ('+mode+')',()=>producerFixture(async f=>{
+ const candidate={digest:'a'.repeat(64),run:f.run,review:f.review,launch:f.launch,
+  approval:{expiresAt:new Date(Date.now()+600000).toISOString()} as never,registrationDirectory:f.registry,checkBinding:undefined};
+ const createProof=async()=>{
+  const registry=await openCodexLaunchRegistry({directory:f.registry});
+  const revision=registry.read().revision;
+  const proof=await runCodexLaunchProbe(f.options);
+  await proof.register(f.registry,{expectedRevision:revision,idempotencyKey:'run-approved-test-proof-'+revision});
+ };
+ let probes=0;
+ const options={withProbe:mode==='forced',checkId:'attention-focused-tests',candidate:async()=>candidate,
+  signal:new AbortController().signal,probe:async(digest:string)=>{assert.equal(digest,candidate.digest);probes++;return createProof();},
+  start:async(binding:{registrationId:string;candidateDigest:string})=>{
+   const registry=await openCodexLaunchRegistry({directory:f.registry});
+   assert.equal(registry.authorize(f.run,f.review.digest),true);
+   assert.equal(registry.read().approvals[0].registrationId,binding.registrationId);
+   return binding;
+  }};
+ const preview=reviewApprovedScopedRun(candidate,options);
+ await assert.rejects(executeApprovedScopedRun({...options,reviewedDigest:'0'.repeat(64)}),/requires the exact/);
+ assert.equal(probes,0);
+ if(mode!=='missing')await createProof();
+ assert.equal((await executeApprovedScopedRun({...options,reviewedDigest:preview.digest})).candidateDigest,candidate.digest);
+ assert.equal(probes,mode==='fresh'?0:1);
+ await assert.rejects(executeApprovedScopedRun({...options,reviewedDigest:preview.digest}),/requires the exact/);
+},'development'));
+
 windowsTest('ambiguous loopback observations retain diagnostics without minting a containment proof',()=>producerFixture(async f=>{
  for(const outcome of ['timed_out','connection_refused']){
   const existing=await readdir(f.options.probeDirectory);
@@ -117,7 +145,8 @@ windowsTest('a ready producer that exits without a frame records its failure sta
  assert.equal(evidence.lastCompletion.activeProcesses,0);
  assert.ok((await readdir(f.options.executionDirectory)).includes('worker.lock'));
 }));
-windowsTest('Windows timeout needs the exact opt-in, isolated positive control and both negative controls',()=>producerFixture(async f=>{
+for(const role of ['research','development'] as const){
+windowsTest('Windows '+role+' timeout needs opt-in and isolated 0 / 1 / 0 proof',()=>producerFixture(async f=>{
  f.options.verifyReview=async()=>{
   await openCodexLaunchRegistry({directory:f.registry});
   return f.review;
@@ -134,20 +163,47 @@ windowsTest('Windows timeout needs the exact opt-in, isolated positive control a
  ]);
  assert.equal(evidence.windowsLoopbackComparison[0].configurationDigest,evidence.windowsLoopbackComparison[2].configurationDigest);
  await assert.rejects(readdir(join(produced.evidenceDirectory,'loopback-comparison')),/ENOENT/);
+ await assert.rejects(readdir(f.launch.launchDirectory),/ENOENT/);
+ assert.ok(!(await readdir(f.options.executionDirectory)).includes('worker.lock'));
  f.disablePositiveControl();
  await assert.rejects(runCodexLaunchProbe({...f.options,windowsLoopbackComparison:true}),/refused/i);
+ f.allowRestrictedConnection();
+ const before=await readdir(f.options.probeDirectory);
+ await assert.rejects(runCodexLaunchProbe({...f.options,windowsLoopbackComparison:true}),/refused/i);
+ const [failureDir]=(await readdir(f.options.probeDirectory)).filter(name=>!before.includes(name));
+ const failure=JSON.parse(await readFile(join(f.options.probeDirectory,failureDir,'failure.json'),'utf8'));
+ assert.deepEqual(failure.comparison.map((arm:any)=>[arm.networkEnabled,arm.outcome,arm.listenerConnections]),[[false,'os_timed_out',1]]);
+ await assert.rejects(readdir(f.launch.launchDirectory),/ENOENT/);
+ assert.ok(!(await readdir(f.options.executionDirectory)).includes('worker.lock'));
  assert.equal((await openCodexLaunchRegistry({directory:f.registry})).read().revision,0);
-}));
+},role));
+}
 
 const sandboxLog='sandbox.2026-12-06.log';
 const sandboxLine='[2026-12-06 01:22:00.012 local.std] MXC pid=123 phase=spawn child_pid=456\r\n';
+const filesystemMatchLine='[2026-12-06 01:22:00.013 local.std] MXC pid=123 filesystem grants read=7 write=1 deny=10 argv0_deny_prefix=match\r\n';
+
+test('MXC accepts only the exact argv0 match trailer on a filesystem grants record',()=>{
+ verifyProbeSandboxLog(sandboxLog,Buffer.from(sandboxLine+filesystemMatchLine));
+ for(const line of [
+  filesystemMatchLine.replace('prefix=match','prefix=mismatch'),
+  filesystemMatchLine.replace('prefix=match','prefix=match unknown=1'),
+  filesystemMatchLine.replace(' read=7 write=1',' write=1 read=7'),
+  filesystemMatchLine.replace('deny=10','deny=-10'),
+  filesystemMatchLine.replace('grants','unrecognized'),
+  filesystemMatchLine.replace('prefix=match','prefix=C:\\unexpected'),
+ ]){
+  assert.throws(()=>verifyProbeSandboxLog(sandboxLog,Buffer.from(line)),/refused/i);
+ }
+ assert.throws(()=>verifyProbeSandboxLog('../'+sandboxLog,Buffer.from(filesystemMatchLine)),/refused/i);
+});
 
 windowsTest('Windows probe verifies and removes sandbox logs and bootstrap aliases in both synthetic CLI homes',()=>producerFixture(async f=>{
  f.setLoopback('os_timed_out');
  f.setCliArtifacts(async(cli:string)=>{
   const sandbox=join(cli,'.sandbox'),aliases=join(cli,'tmp','arg0-windows','codex-arg0abc123');
   await mkdir(sandbox,{recursive:true});
-  await writeFile(join(sandbox,sandboxLog),sandboxLine,{flag:'a'});
+  await writeFile(join(sandbox,sandboxLog),sandboxLine+filesystemMatchLine,{flag:'a'});
   await mkdir(aliases,{recursive:true});
   for(const name of ['.lock','apply_patch.bat','applypatch.bat'])await writeFile(join(aliases,name),'synthetic');
  });
@@ -165,7 +221,11 @@ windowsTest('Windows probe verifies and removes sandbox logs and bootstrap alias
 
 windowsTest('Windows probe leaves unexpected or secret-like sandbox artifacts private and registers no proof',()=>producerFixture(async f=>{
  f.setLoopback('os_timed_out');
- for(const artifact of [{name:'unexpected.log',text:sandboxLine},{name:sandboxLog,text:sandboxLine.replace('child_pid=456','access_token=synthetic-secret')}]){
+ for(const artifact of [
+  {name:'unexpected.log',text:sandboxLine},
+  {name:sandboxLog,text:sandboxLine.replace('child_pid=456','access_token=synthetic-secret')},
+  {name:sandboxLog,text:filesystemMatchLine.replace('prefix=match','prefix=mismatch')},
+ ]){
   f.setCliArtifacts(async(cli:string)=>{
    if(!cli.includes('loopback-comparison'))return;
    const sandbox=join(cli,'.sandbox');
@@ -274,7 +334,9 @@ windowsTest('Development proof binds both seals and can approve only the exact D
  await append({action:'reserve_run',run},1);
  await append({action:'start_run',runId:run.runId,sessionRef},2);
  await append({action:'record_usage',usage:{version:1,kind:'reported',runId:run.runId,parentTaskId:run.taskId,sequence:1,elapsedMilliseconds:1200,tokens:12,costMicrousd:null}},3);
- await append({action:'mark_unknown',runId:run.runId,reason:'telemetry_unavailable'},4);
+ const patchRef='patch:'+'e'.repeat(64);
+ await append({action:'record_patch_proposal',runId:run.runId,projectId:run.projectId,taskId:run.taskId,workspaceRef:run.workspaceRef,inputManifestRef:run.inputManifestRef,requestId:'producer-patch-001',fileId:'a'.repeat(64),beforeDigest:'b'.repeat(64),afterDigest:'c'.repeat(64),patchRef},4);
+ await append({action:'mark_unknown',runId:run.runId,reason:'telemetry_unavailable'},5);
  const script=fileURLToPath(new URL('../scripts/hogwarts-recover-development.ts',import.meta.url));
  const cli=async(mode:string,reference:string,digest?:string)=>JSON.parse((await promisify(execFile)(process.execPath,[
   '--experimental-sqlite','--import',import.meta.resolve('tsx'),script,mode,run.runId,reference,...(digest?[digest]:[])
@@ -282,15 +344,18 @@ windowsTest('Development proof binds both seals and can approve only the exact D
   windowsHide:true,timeout:30000})).stdout);
  await assert.rejects(cli('preview',sessionRef),/artifact store refused/i);
  const before=await cli('preview',terminationRef);assert.equal(before.grantActive,true);
+ assert.deepEqual(before.patchRefs,[patchRef]);
  await assert.rejects(cli('apply',terminationRef,before.digest),/must expire or be withdrawn/i);
  writer.change({action:'revoke_launch',expectedRevision:2,idempotencyKey:'producer-withdraw-development',registrationId:command.registrationId});
  await assert.rejects(cli('apply',terminationRef,before.digest),/review changed/i);
  const fresh=await cli('preview',terminationRef);
  assert.equal(fresh.grantActive,false);
- assert.equal((await cli('apply',terminationRef,fresh.digest)).ledgerRevision,6);
+ assert.equal((await cli('apply',terminationRef,fresh.digest)).ledgerRevision,7);
  const settled=await readRunLedger({directory});
  assert.equal(settled.activeRunId,null);
  assert.equal(settled.runs[0].terminationEvidenceRef,terminationRef);
+ assert.equal(settled.runs[0].artifactManifestRef,undefined);
+ assert.deepEqual(settled.patchProposals?.map(p=>p.patchRef),[patchRef]);
  assert.deepEqual(settled.parents[0].consumed,{milliseconds:1200,tokens:12,costMicrousd:0});
  assert.equal(f.starts,1);
 },'development'));

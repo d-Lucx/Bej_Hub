@@ -8,6 +8,7 @@ import {
 } from '../../src/hogwarts/castle-walk';
 import CastleWalkScene from './castle-walk-scene';
 import { castleVisualCharacterIds } from '../../src/hogwarts/castle-ambient';
+import { useCastleDevelopmentActivity } from './use-castle-development-activity.ts';
 import { OfficeNavigation } from './office-navigation';
 import {
   applyCastleHandoffEvent, castleHandoffPreview, castleHandoffStepMs, castleHandoffWaypoints,
@@ -211,13 +212,14 @@ export default function CastleWalk({ live, destination }: { live: boolean; desti
     return () => { controller.abort(); clearTimeout(refresh); };
   }, [live]);
 
+  const development = useCastleDevelopmentActivity(live);
   const flight = handoff.phase === 'in_flight' ? handoff.handoffRevision : null;
   useEffect(() => {
     if (flight === null) return;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const finish = () => setHandoff(state => finishCastleHandoff(state, flight));
     const onMotionChange = () => { if (motionPaused || motion.matches) finish(); };
-    // The canvas can suspend frames. End the visual replay even if Phaser misses its callback.
+    // The canvas can suspend frames. End the visual replay even if the renderer cannot deliver its callback.
     const deadline = window.setTimeout(finish, castleHandoffWaypoints.length * castleHandoffStepMs + 1000);
     motion.addEventListener('change', onMotionChange);
     onMotionChange();
@@ -363,7 +365,7 @@ export default function CastleWalk({ live, destination }: { live: boolean; desti
         {interaction && ` At this tile, press Enter to ${interaction.toLowerCase()}.`}
       </p>
       <div ref={map} className="hw-walk-focus" tabIndex={0} role="group" aria-label="Walkable castle map" aria-describedby="castle-walk-help" onKeyDown={keyboard}>
-        <CastleWalkScene tile={walk.tile} onChoose={walkTo} flight={flight} working={handoff.phase === 'working'} live={live} motionPaused={motionPaused}
+        <CastleWalkScene tile={walk.tile} onChoose={walkTo} flight={flight} working={live ? development !== null : handoff.phase === 'working'} live={live} motionPaused={motionPaused}
           onHandoffArrival={revision => setHandoff(state => finishCastleHandoff(state, revision))} />
       </div>
       <div className="hw hw-walk-workspace" onKeyDown={event => {

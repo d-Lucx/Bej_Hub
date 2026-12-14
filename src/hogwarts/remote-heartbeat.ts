@@ -130,6 +130,8 @@ export async function recordVerifiedHeartbeat(
 }
 
 export interface HeartbeatHealth {
+  laptopInstanceId?: string;
+  sequence?: number;
   status: 'online' | 'stale' | 'offline' | 'unconfigured' | 'unavailable';
   lastContactAt: string | null;
   ageSeconds: number | null;
@@ -164,6 +166,8 @@ export function evaluateHeartbeatHealth(
 
   return {
     status,
+    laptopInstanceId: latest.laptopInstanceId,
+    sequence: latest.sequence,
     lastContactAt: latest.observedAt,
     ageSeconds,
     activeRunId: latest.activeRunId,

@@ -138,7 +138,9 @@ export async function readTemporaryTeams(
 /** Applies an idempotent, revision-checked Room-of-Requirement team mutation. */
 export async function changeTemporaryTeams(
   command: TemporaryTeamCommand,
-  { directory = temporaryTeamsDirectory(), now = () => new Date() }: { directory?: string; now?: () => Date } = {},
+  { directory = temporaryTeamsDirectory(), now = () => new Date(), expectedCleanupIds }: {
+    directory?: string; now?: () => Date; expectedCleanupIds?: string[];
+  } = {},
 ): Promise<{ state: TemporaryTeamsState; replayed: boolean }> {
   if (hostedOffice()) throw Error('Temporary teams are managed only in the local office.');
   const key = idempotencyKey.parse(command.idempotencyKey);
@@ -189,6 +191,10 @@ export async function changeTemporaryTeams(
       if (idx < 0) throw Error(`Unknown temporary team "${command.teamId}".`);
       nextTeams[idx] = { ...nextTeams[idx], status: 'archived' };
     } else {
+      if (expectedCleanupIds !== undefined &&
+          ledgerDigest(nextTeams.filter(t => t.status !== 'active').map(t => t.teamId)) !== ledgerDigest(expectedCleanupIds)) {
+        throw Error('The cleanup target set changed. Review the current temporary teams.');
+      }
       const remaining = nextTeams.filter(t => t.status === 'active');
       archivedCount += nextTeams.length - remaining.length;
       nextTeams = remaining;

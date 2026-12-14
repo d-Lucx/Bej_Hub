@@ -125,3 +125,32 @@
 .hw-room-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;padding:12px 18px;border-top:1px solid var(--hw-border);background:#142127}
 .hw-room-directory a{display:flex;align-items:center;min-height:44px;padding:8px 10px;border:1px solid var(--hw-border);border-radius:4px;font-size:12px;color:var(--hw-text)}
 .hw-room-directory a:hover{background:#26363b;color:var(--hw-gold)}
+
+/* Operator and Rooms controls need room to shrink without shrinking their hit areas. */
+.hw .hw-operator-stack :is(button, a, input, select, summary) {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+.hw .hw-op-table a.hw-text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+.hw .hw-table-scroll:focus-visible { outline-offset: 3px; }
+.hw .hw-operator-confirm { grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
+.hw .hw-operator-stack :is(.hw-control-buttons, .hw-date-label) { min-inline-size: 0; }
+.hw .hw-operator-stack :is(.hw-operator-form, .hw-operator-confirm) :is(select, input:not([type=checkbox])) {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 44px;
+}
+@media (max-width: 650px) {
+  .hw .hw-operator-confirm .hw-date-label { flex: 1 1 100%; }
+  .hw .hw-operator-stack .hw-control-buttons :is(button, a) {
+    max-inline-size: 100%;
+    white-space: normal;
+  }
+}

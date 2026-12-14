@@ -1,6 +1,6 @@
 ## Hogwarts progress tracking
 
-For Hogwarts work, read the master prompt and `../docs/BEJ_HOGWARTS_OFFICE_CHECKLIST.md` in the shared workspace, plus the relevant plan in `docs/superpowers/plans/`. Update the checklist's matching items, review date, evidence and progress log after each implementation milestone or meaningful verification pass. Update `CHANGELOG.md` for user-visible changes. Keep verified code/synthetic tests separate from live setup and acceptance; never enable a service or widen access just to finish a checkbox. If the shared checklist is unavailable in a standalone checkout, report that fact instead of inventing progress or creating a competing checklist.
+For Hogwarts work, read the master prompt and `../docs/BEJ_HOGWARTS_OFFICE_CHECKLIST.md` in the shared workspace, plus the relevant plan in `docs/superpowers/plans/`. SQLite (`run-ledger`) is the authoritative audit trail. Update the checklist's matching items, review date, evidence and progress log for shipped user-facing milestones. Routine runs, probes and staged-login cleanups require no prose updates. Update `CHANGELOG.md` for user-visible changes. Keep verified code/synthetic tests separate from live setup and acceptance; never enable a service or widen access just to finish a checkbox. If the shared checklist is unavailable in a standalone checkout, report that fact instead of inventing progress or creating a competing checklist.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

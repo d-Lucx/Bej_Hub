@@ -1,5 +1,15 @@
+import type { AgentVisualState } from '../scene/scene-types.ts';
+
 export const SPRITE_STATES = ['idle', 'walk', 'work', 'wait', 'blocked', 'error'] as const;
 export type SpriteState = (typeof SPRITE_STATES)[number];
+export const ILLUSTRATED_CHARACTERS = ['dumbledore', 'mcgonagall', 'hermione'] as const;
+export type IllustratedCharacter = (typeof ILLUSTRATED_CHARACTERS)[number];
+
+const SHEET_HASHES: Record<IllustratedCharacter, string> = {
+  dumbledore: '4375960462fc2d279be820dbf2b861837d250820c1ddb4f127a8ddbef893d225',
+  mcgonagall: '6328c9750fec388188f90167d7c9654c0136d0eb39bd946a078743c2751a5b9e',
+  hermione: 'ce3aee5604974963db8986a71991dad9cf98c3c6e74eac28b8c34e41f4d5bad7',
+};
 
 export interface SpriteStateFrame {
   frames: number;
@@ -9,7 +19,7 @@ export interface SpriteStateFrame {
 }
 
 export interface CharacterAtlasSpec {
-  characterId: 'dumbledore' | 'mcgonagall' | 'hermione';
+  characterId: IllustratedCharacter;
   displayName: string;
   frameWidth: number;
   frameHeight: number;
@@ -163,8 +173,44 @@ export function listAssetSpecifications(): AssetSpecification[] {
   return ASSET_SPECIFICATIONS.map(spec => ({ ...spec, exportSpec: { ...spec.exportSpec } }));
 }
 
-export function getCharacterAtlas(characterId: CharacterAtlasSpec['characterId']): CharacterAtlasSpec {
+export function getCharacterAtlas(characterId: IllustratedCharacter) {
   const atlas = CHARACTER_ATLASES[characterId];
   if (!atlas) throw Error('Unknown Hogwarts character atlas.');
-  return structuredClone(atlas);
+  return {
+    ...structuredClone(atlas),
+    image: `/hogwarts/atlases/${characterId}.png`,
+    pngSha256: SHEET_HASHES[characterId],
+    anchorX: 32,
+    anchorY: 88,
+    width: 384,
+    height: 576,
+  };
+}
+
+export function atlasFrame(atlas: CharacterAtlasSpec, state: SpriteState, column: number) {
+  return { x: column * atlas.frameWidth, y: atlas.states[state].row * atlas.frameHeight,
+    w: atlas.frameWidth, h: atlas.frameHeight };
+}
+
+export function createCharacterFrameClock(atlas: CharacterAtlasSpec) {
+  let current: SpriteState | undefined;
+  let started = 0;
+  let wasFrozen = false;
+  return (state: SpriteState, now: number, frozen: boolean) => {
+    if (state !== current || frozen || wasFrozen || now < started) started = now;
+    current = state;
+    wasFrozen = frozen;
+    const { frames, fps, loop } = atlas.states[state];
+    const index = Math.floor((now - started) * fps / 1000);
+    return loop ? index % frames : Math.min(index, frames - 1);
+  };
+}
+
+const AGENT_SPRITES: Record<AgentVisualState, SpriteState> = {
+  idle: 'idle', working: 'work', busy: 'work', handing_off: 'work',
+  waiting_for_approval: 'wait', offline: 'blocked', error: 'error',
+};
+
+export function characterSpriteState(state: AgentVisualState, walking: boolean): SpriteState {
+  return walking ? 'walk' : AGENT_SPRITES[state];
 }

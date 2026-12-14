@@ -278,9 +278,12 @@ export async function readOwnerQaInbox(options: Options = {}) {
   }
 }
 
-async function readInboxSource(store: string, selection: string | number, options: Options) {
+async function readInboxSource(store: string, selection: string | number, options: Options & { expectedLedgerRevision?: number }) {
   safeDirectory(store);
   const ledger = await readRunLedger({ directory: options.ledgerDirectory ?? runLedgerDirectory() });
+  if (options.expectedLedgerRevision !== undefined && ledger.revision !== options.expectedLedgerRevision) {
+    throw Error('Run ledger revision changed. Review the current QA receipt.');
+  }
   const missing = () => Error(typeof selection === 'number'
     ? `No saved QA inbox receipt for Development event ${selection}.`
     : 'Select a recorded handoff in the QA inbox.');
@@ -307,7 +310,8 @@ export async function reviewQaInboxAcknowledgment(selection: string | number, op
   return acknowledgmentReview(receipt);
 }
 
-export async function acknowledgeQaInboxReceipt(eventId: string, approvedDigest: string, options: Options = {}) {
+export async function acknowledgeQaInboxReceipt(eventId: string, approvedDigest: string,
+  options: Options & { expectedLedgerRevision?: number } = {}) {
   const directory = localDirectory(options);
   const store = qaInboxDir(directory);
   const preview = await readInboxSource(store, eventId, options);

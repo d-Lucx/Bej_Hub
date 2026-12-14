@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { previewExecutionMigration, applyExecutionMigration } from '../src/hogwarts/execution-migration.ts';
@@ -36,6 +36,61 @@ async function withOperatorEnv(fn: (dirs: { base: string; projectsDir: string; l
     await rm(base, { recursive: true, force: true });
   }
 }
+
+test('operator previews consume once and bind the exact roster, team and admission actions', () =>
+  withOperatorEnv(async ({ projectsDir, ledgerDir, agentsDir }) => {
+    let now = new Date('2026-12-12T11:00:00Z');
+    const api = createOperatorHandlers({ authorize: async () => true, directory: projectsDir,
+      ledgerDirectory: ledgerDir, agentsDirectory: agentsDir, approvalNow: () => now });
+    const post = (body: unknown, session = 'owner-a') => {
+      const request = req('POST', body);
+      request.headers.set('cookie', `bej_hogwarts=${session}`);
+      return api.POST(request);
+    };
+    const review = async (command: object) => {
+      const result = await post({ action: 'preview_action_approval', command });
+      const { actionApprovalId, approvalDigest, preview, writes, error } = await result.json();
+      assert.equal(result.status, 200, error);
+      assert.equal(writes, 0);
+      assert.equal(preview.digest, approvalDigest);
+      return { actionApprovalId, approvalDigest };
+    };
+    assert.equal((await post({ action: 'seed_roster' })).status, 200);
+    const assign = { action: 'reassign_agent_task', agentId: 'hermione-granger',
+      currentTask: { projectId, taskId }, expectedRevision: 1, idempotencyKey: 'assign-reviewed' };
+    const assignment = await review(assign);
+    await assert.rejects(stat(join(projectsDir, 'action-approvals.json')), { code: 'ENOENT' });
+    assert.equal((await post({ ...assign, currentTask: null, ...assignment })).status, 409);
+    assert.equal((await post({ ...assign, agentId: 'minerva-mcgonagall', ...assignment })).status, 409);
+    assert.equal((await post({ ...assign, ...assignment }, 'owner-b')).status, 403);
+    assert.equal((await post({ ...assign, ...assignment })).status, 200);
+    assert.equal((await post({ ...assign, ...assignment })).status, 409);
+    assert.equal((await post({ action: 'preview_action_approval', command: assign })).status, 409);
+
+    const team = { action: 'create_temporary_team', teamId: 'reviewed-team', title: 'Review team',
+      projectId, memberIds: ['hermione-granger'], ttlMinutes: 30, scopeNote: 'Review only',
+      expectedRevision: 0, idempotencyKey: 'team-reviewed' };
+    assert.equal((await post({ ...team, ...await review(team) })).status, 200);
+
+    for (const direction of ['pause', 'resume']) {
+      const native = await (await post({ action: 'preview_admission', direction })).json();
+      const command = { action: 'apply_admission', direction, approvedDigest: native.digest };
+      const approval = await review(command);
+      assert.equal((await post({ ...command, ...approval })).status, 200);
+      assert.equal((await post({ ...command, ...approval })).status, 409);
+    }
+    const archive = { action: 'archive_temporary_team', teamId: team.teamId,
+      expectedRevision: 1, idempotencyKey: 'archive-reviewed' };
+    const expiring = await review(archive);
+    now = new Date('2026-12-12T11:06:00Z');
+    assert.equal((await post({ ...archive, ...expiring })).status, 409);
+
+    // A no-op seed leaves the domain revision unchanged, so replay refusal comes from the journal.
+    const seed = { action: 'seed_roster' };
+    const seedApproval = await review(seed);
+    assert.equal((await post({ ...seed, ...seedApproval })).status, 200);
+    assert.equal((await post({ ...seed, ...seedApproval })).status, 409);
+  }));
 
 test('operator API enforces owner authentication, local origin, no-store headers, and redacted snapshot', () =>
   withOperatorEnv(async ({ projectsDir, ledgerDir, agentsDir }) => {
@@ -124,6 +179,8 @@ test('operator API enforces owner authentication, local origin, no-store headers
       directory: projectsDir,
       ledgerDirectory: ledgerDir,
       agentsDirectory: agentsDir,
+      diagnosticsDirectory: join(projectsDir, 'diagnostics-fixture'),
+      discordGatewayDirectory: join(projectsDir, 'discord-fixture'),
       readStopReview: async () => ({ version: 1, ledgerRevision: 4, blocker: 'no_active_reservation', target: null, digest: null }),
       readRecovery: async () => 'Worker is idle.',
       readStopStatusText: async () => null,

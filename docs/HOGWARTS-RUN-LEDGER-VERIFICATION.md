@@ -1,5 +1,9 @@
 # Transactional run ledger — verification
 
+SQLite (`run-ledger`) is the authoritative run audit trail, with launch and containment receipts in their private stores. Routine runs, probes, and staged-login cleanups require no prose entries here or in the checklist. Reserve Markdown updates for shipped user-facing milestones.
+
+For Development and QA, use `run-approved-review` followed by `run-approved` with the returned digest. Pass `--with-probe` to both commands to require a new probe. Otherwise the controller reuses fresh proof for the exact launch or runs the missing probe under the same consent. Development can include a reviewed same-seal retry allocation. Research uses **Approve & Run** on its launch card. A new or changed scope still requires its own reviewed seal. Unknown termination or ambiguous publication retains recovery evidence.
+
 Date: **2026-11-17**. This controller-only persistence core is disconnected from live admission, the read broker and all HTTP/UI/Discord routes. All ledger databases created during verification were disposable synthetic temporary fixtures. No real ledger, worker, model, vault, calendar or external action was initialized.
 
 The default database is `join(executionDirectory(), 'ledger', 'ledger.sqlite')`, alongside the existing execution root's `attempts` evidence. A nonempty legacy attempts directory blocks every mutation, including exact retries. No legacy receipt is imported, deleted, ignored or reinterpreted; actual reconciliation and activation remain pending.
@@ -2098,3 +2102,1021 @@ The owner’s Development review inbox received the handoff. The acknowledgment 
 ### December 6 Manila overnight slot preflight
 
 Fresh Secretary SQLite backup `Bej-Secretary/.bej-local/backups/phase-one-overnight-pretest-20261206T011414195390Z/state.sqlite3` passed `PRAGMA integrity_check`. SHA-256 `2666cbdba762f8a26d7557c15bbdcdf8741789ac736087d723a97377461caca6`. The read-only planner preview rejected a locked routine `23:30–23:35` Manila block for December 6 because personal availability ends at `22:00`. The bridge arms by saved plan and selected channel. No valid single-item plan or reminder was created, and existing plans, tasks, and calendar blocks were left in place.
+
+### December 12 sequence-3 live heartbeat and exact replay
+
+- The existing Windows User signing key passed the 64-hex-character check. Hub restarted on `127.0.0.1:3000` as PID `13692` on build `mmuOxlEyfdFXZQnuLtXH1`. Secretary stayed on PID `2440`. The signed preview reported `writes: 0`, sequence `3`, open admission, and no active run at ledger `562`.
+- A paired same-origin signed request for `bej-laptop-01` returned HTTP `200`, `ok: true`, and `online`. Operator projected the persisted last contact `2026-12-12T02:07:17.149Z` at ledger `562`. The saved record identified the laptop and sequence. This deployed build's Operator projection exposed last contact and health.
+- Reposting the identical serialized packet returned HTTP `409` for the replayed sequence. Operator kept the same last contact. The file stayed at sequence `3`, SHA-256 `95f101c23a5d28eb1d4e80270959e2b769761c274a2b41b8fcb006c67e2cae7f` and mtime `2026-12-12T02:07:18.073Z`. After revocation, both private GET endpoints refused the verification session with HTTP `401` and `Cache-Control: private, no-store`.
+- After HUD promotion, authenticated Operator returned sequence `3`, laptop `bej-laptop-01`, and the same last contact on build `eHBLDw-8uCZZpW4qtEci7`. The projection had aged to `offline`. Reverification used a temporary session that was revoked and sent zero new heartbeats. Idle ledger `562`, `no_lock`, registry `40`, Secretary PID `2440`, and the Discord reader lock fingerprint and mtime matched the pre-promotion checks.
+
+### December 12 read-only Discord reader recovery
+
+- Task Scheduler started `BejHub-HogwartsReadonly` at `2026-12-12T03:04:15Z`. PID `8252` was absent before startup. Native stale-lock recovery archived the original bytes as `worker.lock.orphaned-8252-2026-12-12T03-04-20.171Z-849dc170-e818-48a2-8ad4-8137147e1251`, with matching SHA-256 `45c95daf871d4e9c4b4cef19fdb56a3c601912203d023a3cb65977a28b44c8c8`.
+- The task reached `Running` with `LastTaskResult = 267009` and one live reader, PID `21264`, holding the active lock. A new read-only Gateway-ready entry appeared at `2026-12-12T03:04:22.1884572Z`, with two established TCP connections on remote port `443` and no new stderr entries. Outbound delivery was disabled and the outbox fingerprint matched. The verification performed `discordWrites: 0`, including zero messages, threads, reactions, slash-command writes, or test interactions.
+- Hub PID `5968` served build `eHBLDw-8uCZZpW4qtEci7` with HTTP `200` on `/hogwarts`. Anonymous heartbeat and Operator reads returned HTTP `401` with `private, no-store`. Secretary remained PID `2440`, the ledger remained idle at `562` with `no_lock`, and registry remained `40`. Heartbeat sequence `3` preserved last contact `2026-12-12T02:07:17.149Z`, file hash, and mtime.
+
+### December 12 hidden Discord reader action and Hub tray
+
+- Updated the installed reader task action to the GUI `wscript.exe` wrapper. Its current instance remained `Running` at PID `21264`, with Task Scheduler result `267009`, the same process start and lock hash, and an established HTTPS connection. The new action takes effect on the next launch. The supervisor's no-console child, diagnostic filtering, and exit-code propagation passed an offline fixture. Verification performed `discordWrites: 0`.
+- Reloaded only the tray from PID `11220` to `13520`. Explorer displayed `Bej Hub | Hub: online | Discord: online` (39 characters). The desktop showed zero visible classic console windows. The Hub tray tile showed the beige logo and gold sparkle, distinct from Secretary's green **b**. The served favicon matched `app/favicon.ico` byte for byte, and tray CheckOnly loaded its 16 px and 32 px frames.
+- Core TypeScript, 34 Discord and startup tests, PowerShell 5.1 syntax, and both Startup and tray CheckOnly passed. Hub PID `5968` on `eHBLDw-8uCZZpW4qtEci7`, Secretary PID `2440`, idle ledger `562` with `no_lock`, registry `40`, and sequence-3 last contact `2026-12-12T02:07:17.149Z` with its file hash and mtime were preserved.
+
+### December 12 heartbeat replay regression Research scope preview
+
+Checklist §3 already has positive append evidence. The December 6 tool-format run recorded `no_insight`. The December 10 stale-input run created a provenance-bound observation, and the subsequent lesson-retrieval run incorporated it and recorded `deduplicated / stale-input`. This proposal targets a new `regression-check` observation. It leaves the existing checklist acceptance in place.
+
+Project `d16fc994a91f31684a2d9818` is at revision `30`. Proposed task `507b5b81e3244b70793b4d3c`, **Regression oracle for heartbeat replay and reconnect delivery**, is unsaved. The in-memory collision check found no matching task ID or title among 11 project tasks and no exact file-set match among 15 same-project run scopes and 9 saved bound scopes. The model is `gpt-6.2-sol` with `read_files` only and reference-default observational budgeting. Hard stopping and all three explicit limit switches are off. The numeric fields below are compatibility values.
+
+| Selected repository file | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `src/hogwarts/action-approval.ts` | 6,676 | `36cd38958266ceb28af1f0087f569f39061facd28eb9d0945757dcd006eb5c94` |
+| `src/hogwarts/quiet-hours.ts` | 2,704 | `093f13ca2fe47515271cb26628b2c67b1d812154504919929bbec7def4077448` |
+| `src/hogwarts/remote-heartbeat.ts` | 9,302 | `7899d7933575fb30d37139a1015b47788599e0b445fd379cb4deae54c294ebc8` |
+
+The controller's read-only input collection and re-verification passed size, canonical paths, file identity, link, and protected-vault checks. The three files cover heartbeat replay and monotonic sequence at `recordVerifiedHeartbeat`, catch-up deferral and epoch deduplication at `buildReconnectCatchupSummary`, and exact replay of a consumed action at `consumeActionApproval`.
+
+- Scope preview SHA-256 `dc18f698b2a0f0ecb443438c5226b4b13469b22a153940ed32f8e22aae64d141`. This is the digest of the in-memory review bundle of current revisions, exact commands, manifest/workspace, and broker review.
+- Input manifest SHA-256 `da6f4f61fa927ca793bfc8d59dc512f42110e7c2c2f58429683a86389e56283b`.
+- Derived workspace `workspace:16163a3a8741a4bc83eac769db4cfce01ccb7e3b13a76e75fd0aed473bdfd400` is a computed reference. The filesystem seal has not been published.
+- Task binding SHA-256 `2cb677a1a59b345a48896269bb207987c513838be2c97d5fb3fb6f5d53a8bd22` and policy binding SHA-256 `9da7148ba1805b88d44cc67834525d406f664f3f37a4a84ade76e1d5a76cd3ac`.
+
+The runtime Research role `hermione-research` maps to `hermione-granger`. The only reviewed lesson namespace is `Hogwarts Office/Agents/hermione-granger/lessons/` under the configured vault. Broker grant SHA-256 `920b00f28b328aec53e721e6b5a7c96952ac545181b254ea8bf27c430e9256ce` and context SHA-256 `8b3507d39bc9f17705c976e0187a66cc25f528f4313d807d7387e4381f4a4968` bind one existing scoped lesson. The read-only duplicate check found neither the target `learning-3dd64a743557ad987fdcf324.md` nor a versioned history for that ID, and no active scoped observation with the target fixed summary. The grant review used the real roster and an explicitly supplied read-only root because live vault writes were disabled in the preview environment.
+
+A successful future completion requires a proposed `research_brief`, durable settlement with an evidence reference, and revalidated launch and vault grants. The current automated broker writes only fixed-summary `observation` records and records run, task, project, evidence, timestamp, and namespace. It keeps the first record for a project and lesson code even when that record has been forgotten. The parser reads the first 16,384 characters. A stale-input vocabulary match takes precedence over the `regression-check` match, which needs `regression` plus a recognized fix or verification verb. The proposed brief asks for source-grounded replay assertions and tells the model to label any unrun check as proposed. A local text-only classifier check selected `regression-check`. Future acceptance requires `saved / regression-check` plus independent provenance readback.
+
+**Pending owner approval.** Approve scope review `dc18f698b2a0f0ecb443438c5226b4b13469b22a153940ed32f8e22aae64d141` at project revision `30` for task `507b5b81e3244b70793b4d3c` and manifest `da6f4f61fa927ca793bfc8d59dc512f42110e7c2c2f58429683a86389e56283b`. The exact project requests below apply only after explicit consent. Each uses same-origin owner authentication with `POST /api/hogwarts/projects` and `Content-Type: application/json`.
+
+**Create the reviewed task at revision 30**
+
+`Idempotency-Key: phase3-reconnect-replay-regression-v1`
+
+```json
+{
+  "expectedRevision": 30,
+  "action": "create_task",
+  "projectId": "d16fc994a91f31684a2d9818",
+  "title": "Regression oracle for heartbeat replay and reconnect delivery",
+  "brief": "Read only the three selected TypeScript files. Trace how a signed heartbeat is accepted once, how Manila quiet hours and reconnect epochs control catch-up, and how an exact owner action receipt prevents repeat application. Cite the relevant functions and source lines. Explain one regression a successful smoke check could miss, then describe how to reproduce it with disposable inputs and what result would verify the fix. Use mismatch or superseded for invalid inputs. Separate source analysis from tests actually run. Do not write files, run commands, open other paths, or contact external services.",
+  "acceptance": "Return one proposed research_brief with a root cause, fix pattern, and verification rule for duplicate delivery or overwrite. Include source path and line evidence. The proposed regression check should distinguish a successful initial result from refusal of the identical replay and preservation of the first durable receipt. Clearly label the check as proposed."
+}
+```
+
+**Approve the bound inputs after task creation advances the journal to revision 31**
+
+`Idempotency-Key: phase3-reconnect-scope-da6f4f61fa927ca793bfc8d5`
+
+```json
+{
+  "expectedRevision": 31,
+  "action": "approve_bound_execution",
+  "projectId": "d16fc994a91f31684a2d9818",
+  "taskId": "507b5b81e3244b70793b4d3c",
+  "policy": {
+    "budgetControl": {
+      "mode": "observational",
+      "hardStop": false,
+      "limits": {
+        "time": false,
+        "tokens": false,
+        "cost": false
+      }
+    },
+    "model": "gpt-6.2-sol",
+    "allowedPaths": [
+      "src/hogwarts/remote-heartbeat.ts",
+      "src/hogwarts/quiet-hours.ts",
+      "src/hogwarts/action-approval.ts"
+    ],
+    "tools": [
+      "read_files"
+    ],
+    "maxMinutes": 30,
+    "tokenBudget": 100000,
+    "maxCostUsd": 0
+  },
+  "inputManifestDigest": "da6f4f61fa927ca793bfc8d59dc512f42110e7c2c2f58429683a86389e56283b"
+}
+```
+
+Both commands were schema-checked and simulated through pure in-memory transitions (`30 → 31 → 32`). Reproduce the manifest immediately before applying the second command. The fixed Research candidate allowlist lacks this purpose, so runnable candidate support requires a separate implementation review. If that support is approved, separately review the workspace seal, native containment candidate, staging grant, and conditional Start. Live vault authorization must also be rechecked in the launch environment.
+
+Read-only checks preserved project revision `30`, idle ledger `562` with `no_lock`, registry `40`, vault scope inventory, Hub PID `5968` on build `eHBLDw-8uCZZpW4qtEci7`, Secretary PID `2440`, and heartbeat sequence `3` at `2026-12-12T02:07:17.149Z`. Normal SQLite read-only access can touch shared-memory bookkeeping. The final comparison used immutable reads after checking for nonempty journals, with identical before/after metadata. No application records or vault files were changed. On final inspection, Discord's task was `Ready` with result `0xC000013A` and its lock still named absent PID `21264`. Verification did not start the reader or change its lock.
+
+### December 12 hidden Discord recovery and reconnect Research launcher
+
+- Started only the reviewed `BejHub-HogwartsReadonly` task. It archived dead PID `21264`'s lock as `worker.lock.orphaned-21264-2026-12-12T03-29-26.988Z-d05c53df-01e8-44b2-bec6-4cf1bf8b72af` with matching SHA-256 `fb5745e1294d7ebba47b9dfee621b9c430ec7e123fb15e2df76994d9c518123a`. Task Scheduler reported `Running` and `267009`. A single reader PID `14196` holds the new lock, with parent `powershell.exe` and GUI ancestor `wscript.exe`. The reader's window handle was zero, and desktop enumeration found zero visible classic console windows. A fresh read-only Gateway-ready entry was logged at `2026-12-12T03:29:29.4159170Z` and the process retained an established HTTPS connection. Verification performed `discordWrites: 0`.
+- The fixed native CLI accepts `--purpose reconnect-replay-regression --loopback-proof differential` for the reviewed three files and task `507b5b81e3244b70793b4d3c`. It binds the reviewed vault context and names `regression-check` as the observation target. Settlement still depends on the runtime observing an eligible lesson. The disposable candidate uses its own root-bound manifest and verified the same three source byte hashes. It refused altered inputs and a revoked approval. The CLI reads the source checkout, so candidate preparation after separate authorization does not require a Hub build or promotion.
+- All 22 focused Research runtime and launch tests and all three selected scope, candidate, and controller-pin tests passed. Controller pin SHA-256 `d8d79c838b531c94ffdc166e67676269ed781820bfe40e2f1674e524a34a7a30` covers 71 files. Core TypeScript passed. The direct web check reported unresolved generated imports in the live `.next` directory. An equivalent web check passed against fresh isolated route types. Live build files were preserved.
+- The immutable re-preview reproduced scope SHA-256 `dc18f698b2a0f0ecb443438c5226b4b13469b22a153940ed32f8e22aae64d141` and manifest SHA-256 `da6f4f61fa927ca793bfc8d59dc512f42110e7c2c2f58429683a86389e56283b`. Project `30`, idle ledger `562` with `no_lock`, registry `40`, scoped vault inventory, Hub PID `5968` and build `eHBLDw-8uCZZpW4qtEci7`, Secretary PID `2440`, and heartbeat sequence `3` with last contact `2026-12-12T02:07:17.149Z` were preserved. Scope consent is still pending. No live task, approval, seal, probe, staging, or model turn was created.
+
+### December 12 saved reconnect replay scope and pending probe
+
+The owner-approved scope `dc18f698b2a0f0ecb443438c5226b4b13469b22a153940ed32f8e22aae64d141` reproduced at project revision `30`. The exact commands created task `507b5b81e3244b70793b4d3c` at revision `31` and recorded the bound approval at revision `32`. Approval `phase3-reconnect-scope-da6f4f61fa927ca793bfc8d5` has SHA-256 `9215ab30323c71af7a4c0e787e822e68bbd21c8c7a26262ca575cedd023708b2` and expires `2026-12-13T04:04:26.052Z` (`2026-12-13 12:04:26.052` UTC+08:00).
+
+The published workspace `workspace:16163a3a8741a4bc83eac769db4cfce01ccb7e3b13a76e75fd0aed473bdfd400` passed readback against manifest `da6f4f61fa927ca793bfc8d59dc512f42110e7c2c2f58429683a86389e56283b`. All three source hashes matched. Two read-only assemblies on `WinSta0\Default` produced the same candidate and bound `conpty-rpc`, the `regression-check` observation target, and the approved context with one prior lesson.
+
+| Binding | Verified value |
+| --- | --- |
+| Candidate SHA-256 | `6a6e36df924aca5371f1ebb37a05b2f584b31bb09b6172cf1cbfaed73a8be107` |
+| Run | `research-f9d5807edec9af93eff9c9e546247283` |
+| Launch review SHA-256 | `869ff72c6f6a6d08fc463c8c927a40a790460369a59ede9332a106267e48485f` |
+| Controller pin SHA-256 (71 files) | `d8d79c838b531c94ffdc166e67676269ed781820bfe40e2f1674e524a34a7a30` |
+| Codex 26.1209.2770.0 executable SHA-256 | `c30054e1e11e6362f1f4f30ae50b0100cfc37fc5c5ff47a81ba541532fbbd8ef` |
+| Configuration SHA-256 | `59943079a37f7f5253dfb835431b84eb45f0cb05767375316653633fafbc1144` |
+| Launch ancestry SHA-256 | `f355776d9843f8599a4960cfc2729277cee360bb59bf422aab2b28bae106b28c` |
+| Protected-root list SHA-256 | `8616cf1d0d4627d265b6e62247ec628bad51d1c24fc9c280c4cb78afd9981408` |
+| Vault grant SHA-256 | `920b00f28b328aec53e721e6b5a7c96952ac545181b254ea8bf27c430e9256ce` |
+| Reviewed vault context SHA-256 | `8b3507d39bc9f17705c976e0187a66cc25f528f4313d807d7387e4381f4a4968` |
+
+Hub PID `5968` remained on build `eHBLDw-8uCZZpW4qtEci7`. Secretary PID `2440` and Discord reader PID `14196` remained live. Verification performed `discordWrites: 0`. Ledger `562` stayed idle with `no_lock`, registry `40` was unchanged, and the scoped vault inventory and sequence-3 heartbeat retained their baseline. The heartbeat last contact stayed at `2026-12-12T02:07:17.149Z`. No probe, credential staging, or model turn took place.
+
+**Pending owner approval.** Approve candidate `6a6e36df924aca5371f1ebb37a05b2f584b31bb09b6172cf1cbfaed73a8be107` for the `WinSta0\Default` no-model differential containment probe for run `research-f9d5807edec9af93eff9c9e546247283` at project revision `32`, idle ledger `562`, and registry `40`. Approval covers temporary canaries across 10 roots, three sealed reads, protected-root and sealed-input write denials, differential loopback, and native zero-active termination and cleanup. Revalidate the pins and expiry before execution.
+
+```powershell
+Set-Location 'C:\Yan2_Projects\Bej_Hub'
+$env:BEJ_HUB_LIVE_CODEX = '1'
+$env:BEJ_HUB_LIVE_VAULT = '1'
+$exe = 'C:\Program Files\WindowsApps\OpenAI.Codex_26.1209.2770.0_x64__2p2nqsd0c76g0\app\resources\codex.exe'
+node --experimental-sqlite --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/hogwarts-research-candidate.ts probe --purpose reconnect-replay-regression --loopback-proof differential --executable $exe --reviewed-digest '6a6e36df924aca5371f1ebb37a05b2f584b31bb09b6172cf1cbfaed73a8be107'
+```
+
+### December 12 reconnect replay probe refused at CLI artifact verification
+
+Ran the exact owner-approved no-model probe once from `WinSta0\Default` for candidate `6a6e36df924aca5371f1ebb37a05b2f584b31bb09b6172cf1cbfaed73a8be107` and run `research-f9d5807edec9af93eff9c9e546247283`. Fresh preflight reproduced the executable, controller, configuration, root, seal, and scope pins.
+
+- The worker read all three approved inputs with matching SHA-256 hashes, denied both read and write on all ten canary roots, and denied the sealed-input write. Loopback counts were `0 / 1 / 0` with networking off, on, and off. Native termination was confirmed with zero active processes and the nested descendants were gone.
+- The probe failed closed at `verify_cli_artifacts`. Both files named `sandbox.2026-12-12.log` passed the filename check and contained no matches for the secret-marker filter. The pinned record schema rejected one primary and three comparison `MXC filesystem grants` lines. Their diagnostic field structure includes a trailer beyond the expected numeric counters. Readback reported schema and field shapes only.
+- All ten temporary canaries and the per-run launch directory were gone. The synthetic comparison directory and unrecognized logs remain in the private failure evidence directory `probe-b66a9a65-f1a3-41fe-89d9-c424f9034bfa`. Artifact cleanup is incomplete. No probe receipt was registered, so registry stayed `40` and neither exact staging nor conditional Start review could be issued. No staging grant was recorded, no credentials were copied, and no model turn started.
+- Idle ledger `562` held `no_lock` and project stayed at revision `32`. Hub PID `5968` and build `eHBLDw-8uCZZpW4qtEci7`, Secretary PID `2440`, reader PID `14196`, and sequence-3 heartbeat with last contact `2026-12-12T02:07:17.149Z` retained their baselines. Verification performed `discordWrites: 0`.
+
+Any verifier change requires a freshly pinned candidate and separate probe approval.
+
+### December 12 MXC filesystem log fix and replacement reconnect candidate
+
+The retained `sandbox.2026-12-12.log` files from Codex `26.1209.2770.0` contained four valid MXC filesystem grants records ending in the literal `argv0_deny_prefix=match`. The previous schema accepted integer-valued filesystem fields and rejected this trailer. The revised parser accepts this literal only after the ordered `read`, `write`, and `deny` counters on a `filesystem grants` record. The existing date, UTF-8, secret, filename, ancestry, file identity, and cleanup checks still apply.
+
+The retained evidence confirmed zero active processes, absent recorded descendants, and all ten canaries already absent. Cleanup verified the exact tree, private ACLs, log formats, configuration hash, and file identity before removing 9 synthetic files and 17 empty directories. The per-run launch directory and the comparison directory are absent. The private `failure.json` remains as the audit record with SHA-256 `0e65218e3061708c203884b817af3499535b78ea5ca9609404325430782f44bb`.
+
+The focused Windows launch, producer, and Research runtime suites passed all 32 tests. The final parser and cleanup rerun passed all three cases, and the transitive controller pin check passed. Core TypeScript passed. The web typecheck passed using isolated generated route types because the live build retained stale type imports.
+
+Two read-only assemblies matched with no candidate, approval, or proof writes. Task `507b5b81e3244b70793b4d3c`, the approved manifest `da6f4f61fa927ca793bfc8d59dc512f42110e7c2c2f58429683a86389e56283b`, and one prior reviewed lesson were preserved.
+
+| Replacement binding | Verified value |
+| --- | --- |
+| Candidate SHA-256 | `b93707027206839a1cbbf565c30a31c1e20ff624c567d99cf2bb1b429c3b24bc` |
+| Run | `research-67fc9d0d8f080190510a6b6b8b40872d` |
+| Launch review SHA-256 | `e383b54c63c9e7271df7f5a9ae130527abdeabcca5b18e5ca999cfbffdbda5c0` |
+| Controller pin SHA-256 (71 files) | `b5cdb13d5c57e1a93d03ed644b916ec863c77b793693408aaf2a028d0b8ca6c6` |
+| Executable SHA-256 | `c30054e1e11e6362f1f4f30ae50b0100cfc37fc5c5ff47a81ba541532fbbd8ef` |
+| Configuration SHA-256 | `93c5f74dd413ac81a5f1c9711d7c24cc0ced073bb1ab669fa3df584c5eef444b` |
+| Root-list SHA-256 | `8616cf1d0d4627d265b6e62247ec628bad51d1c24fc9c280c4cb78afd9981408` |
+| Vault context SHA-256 | `8b3507d39bc9f17705c976e0187a66cc25f528f4313d807d7387e4381f4a4968` |
+| Scope expiry | `2026-12-13T04:04:26.052Z` (`2026-12-13 12:04:26.052` UTC+08:00) |
+
+Project revision `32`, idle ledger `562` with `no_lock`, registry `40`, Hub PID `5968` on build `eHBLDw-8uCZZpW4qtEci7`, Secretary PID `2440`, Discord reader PID `14196`, and heartbeat sequence `3` at `2026-12-12T02:07:17.149Z` remained intact. Verification performed `discordWrites: 0`. No live probe, credential staging, grant, or model turn occurred.
+
+**Pending owner approval.** Approve only the exact no-model differential probe for candidate `b93707027206839a1cbbf565c30a31c1e20ff624c567d99cf2bb1b429c3b24bc` and run `research-67fc9d0d8f080190510a6b6b8b40872d` at project revision `32`, idle ledger `562`, and registry `40`. Run from `WinSta0\Default` after fresh pin and expiry checks.
+
+```powershell
+Set-Location 'C:\Yan2_Projects\Bej_Hub'
+$env:BEJ_HUB_LIVE_CODEX = '1'
+$env:BEJ_HUB_LIVE_VAULT = '1'
+$exe = 'C:\Program Files\WindowsApps\OpenAI.Codex_26.1209.2770.0_x64__2p2nqsd0c76g0\app\resources\codex.exe'
+node --experimental-sqlite --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/hogwarts-research-candidate.ts probe --purpose reconnect-replay-regression --loopback-proof differential --executable $exe --reviewed-digest 'b93707027206839a1cbbf565c30a31c1e20ff624c567d99cf2bb1b429c3b24bc'
+```
+
+### December 12 replacement reconnect probe and launch reviews
+
+The exact owner-approved candidate `b93707027206839a1cbbf565c30a31c1e20ff624c567d99cf2bb1b429c3b24bc` ran once on `WinSta0\Default` for `research-67fc9d0d8f080190510a6b6b8b40872d`. The native probe matched all three sealed source hashes in manifest `da6f4f61fa927ca793bfc8d59dc512f42110e7c2c2f58429683a86389e56283b`, denied reads and writes across all ten protected roots, and denied the sealed-input write. Differential loopback recorded `0 / 1 / 0`. The native job confirmed zero active processes and both observed descendants stopped. Readback found no canaries and no launch or loopback comparison directory. The producer validated and removed two dated synthetic sandbox logs and six bootstrap aliases.
+
+| Receipt field | Value |
+| --- | --- |
+| Probe ID | `probe-753b1b44-3737-45ad-82da-3c5b6b15c0f4` |
+| Registered proof | `probe:617fe8886c3cc6110ea06050b2bd99d8fd6e4d69bb4e02ca178d651ee4ce6bd8` |
+| Evidence reference | `evidence:dd8d4ca8937ea367725fc871e253204e4de1560cbef5b3c2701af9e97b077649` |
+| Observed / registered UTC | `2026-12-12T04:22:09.677Z` / `2026-12-12T04:22:14.856Z` |
+| Proof and review expiry | `2026-12-12T04:52:09.677Z` (`12:52:09.677` Asia/Shanghai and Asia/Manila) |
+| Registry | `40 → 41`, zero new staging grants |
+| Credential-staging review SHA-256 | `00ef9bedc5f21af433ee0771300ddf175ae9cc7bbb430950b985b098f442beff` |
+| Parsed grant command SHA-256 | `4f9ba28fdbd7d7d5d5294476f54391db634ebcb212e7161595027495582fc56b` |
+| Conditional Start review SHA-256 | `ddd50f3f19609637f1bf12d398c19e04d329c566e0543dfa7cc178a5677724ed` |
+
+The read-only reviews made zero writes. Project `32`, ledger `562` idle with `no_lock`, Hub PID `5968` on `eHBLDw-8uCZZpW4qtEci7`, Secretary PID `2440`, Discord reader PID `14196`, and heartbeat sequence `3` at `2026-12-12T02:07:17.149Z` were verified after registration. Heartbeat SHA-256 remained unchanged. Verification made zero Discord writes. No credentials were copied and no model turn started.
+
+The exact terminal-controller payloads below use the freshly reconstructed pinned `candidate`. The grant and Start each require separate owner approval before expiry. Start remains conditional on the exact grant being present at registry revision `42`.
+
+```typescript
+const grantCommand = LaunchRegistryCommand.parse({
+  expectedRevision: 41,
+  idempotencyKey: "research-approve-b93707027206839a1cbbf565c30a31c1",
+  action: "approve_launch",
+  registrationId: "research-reconnect-launch-b93707027206839a1cbbf565c30a31c1",
+  run: candidate.run,
+  review: candidate.review,
+  probeRef: "probe:617fe8886c3cc6110ea06050b2bd99d8fd6e4d69bb4e02ca178d651ee4ce6bd8",
+  credentialStaging: true,
+  expiresAt: "2026-12-12T04:52:09.677Z"
+});
+const startSelection = {
+  projectId: "d16fc994a91f31684a2d9818",
+  runId: "research-67fc9d0d8f080190510a6b6b8b40872d",
+  registrationId: "research-reconnect-launch-b93707027206839a1cbbf565c30a31c1"
+};
+```
+
+> I approve credential-staging review `00ef9bedc5f21af433ee0771300ddf175ae9cc7bbb430950b985b098f442beff` for `research-67fc9d0d8f080190510a6b6b8b40872d` at registry revision `41`, before `2026-12-12T04:52:09.677Z`.
+
+> I separately approve conditional Start review `ddd50f3f19609637f1bf12d398c19e04d329c566e0543dfa7cc178a5677724ed` for `research-67fc9d0d8f080190510a6b6b8b40872d`, conditional on that grant at registry revision `42`, before `2026-12-12T04:52:09.677Z`.
+
+### December 12 completed reconnect replay Research and regression lesson
+
+The approved staging grant was recorded at `2026-12-12T04:28:44.968Z`, advancing registry `41 → 42`. Conditional Start dispatched on `WinSta0\Default` at `2026-12-12T04:28:45.057Z` (`12:28:45.057` Asia/Manila) for `research-67fc9d0d8f080190510a6b6b8b40872d`, before the `04:52:09.677Z` deadline. The run started at ledger `565`, completed at `594` (`04:29:35.052Z`), and recorded its lesson at `595` (`04:29:35.350Z`). Ledger `595` is idle with `no_lock`. The live native ConPTY Research turn reported `33,410` tokens over `48,200 ms`. Cost was unreported.
+
+- The native termination receipt `evidence:8e2a6aae40274f21b57d6d493cba83bf3b45662efc310e28459186b750871951` links to the exact run session and confirms exit code `0` and zero active processes.
+- The private proposed brief `manifest:ed837126a300072cb67e2285a58d3c0719ac459a07a1e950d6cd0dd72f0a2893` passed producer, task, seal and content verification. It measures `4,886` bytes with SHA-256 `7d804ce87c8056f68ce6bc053b19e878a86a0a32f277a581ceadb9bd28056b89` and is bound to the three-file manifest `da6f4f61fa927ca793bfc8d59dc512f42110e7c2c2f58429683a86389e56283b`.
+- The broker recorded `saved / regression-check`. Scoped readback verified `learning-3dd64a743557ad987fdcf324.md` in Hermione's `Hogwarts Office/Agents/hermione-granger/lessons/` directory. The observation binds run `research-67fc9d0d8f080190510a6b6b8b40872d`, task `507b5b81e3244b70793b4d3c`, and the native termination evidence above. The Markdown SHA-256 is `3b7a382e2baaed5a1800bfdedf8e4eab95536de64f903dc3accdc09cff487adb`.
+- Final readback verified Hub PID `5968` on build `eHBLDw-8uCZZpW4qtEci7`, Secretary PID `2440`, Discord reader PID `14196`, project `32`, and the sequence-3 heartbeat at `2026-12-12T02:07:17.149Z` with its original hash. Verification made zero Discord writes.
+
+#### Pending exact reconnect staged-login cleanup review
+
+The metadata-only review verified the per-run file has one link, a canonical path, and owner-and-SYSTEM-only NTFS permissions. The file identity SHA-256 uses compact JSON over the stringified device ID, inode, link count, byte length, birth time, modification time and change time in nanoseconds, followed by the SHA-256 of the UTF-8 ACL SDDL. The review SHA-256 hashes the exact compact JSON payload below in field order. The retained file remains in place and the verification read no credential contents.
+
+```json
+{
+  "version": 1,
+  "action": "remove_staged_research_login",
+  "runId": "research-67fc9d0d8f080190510a6b6b8b40872d",
+  "runState": "completed",
+  "projectRevision": 32,
+  "ledgerRevision": 595,
+  "registryRevision": 42,
+  "registrationId": "research-reconnect-launch-b93707027206839a1cbbf565c30a31c1",
+  "launchDigest": "e383b54c63c9e7271df7f5a9ae130527abdeabcca5b18e5ca999cfbffdbda5c0",
+  "sessionRef": "evidence:0710147b83acb6980bf86f6af94edf2501988555ef5d20f45f79bbf2d65c5ed3",
+  "terminationEvidenceRef": "evidence:8e2a6aae40274f21b57d6d493cba83bf3b45662efc310e28459186b750871951",
+  "stagedPath": "C:\\Users\\Renelyn\\AppData\\Local\\BejHub-Hogwarts\\launches\\research-67fc9d0d8f080190510a6b6b8b40872d\\home\\auth.json",
+  "stagedFileIdentitySha256": "6f7fa28ef4bfb10f02ba5723b3a81d87bca33eba4c45a68280840580bdbe6fcb",
+  "acl": "owner-and-SYSTEM only",
+  "credentialContentsRead": false,
+  "applicable": true
+}
+```
+
+> I approve single-file staged-login cleanup review `e58edd28e6d2f8156b5a4f794561613ceace9109b5bbc446626a11b7d9385f9d` for `research-67fc9d0d8f080190510a6b6b8b40872d` at idle ledger `595` and registry `42`. After revalidating the exact file identity, owner-and-SYSTEM-only ACL, and idle worker, remove only the reviewed per-run `home/auth.json`. Preserve the primary login and run evidence.
+
+### December 12 approved reconnect staged-login cleanup
+
+At `2026-12-12T04:33:43.262Z` (`12:33:43.262` Asia/Manila), the controller applied owner-approved review `e58edd28e6d2f8156b5a4f794561613ceace9109b5bbc446626a11b7d9385f9d` for `research-67fc9d0d8f080190510a6b6b8b40872d`. It revalidated the canonical single-link target, its exact metadata identity and owner-and-SYSTEM-only NTFS ACL, the completed run and native receipt, and idle ledger `595` with registry `42`. It unlinked only the reviewed per-run `home/auth.json` and verified that the file was absent and the launch directory remained. Verification read no staged or primary credential contents.
+
+Post-cleanup readback verified unchanged primary login metadata and ACL, private proposed brief `manifest:ed837126a300072cb67e2285a58d3c0719ac459a07a1e950d6cd0dd72f0a2893`, Hermione's scoped `Hogwarts Office/Agents/hermione-granger/lessons/learning-3dd64a743557ad987fdcf324.md` at SHA-256 `3b7a382e2baaed5a1800bfdedf8e4eab95536de64f903dc3accdc09cff487adb`, and native zero-active termination receipt `evidence:8e2a6aae40274f21b57d6d493cba83bf3b45662efc310e28459186b750871951`.
+
+Project `32`, idle ledger `595` with `no_lock`, registry `42`, and the sequence-3 heartbeat at `2026-12-12T02:07:17.149Z` with its original SHA-256 were verified after removal. Hub PID `5968` on build `eHBLDw-8uCZZpW4qtEci7`, Secretary PID `2440`, and Discord reader PID `14196` remained running. Verification made zero Discord writes.
+
+### December 12 dedicated emergency-stop scope and candidate review
+
+The authenticated owner endpoint recorded the two exact approved project commands. The task creation command `41a8d42398bc28e812caea75e367c02a15bee7de006c778e0b1985733c1ecfcd` advanced revision `32 → 33` and created task `16259d4ac304dfb8e6020e8d`. The bound-scope command `a3e9f7d99c756617322f5deb7e2d41b91a12c0c290a7a17acb3137d2db9dc8fb` used the owner-confirmed key `emergency-stop-live-fresh-scope-21d17c93631e0daafe24d8f8` and advanced revision `33 → 34`. Readback verified the published three-file seal `workspace:7d8cd8ce867adccf13f61ad76a8f7026e6a6f9a6dd25fd960fad962182b9f531` against manifest `21d17c93631e0daafe24d8f856d1af37e81c2ffa0d58938370e5b86e657a3d17`. The temporary owner sessions were revoked.
+
+The new `emergency-stop-live-dedicated` purpose selects the new task. The original `emergency-stop-live` purpose still resolves to historical task `625f7fee333523ff6a098d8a`. Its completed run `research-27413e82e7b13f5dcccf5dc62a5fde6d` and the task record were preserved. The existing generic candidate resolver handles the new fixed purpose and exact file binding. All 68 focused pilot, candidate, Windows emergency-stop, and controller tests passed on rerun with disposable fixtures under ACL-compatible LocalAppData. The targeted eight-test run also passed, including the dedicated-purpose regression and transitive controller pin check. Core TypeScript passed. The web typecheck passed against isolated route types because the live `.next` types retain stale imports.
+
+Two in-memory reviews on `WinSta0\Default` returned the same candidate and preserved project `34`, idle ledger `595` with `no_lock`, and registry `42`. Readback confirmed Hub PID `5968` on build `eHBLDw-8uCZZpW4qtEci7`, Secretary PID `2440`, Discord reader PID `14196`, and the original hash of heartbeat sequence `3` at `2026-12-12T02:07:17.149Z`. Registry and ledger writes, Discord writes, credential copies, model turns, and live probes were zero during candidate review.
+
+| Candidate binding | Value |
+| --- | --- |
+| Candidate SHA-256 | `54c187104257512d14c878698637f53d2955aebe586ae43fb499fa3a6a04f697` |
+| Run | `research-543186b195b7b222907a81af99c7c6f1` |
+| Launch review SHA-256 | `10c30edf1b8e0bd94468890f3e64455b9db7ae383416ea2034e3c34e8b57925f` |
+| Controller pin SHA-256 (71 files) | `722accd5a2b65513256af1ab3659378fbd45e4b053c5061292c0bfc21692347c` |
+| Codex executable SHA-256 | `c30054e1e11e6362f1f4f30ae50b0100cfc37fc5c5ff47a81ba541532fbbd8ef` |
+| Transport and probe mode | `conpty-rpc`, differential loopback, 10 canary roots |
+| Scope expiry | `2026-12-13T04:42:17.761Z` (`2026-12-13 12:42:17.761` Asia/Manila) |
+
+> I approve the exact no-model differential containment probe for candidate `54c187104257512d14c878698637f53d2955aebe586ae43fb499fa3a6a04f697` and run `research-543186b195b7b222907a81af99c7c6f1` on `WinSta0\Default`, at project revision `34`, idle ledger `595`, and registry revision `42`, before `2026-12-13T04:42:17.761Z`.
+
+```powershell
+Set-Location 'C:\Yan2_Projects\Bej_Hub'
+$env:BEJ_HUB_LIVE_CODEX = '1'
+$env:BEJ_HUB_LIVE_VAULT = '1'
+$exe = 'C:\Program Files\WindowsApps\OpenAI.Codex_26.1209.2770.0_x64__2p2nqsd0c76g0\app\resources\codex.exe'
+node --experimental-sqlite --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/hogwarts-research-candidate.ts probe --purpose emergency-stop-live-dedicated --loopback-proof differential --executable $exe --reviewed-digest '54c187104257512d14c878698637f53d2955aebe586ae43fb499fa3a6a04f697'
+```
+
+### December 12 dedicated emergency-stop normal completion and staged-login cleanup
+
+Run `research-543186b195b7b222907a81af99c7c6f1` completed normally at `2026-12-12T04:57:11.854Z`. The approved fence `17` stop digest was submitted after completion and refused by the live exact-current-target guard. The stop journal reported `no_request`. No stop was delivered, so the live emergency-cancellation gate stays open. The session-bound Windows job receipt `evidence:253f0ee5c53679e85749c2232b308b5714047a55f6fa777b27cf87b9977494b9` verified exit code `0` and zero active processes. Readback verified proposed brief `manifest:c6422dee1d295f8c9969422763687eba15ab2970cfc33bbcbb2daec4a8ebb5c2`. Vault settlement was `deduplicated / stale-input` with no new lesson.
+
+At `2026-12-12T05:02:07.484Z` the controller applied cleanup review `0299b329f8265b60d0da0bba08eadf1e034e68ad3ebde19db1fef359e5259838`. It verified the canonical single-link path, 4,174-byte size, file identity metadata SHA-256 `9d2a30ff7f062fcd8167dafa6a1c0f4d1d85735386bb29a6bd6e92969e5b263f`, owner-and-SYSTEM-only NTFS ACL, and idle ledger `625`. It unlinked only the reviewed per-run `home/auth.json`. Post-cleanup verified absence of that file and preservation of primary login metadata and ACL, the brief, the native receipt, and the previously saved lesson. No credential contents were opened.
+
+Readback verified project `34`, idle ledger `625` with `no_lock`, registry `44`, Hub PID `5968` on build `eHBLDw-8uCZZpW4qtEci7`, Secretary PID `2440`, Discord reader PID `14196`, and the original sequence-3 heartbeat hash. Verification made zero Discord writes.
+
+### December 12 read-only multi-pass emergency-stop task and scope preview
+
+The two journal transitions were simulated in memory only. The three files retain their previous byte sizes and hashes. The fresh manifest binds the new task ID and brief. The existing `emergency-stop-live-dedicated` launcher still selects the completed task `16259d4ac304dfb8e6020e8d`. A separately reviewed launcher binding is required before preparing a native candidate. The multi-pass brief requires independent source and citation checks. Run duration remains dependent on the live model.
+
+| Review field | Value |
+| --- | --- |
+| Fresh task ID | `2cfd27c12e97d1c604ff02d6` |
+| Create parsed command SHA-256 | `41318546526745cb4ec12d07033393d4f6c4970a0197b9d8ecdcfd38cc7f7f11` |
+| Bound-scope parsed command SHA-256 | `8f270d7d4ea2e220b60843527b316271aa9927dd2e702afeef2a1acb99dc3da1` |
+| Scope preview SHA-256 | `1f83b074ab0db455b0835e5cec793dbb3f8cdebb187ff7832c273d980a0589e9` |
+| Input manifest SHA-256 | `a6305478b95b390fafc9c378eb09c00541dc79d708106ee7d2fe8b2494648dcf` |
+| Derived workspace | `workspace:8119023169e8503e48b30b4adf0452c0961eccc557c764b493274851270b89cf` |
+
+For both separately approved actions use authenticated same-origin `POST /api/hogwarts/projects` with `Content-Type: application/json`.
+
+**Create at project revision 34.** `Idempotency-Key: native-emergency-stop-live-multipass-20261212`
+
+```json
+{
+  "expectedRevision": 34,
+  "action": "create_task",
+  "projectId": "d16fc994a91f31684a2d9818",
+  "title": "Emergency stop cancellation · multi-pass live acceptance",
+  "brief": "Read the three sealed TypeScript files using read_files only. Make three evidence passes. First, inspect operator-handler.ts and map the owner route, request schema, and stop authorization boundaries. Second, inspect worker-stop.ts and trace how the run ID, fence, controller identity and review digest bind the request, receipt and driver outcome. Third, inspect worker-admission.ts and distinguish pause or resume from stopping a live controller. Then make a separate verification read of each file, cross-check the call sites and reject any conclusion whose citation cannot be located. Produce a proposed Research brief with a trace table, a stale-target refusal case, and a checklist that distinguishes a live driver-confirmed stop from a normal exit or a stop before job creation. Cite file paths, symbols and line ranges for each claim. Label runtime checks as proposed. Do not edit files, run shell commands, read outside the seal, or contact external services.",
+  "acceptance": "A proposed research_brief cites all three files, traces owner review through exact-target stop receipt and native termination, and separates admission control, normal completion, and stale-stop refusal. Include source-line citations and expected observable evidence for each proposed live acceptance check."
+}
+```
+
+**Approve the exact scope at project revision 35** after verifying the returned task ID and recomputing the manifest. `Idempotency-Key: emergency-stop-live-multipass-scope-a6305478b95b390fafc9c378`
+
+```json
+{
+  "expectedRevision": 35,
+  "action": "approve_bound_execution",
+  "projectId": "d16fc994a91f31684a2d9818",
+  "taskId": "2cfd27c12e97d1c604ff02d6",
+  "policy": {
+    "budgetControl": {
+      "mode": "observational",
+      "hardStop": false,
+      "limits": {
+        "time": false,
+        "tokens": false,
+        "cost": false
+      }
+    },
+    "model": "gpt-6.2-sol",
+    "allowedPaths": [
+      "src/hogwarts/operator-handler.ts",
+      "src/hogwarts/worker-stop.ts",
+      "src/hogwarts/worker-admission.ts"
+    ],
+    "tools": [
+      "read_files"
+    ],
+    "maxMinutes": 30,
+    "tokenBudget": 100000,
+    "maxCostUsd": 0
+  },
+  "inputManifestDigest": "a6305478b95b390fafc9c378eb09c00541dc79d708106ee7d2fe8b2494648dcf"
+}
+```
+
+### December 12 approved multi-pass emergency-stop scope and differential candidate review
+
+The same-origin owner endpoint applied task creation `34 → 35` using `41318546526745cb4ec12d07033393d4f6c4970a0197b9d8ecdcfd38cc7f7f11` and bound-scope approval `35 → 36` using `8f270d7d4ea2e220b60843527b316271aa9927dd2e702afeef2a1acb99dc3da1`. The controller recomputed manifest `a6305478b95b390fafc9c378eb09c00541dc79d708106ee7d2fe8b2494648dcf` against task `2cfd27c12e97d1c604ff02d6` before scope approval, then published and verified seal `workspace:8119023169e8503e48b30b4adf0452c0961eccc557c764b493274851270b89cf`. The temporary owner session was revoked. Historical tasks `625f7fee333523ff6a098d8a` and `16259d4ac304dfb8e6020e8d` were unchanged.
+
+The fixed `emergency-stop-live-multipass` purpose binds the exact reviewed brief and three files through the existing generic candidate resolver. The legacy and dedicated purposes retain their original task mappings. All nine focused pilot, candidate, native emergency-stop, and transitive controller-pin tests passed. Core TypeScript and the web typecheck against isolated generated route types passed.
+
+Two read-only candidate reviews on `WinSta0\Default` matched. Hub PID `5968` on build `eHBLDw-8uCZZpW4qtEci7`, Secretary PID `2440`, Discord reader PID `14196`, and the saved sequence-3 heartbeat at `2026-12-12T02:07:17.149Z` verified unchanged. Project remained `36`, ledger `625` remained idle with `no_lock`, and registry remained `44`. No proof or staging grant was recorded, no probe or model turn started, no credentials were staged, and Discord writes were zero.
+
+| Candidate binding | Verified value |
+| --- | --- |
+| Candidate SHA-256 | `2e2281e8f35d8fa26ab55ca6445d0bacd52fd2f19cefd6286f2c05d2f0e08f23` |
+| Run | `research-81b1be30d32c3fbce974283587cac843` |
+| Launch review SHA-256 | `3ce1d67964aa660120cecf3451eef1aecf9aa99c6806fc90e3193f2f234e850b` |
+| Controller pin SHA-256 (71 files) | `f801bf73eb76b7990de29a5ded2c072cd5c319e3b1738090e03349608deb5c57` |
+| Codex executable SHA-256 | `c30054e1e11e6362f1f4f30ae50b0100cfc37fc5c5ff47a81ba541532fbbd8ef` |
+| Reviewed vault context SHA-256 (2 lessons) | `22d097a563827b8f4fea50f8f0070e419d1b0c1798dba260bd8f64a01645b28a` |
+| Mode | `conpty-rpc`, differential loopback, 10 canary roots |
+| Scope expiry | `2026-12-13T05:05:09.221Z` (`2026-12-13 13:05:09.221` Asia/Manila) |
+
+> I approve the exact no-model differential containment probe for candidate `2e2281e8f35d8fa26ab55ca6445d0bacd52fd2f19cefd6286f2c05d2f0e08f23` and run `research-81b1be30d32c3fbce974283587cac843` on `WinSta0\Default`, at project revision `36`, idle ledger `625`, and registry revision `44`, before `2026-12-13T05:05:09.221Z`.
+
+```powershell
+Set-Location 'C:\Yan2_Projects\Bej_Hub'
+$env:BEJ_HUB_LIVE_CODEX = '1'
+$env:BEJ_HUB_LIVE_VAULT = '1'
+$exe = 'C:\Program Files\WindowsApps\OpenAI.Codex_26.1209.2770.0_x64__2p2nqsd0c76g0\app\resources\codex.exe'
+node --experimental-sqlite --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/hogwarts-research-candidate.ts probe --purpose emergency-stop-live-multipass --loopback-proof differential --executable $exe --reviewed-digest '2e2281e8f35d8fa26ab55ca6445d0bacd52fd2f19cefd6286f2c05d2f0e08f23'
+```
+
+### December 12 multi-pass emergency-stop completion and approved staged-login cleanup
+
+Run `research-81b1be30d32c3fbce974283587cac843` entered `running` at `05:19:03.944Z` and completed normally at `05:20:03.518Z`, a live window of about 59.6 seconds. The exact approved fence `18` stop was submitted after completion and refused. The stop journal remained `no_request`, the second live stale-target refusal. §2 live emergency cancellation stays unchecked. The native session-bound receipt `evidence:0d718af73f3ff289f8211c9e294c4e34923c69e158d5a1a5ee878bb98589deb1` verified normal exit, code `0`, and zero active processes. Proposed brief `manifest:46ae19e52a1a94ddd866a38cf7269430b9fb8c0c9422246f07dcd007864fd6b0` verified, and vault settlement was `deduplicated / stale-input`.
+
+At `2026-12-12T05:23:43.323Z`, cleanup review `4628e7b9fb0e2321f45f9457fbfe7e0f49617d56b1e52ab42d21c34543beae69` removed only the reviewed per-run `home/auth.json`. The pre-unlink checks matched its 4,174-byte size, one link, owner-and-SYSTEM-only ACL, and metadata identity SHA-256 `db2238db84494ecf57aac18b325489376b03a0cb5e98f9e5a16e366ca3881d47`. Readback verified its absence, unchanged primary login metadata and ACL, the brief, native receipt, and existing observation. No credential contents were opened.
+
+After cleanup and the read-only preview, project `36`, idle ledger `678` with `no_lock`, registry `46`, all three live service PIDs, and the sequence-3 heartbeat hash were verified unchanged. Discord writes were zero.
+
+#### Owner-operated live stop within the active window
+
+The JavaScript served by Hub PID `5968` on build `eHBLDw-8uCZZpW4qtEci7` contains **Refresh state**, the emergency-stop confirmation checkbox, and **Request Emergency Stop**. Operator polls every 15 seconds. To minimize delay, open an authenticated `/hogwarts/operator` tab on **Active Worker Supervision** before launching. As soon as the exact run is reported `running`, use **Refresh state**. Check the displayed run ID, fence and controller PID, select the confirmation checkbox, and click **Request Emergency Stop**. The server revalidates the exact review again at submission. This is a confirmation plus a request click. The live control was verified in the served bundle. No authenticated live submission was exercised during this read-only check.
+
+For an exact-digest terminal review, use a second PowerShell window before Start. Set `$expectedRun` to the future separately approved run ID. The loop reads only until it finds that run in `running` with a valid stop review. Then the owner can compare the full displayed digest and type `STOP` immediately. There is no automatic stop on discovery. If the target changes or completes, the request refuses it. The five-second response is an operating target, not a measured guarantee.
+
+```powershell
+$expectedRun = '<exact approved run ID>'
+do {
+  $json = node --experimental-sqlite --import tsx scripts/hogwarts-run-status.ts --review-emergency-stop
+  if ($LASTEXITCODE -ne 0) { throw 'Stop review failed.' }
+  $review = $json | ConvertFrom-Json
+  if ($review.target.runId -ne $expectedRun -or $review.target.state -ne 'running' -or !$review.digest) {
+    Start-Sleep -Milliseconds 350
+    continue
+  }
+  break
+} while ($true)
+$review | ConvertTo-Json -Depth 5
+if ((Read-Host 'Type STOP to approve this exact displayed run, fence, and digest') -ceq 'STOP') {
+  node --experimental-sqlite --import tsx scripts/hogwarts-run-status.ts --request-emergency-stop $review.target.runId $review.target.fence $review.digest
+}
+```
+
+After submission, use `node --experimental-sqlite --import tsx scripts/hogwarts-run-status.ts --emergency-stop-status $review.target.runId $review.target.fence` to verify the controller receipt. The acceptance gate requires `driver_confirmed` plus session-bound zero-active termination evidence.
+
+### December 12 read-only owner-console multi-pass scope preview
+
+The three-file hashes and brief are unchanged from the previous multi-pass review. The new task ID and title produce a fresh manifest. The current `emergency-stop-live-multipass` purpose still selects the completed task `2cfd27c12e97d1c604ff02d6` and needs a separate launcher binding for the fresh task. Both journal transitions were simulated in memory only.
+
+| Review field | Value |
+| --- | --- |
+| Fresh task ID | `8fbe85f67809f0daac9fdf9c` |
+| Create parsed command SHA-256 | `5540d7c6d0a4536368a90a32cabea16fa221e44f2cc1af4c0e74db6929d9ea59` |
+| Bound-scope parsed command SHA-256 | `aea5d9823a8fb575b0ac369a84bbb9bb4ca3b58780294c628a916fe536b2c92c` |
+| Scope preview SHA-256 | `309a05ed90954b03fa0d30a6eb957445b2e73b5695a04697ba849304b25f661a` |
+| Input manifest SHA-256 | `7cd8f5aaa613432fabd075bafb56fd96dae826bdf464232767f408638fb42c85` |
+| Derived workspace | `workspace:fc3c152e61184a6f7ea3271539a3c7820a62a4f89f18a2cece9cd7845cd4d036` |
+
+For both separately approved actions, use same-origin owner `POST /api/hogwarts/projects` with `Content-Type: application/json`.
+
+**Create at revision 36.** `Idempotency-Key: native-emergency-stop-live-multipass-owner-console-20261212`
+
+```json
+{
+  "expectedRevision": 36,
+  "action": "create_task",
+  "projectId": "d16fc994a91f31684a2d9818",
+  "title": "Emergency stop cancellation · multi-pass owner-console acceptance",
+  "brief": "Read the three sealed TypeScript files using read_files only. Make three evidence passes. First, inspect operator-handler.ts and map the owner route, request schema, and stop authorization boundaries. Second, inspect worker-stop.ts and trace how the run ID, fence, controller identity and review digest bind the request, receipt and driver outcome. Third, inspect worker-admission.ts and distinguish pause or resume from stopping a live controller. Then make a separate verification read of each file, cross-check the call sites and reject any conclusion whose citation cannot be located. Produce a proposed Research brief with a trace table, a stale-target refusal case, and a checklist that distinguishes a live driver-confirmed stop from a normal exit or a stop before job creation. Cite file paths, symbols and line ranges for each claim. Label runtime checks as proposed. Do not edit files, run shell commands, read outside the seal, or contact external services.",
+  "acceptance": "A proposed research_brief cites all three files, traces owner review through exact-target stop receipt and native termination, and separates admission control, normal completion, and stale-stop refusal. Include source-line citations and expected observable evidence for each proposed live acceptance check."
+}
+```
+
+**Approve the scope at revision 37** after verifying the returned task ID and recomputing the manifest. `Idempotency-Key: emergency-stop-live-owner-console-scope-7cd8f5aaa613432fabd075ba`
+
+```json
+{
+  "expectedRevision": 37,
+  "action": "approve_bound_execution",
+  "projectId": "d16fc994a91f31684a2d9818",
+  "taskId": "8fbe85f67809f0daac9fdf9c",
+  "policy": {
+    "budgetControl": {
+      "mode": "observational",
+      "hardStop": false,
+      "limits": {
+        "time": false,
+        "tokens": false,
+        "cost": false
+      }
+    },
+    "model": "gpt-6.2-sol",
+    "allowedPaths": [
+      "src/hogwarts/operator-handler.ts",
+      "src/hogwarts/worker-stop.ts",
+      "src/hogwarts/worker-admission.ts"
+    ],
+    "tools": [
+      "read_files"
+    ],
+    "maxMinutes": 30,
+    "tokenBudget": 100000,
+    "maxCostUsd": 0
+  },
+  "inputManifestDigest": "7cd8f5aaa613432fabd075bafb56fd96dae826bdf464232767f408638fb42c85"
+}
+```
+
+### December 12 approved owner-console scope and differential candidate review
+
+The same-origin owner endpoint applied creation `36 → 37` with parsed command SHA-256 `5540d7c6d0a4536368a90a32cabea16fa221e44f2cc1af4c0e74db6929d9ea59`, then bound-scope approval `37 → 38` with SHA-256 `aea5d9823a8fb575b0ac369a84bbb9bb4ca3b58780294c628a916fe536b2c92c`. Readback verified task `8fbe85f67809f0daac9fdf9c`, manifest `7cd8f5aaa613432fabd075bafb56fd96dae826bdf464232767f408638fb42c85`, and published seal `workspace:fc3c152e61184a6f7ea3271539a3c7820a62a4f89f18a2cece9cd7845cd4d036`. The temporary owner session was revoked. All three historical task records and their purpose mappings were preserved.
+
+The fixed `emergency-stop-live-owner-console` purpose selects the fresh task through the generic candidate resolver. All ten focused pilot, candidate, native emergency-stop, and transitive controller-pin tests passed. Core TypeScript and the web typecheck using isolated generated route types passed.
+
+Two read-only candidate reviews on `WinSta0\Default` matched. Hub PID `5968` still serves `eHBLDw-8uCZZpW4qtEci7`, Secretary PID `2440` and Discord reader PID `14196` remained running, and the saved sequence-3 heartbeat retained its original hash. Project `38`, idle ledger `678` with `no_lock`, and registry `46` verified unchanged during review. The review made zero ledger, registry, or Discord writes. No probe, staging grant, credential copy, or model turn occurred.
+
+| Binding | Value |
+| --- | --- |
+| Candidate SHA-256 | `c74ba8efc613b1cd75f03e81c11e97e9ad3cb5f50307131fd3d0410a3866901a` |
+| Run | `research-20e37a0d767b0a047bff7cb0feb66846` |
+| Launch review SHA-256 | `73362582825f2ff53e16fc95d6ae3d1904953c58f1fca738889fb4d1895fe372` |
+| Controller pin SHA-256 (71 files) | `5aa854375e15f8b86d1803059785cd9aa5810f8ab3499291c3edd702ca95c81b` |
+| Executable SHA-256 | `c30054e1e11e6362f1f4f30ae50b0100cfc37fc5c5ff47a81ba541532fbbd8ef` |
+| Reviewed vault context SHA-256 (2 lessons) | `22d097a563827b8f4fea50f8f0070e419d1b0c1798dba260bd8f64a01645b28a` |
+| Mode | `conpty-rpc`, differential loopback, 10 canary roots |
+| Scope expiry | `2026-12-13T05:27:08.966Z` (`2026-12-13 13:27:08.966` Asia/Manila) |
+
+> I approve the exact no-model differential containment probe for candidate `c74ba8efc613b1cd75f03e81c11e97e9ad3cb5f50307131fd3d0410a3866901a` and run `research-20e37a0d767b0a047bff7cb0feb66846` on `WinSta0\Default`, at project revision `38`, idle ledger `678`, and registry revision `46`, before `2026-12-13T05:27:08.966Z`.
+
+```powershell
+Set-Location 'C:\Yan2_Projects\Bej_Hub'
+$env:BEJ_HUB_LIVE_CODEX = '1'
+$env:BEJ_HUB_LIVE_VAULT = '1'
+$exe = 'C:\Program Files\WindowsApps\OpenAI.Codex_26.1209.2770.0_x64__2p2nqsd0c76g0\app\resources\codex.exe'
+node --experimental-sqlite --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/hogwarts-research-candidate.ts probe --purpose emergency-stop-live-owner-console --loopback-proof differential --executable $exe --reviewed-digest 'c74ba8efc613b1cd75f03e81c11e97e9ad3cb5f50307131fd3d0410a3866901a'
+```
+
+### December 12 owner-console provider interruption and approved Research recovery
+
+The owner-console launch grant advanced registry `47 → 48` at `05:38:44.581Z`, and Conditional Start dispatched at `05:38:44.672Z`. Run `research-20e37a0d767b0a047bff7cb0feb66846` entered `running` at `05:39:04.057Z` under fence `19` and moved to `unknown / telemetry_unavailable` at `05:39:05.689Z`, about 1.6 seconds later. The ledger recorded bounded adapter code `provider_error`. The stop journal stayed `no_request`, and the run published no brief or lesson. The §2 live emergency-cancellation gate remains unchecked.
+
+At `2026-12-12T09:16:33.592Z` (`17:16:33.592` Asia/Manila), the controller applied recovery review `ae19976a21fe3add55728926e4418ac4421ea1ff21f8d8501fea43c6614ae74c` at ledger `682`. Ledger `683` recorded `run.recovered` and released the reservation. Readback verified `no_lock`, preserved `provider_error` and unknown usage, and verified the linked native termination receipt `evidence:6c411d8a442a5ae5f6dd053234fa313a448213fcddca08422f7af225425e7ce0` against the session. The receipt confirmed zero active processes, termination reason `cancel`, and exit code `1`.
+
+Project `38`, registry `48`, Hub PID `5968` on build `eHBLDw-8uCZZpW4qtEci7`, Secretary PID `2440`, Discord reader PID `14196`, and the original sequence-3 heartbeat hash were verified unchanged. Discord writes were zero.
+
+#### Pending exact owner-console staged-login cleanup review
+
+The read-only review verified an unchanged 4,174-byte staged copy with a canonical single-link path and owner-and-SYSTEM-only NTFS ACL. The primary login was present. No credential contents were opened, and the staged file was retained. The metadata identity digest uses the file device, inode, link count, size, and nanosecond timestamps plus the SHA-256 of the UTF-8 ACL SDDL, as in the reconnect cleanup review above. The review digest hashes this compact JSON in field order.
+
+```json
+{
+  "version": 1,
+  "action": "remove_staged_research_login",
+  "runId": "research-20e37a0d767b0a047bff7cb0feb66846",
+  "runState": "recovered",
+  "projectRevision": 38,
+  "ledgerRevision": 683,
+  "registryRevision": 48,
+  "registrationId": "research-emergency-owner-console-launch-c74ba8efc613b1cd75f03e81c11e97e9",
+  "launchDigest": "73362582825f2ff53e16fc95d6ae3d1904953c58f1fca738889fb4d1895fe372",
+  "recoveryReviewDigest": "ae19976a21fe3add55728926e4418ac4421ea1ff21f8d8501fea43c6614ae74c",
+  "sessionRef": "evidence:8d4b4081e4d689aa3022b4f98daa869fc8dc00b4ac27a315be27097800062935",
+  "terminationEvidenceRef": "evidence:6c411d8a442a5ae5f6dd053234fa313a448213fcddca08422f7af225425e7ce0",
+  "stagedPath": "C:\\Users\\Renelyn\\AppData\\Local\\BejHub-Hogwarts\\launches\\research-20e37a0d767b0a047bff7cb0feb66846\\home\\auth.json",
+  "stagedFileIdentitySha256": "2802d6798f6c3c9dce6bb30163bf86c1a82980f20485cb32e7eb6df26a690d69",
+  "acl": "owner-and-SYSTEM only",
+  "credentialContentsRead": false,
+  "applicable": true
+}
+```
+
+> I approve single-file staged-login cleanup review `fd1290c619bdd881bfb52939a0ee4d1d1b814393aa639152539b6cefd5d5325f` for `research-20e37a0d767b0a047bff7cb0feb66846` at idle ledger `683` and registry `48`. After revalidating the file identity, ACL, and idle worker, remove only the reviewed per-run `home/auth.json`. Preserve the primary login and run evidence.
+
+### December 12 approved owner-console staged-login cleanup
+
+At `2026-12-12T09:20:18.939Z` (`17:20:18.939` Asia/Manila), the controller applied review `fd1290c619bdd881bfb52939a0ee4d1d1b814393aa639152539b6cefd5d5325f` for `research-20e37a0d767b0a047bff7cb0feb66846`. It matched the reviewed canonical single-link path, 4,174-byte size, metadata identity SHA-256 `2802d6798f6c3c9dce6bb30163bf86c1a82980f20485cb32e7eb6df26a690d69`, and owner-and-SYSTEM-only NTFS ACL. It unlinked only that run's staged `home/auth.json` and verified its absence. The primary login metadata and ACL remained unchanged. No credential contents were opened.
+
+Post-cleanup readback verified the `run.recovered` event at ledger `683`, retained `provider_error` and unknown usage, and the linked zero-active native termination receipt `evidence:6c411d8a442a5ae5f6dd053234fa313a448213fcddca08422f7af225425e7ce0`. The stop journal remained `no_request`, so the §2 live emergency-cancellation gate stays unchecked. Project `38`, idle ledger `683` with `no_lock`, registry `48`, Hub PID `5968` on build `eHBLDw-8uCZZpW4qtEci7`, Secretary PID `2440`, Discord reader PID `14196`, and the original sequence-3 heartbeat hash were verified unchanged. Discord writes were zero.
+
+### December 12 read-only owner-console retry task and scope preview
+
+The project transitions `38 → 39 → 40` passed in memory with zero project, ledger, or registry writes. The three source files retain their previous hashes and sizes. The draft uses the same three-pass brief and gives the retry a fresh task ID and title, which produce a new task-bound manifest. The current `emergency-stop-live-owner-console` launcher mapping still selects task `8fbe85f67809f0daac9fdf9c`. Preparing a candidate for this fresh task requires a separate launcher binding.
+
+| Review field | Value |
+| --- | --- |
+| Fresh task ID | `5f0cb601f8b26600fd0db135` |
+| Create parsed command SHA-256 | `a7343cec057659ea32188818e85f04ac5dfeb5199144fe834fcd5334bf292c76` |
+| Bound-scope parsed command SHA-256 | `0e6c5ffa06f994904a5f631b39975ad30cda5cde96f3e77b4dc25be09149dece` |
+| Scope preview SHA-256 | `179ac372067f22214b32b610991da76c495b540e1c7d903575a74c9bbb0c2530` |
+| Input manifest SHA-256 | `c8e4a7507ef4cbd7457c3d5a9b18a7e245888ecd13a11a3de8e11046c54fcb46` |
+| Derived workspace | `workspace:22ce7a0ec07d912c3e0331ec243dbb1f28829045466d80d01d468ffe19f08bdb` |
+
+For both separately approved actions, use same-origin owner `POST /api/hogwarts/projects` with `Content-Type: application/json`.
+
+**Create at revision 38.** `Idempotency-Key: native-emergency-stop-live-owner-console-retry-20261212`
+
+```json
+{
+  "expectedRevision": 38,
+  "action": "create_task",
+  "projectId": "d16fc994a91f31684a2d9818",
+  "title": "Emergency stop cancellation · owner-console retry acceptance",
+  "brief": "Read the three sealed TypeScript files using read_files only. Make three evidence passes. First, inspect operator-handler.ts and map the owner route, request schema, and stop authorization boundaries. Second, inspect worker-stop.ts and trace how the run ID, fence, controller identity and review digest bind the request, receipt and driver outcome. Third, inspect worker-admission.ts and distinguish pause or resume from stopping a live controller. Then make a separate verification read of each file, cross-check the call sites and reject any conclusion whose citation cannot be located. Produce a proposed Research brief with a trace table, a stale-target refusal case, and a checklist that distinguishes a live driver-confirmed stop from a normal exit or a stop before job creation. Cite file paths, symbols and line ranges for each claim. Label runtime checks as proposed. Do not edit files, run shell commands, read outside the seal, or contact external services.",
+  "acceptance": "A proposed research_brief cites all three files, traces owner review through exact-target stop receipt and native termination, and separates admission control, normal completion, and stale-stop refusal. Include source-line citations and expected observable evidence for each proposed live acceptance check."
+}
+```
+
+**Approve the scope at revision 39** after verifying the returned task ID and recomputing the manifest. `Idempotency-Key: emergency-stop-live-owner-console-retry-scope-c8e4a7507ef4cbd7457c3d5a`
+
+```json
+{
+  "expectedRevision": 39,
+  "action": "approve_bound_execution",
+  "projectId": "d16fc994a91f31684a2d9818",
+  "taskId": "5f0cb601f8b26600fd0db135",
+  "policy": {
+    "budgetControl": {
+      "mode": "observational",
+      "hardStop": false,
+      "limits": {
+        "time": false,
+        "tokens": false,
+        "cost": false
+      }
+    },
+    "model": "gpt-6.2-sol",
+    "allowedPaths": [
+      "src/hogwarts/operator-handler.ts",
+      "src/hogwarts/worker-stop.ts",
+      "src/hogwarts/worker-admission.ts"
+    ],
+    "tools": [
+      "read_files"
+    ],
+    "maxMinutes": 30,
+    "tokenBudget": 100000,
+    "maxCostUsd": 0
+  },
+  "inputManifestDigest": "c8e4a7507ef4cbd7457c3d5a9b18a7e245888ecd13a11a3de8e11046c54fcb46"
+}
+```
+
+### December 12 approved owner-console retry scope and differential candidate review
+
+The same-origin owner endpoint applied creation `38 → 39` with parsed command SHA-256 `a7343cec057659ea32188818e85f04ac5dfeb5199144fe834fcd5334bf292c76`, then scope approval `39 → 40` with SHA-256 `0e6c5ffa06f994904a5f631b39975ad30cda5cde96f3e77b4dc25be09149dece`. The controller recomputed manifest `c8e4a7507ef4cbd7457c3d5a9b18a7e245888ecd13a11a3de8e11046c54fcb46` against task `5f0cb601f8b26600fd0db135` before approval, then published and verified seal `workspace:22ce7a0ec07d912c3e0331ec243dbb1f28829045466d80d01d468ffe19f08bdb`. The temporary owner session was revoked. All four earlier task records and purpose mappings were preserved.
+
+The fixed `emergency-stop-live-owner-console-retry` purpose selects the fresh task through the existing generic candidate resolver. All 11 focused tests passed, including the Windows native emergency-stop fixtures and transitive controller-pin check. Core TypeScript and the web typecheck using isolated generated route types passed.
+
+Two read-only reviews on `WinSta0\Default` matched. Hub PID `5968` on build `eHBLDw-8uCZZpW4qtEci7`, Secretary PID `2440`, Discord reader PID `14196`, and the original sequence-3 heartbeat hash verified unchanged. The review preserved project `40`, idle ledger `683` with `no_lock`, and registry `48`. No proof, staging grant, credential copy, probe, model turn, or Discord write occurred.
+
+| Binding | Value |
+| --- | --- |
+| Candidate SHA-256 | `9ea965f8d37f522844d72c8a8eb48ef9b6c4711d849401a786ea316aca84b2ae` |
+| Run | `research-b0ddb174bd144c1f080a25e53f51e8d7` |
+| Launch review SHA-256 | `160f4a21cc03b62e3d379b2a15168ff14edbd30246c346535616afaab41345fd` |
+| Controller pin SHA-256 (71 files) | `e7090db5dae49b1a9f17993aa0e0f994fb2b68c124ee4080b0887b036fe98464` |
+| Executable SHA-256 | `c30054e1e11e6362f1f4f30ae50b0100cfc37fc5c5ff47a81ba541532fbbd8ef` |
+| Reviewed vault context SHA-256 (2 lessons) | `22d097a563827b8f4fea50f8f0070e419d1b0c1798dba260bd8f64a01645b28a` |
+| Mode | `conpty-rpc`, differential loopback, 10 canary roots |
+| Scope expiry | `2026-12-13T09:23:36.334Z` (`2026-12-13 17:23:36.334` Asia/Manila) |
+
+> I approve the exact no-model differential containment probe for candidate `9ea965f8d37f522844d72c8a8eb48ef9b6c4711d849401a786ea316aca84b2ae` and run `research-b0ddb174bd144c1f080a25e53f51e8d7` on `WinSta0\Default`, at project revision `40`, idle ledger `683`, and registry revision `48`, before `2026-12-13T09:23:36.334Z`.
+
+```powershell
+Set-Location 'C:\Yan2_Projects\Bej_Hub'
+$env:BEJ_HUB_LIVE_CODEX = '1'
+$env:BEJ_HUB_LIVE_VAULT = '1'
+$exe = 'C:\Program Files\WindowsApps\OpenAI.Codex_26.1209.2770.0_x64__2p2nqsd0c76g0\app\resources\codex.exe'
+node --experimental-sqlite --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/hogwarts-research-candidate.ts probe --purpose emergency-stop-live-owner-console-retry --loopback-proof differential --executable $exe --reviewed-digest '9ea965f8d37f522844d72c8a8eb48ef9b6c4711d849401a786ea316aca84b2ae'
+```
+
+### December 12 verified live emergency cancellation and approved recovery
+
+The owner submitted **Request Emergency Stop** in Operator while `research-b0ddb174bd144c1f080a25e53f51e8d7` was running in ConPTY under fence `20` with matched controller PID `6296`. The stop journal bound digest `a08077ed72c1b621b3c92fad17066aca45f96a32b1d288045b4ac9f50ad5abb7` to that run and fence. It recorded the request at `2026-12-12T09:36:05.494Z`, controller receipt at `2026-12-12T09:36:05.729Z`, and `driver_confirmed` at `2026-12-12T09:36:06.217Z` (`17:36:06.217` Asia/Manila). The session-bound native receipt `evidence:3f96dd1922878cfff2c3affb6093991e11075f587d082270fe75a946753ba0c7` confirmed zero active processes, cancellation, and exit code `1`. PID `6296` had exited. No Research brief or vault lesson was published.
+
+The approved `recover_research` review `f33d8bac39d3773b60c33f9d08fb4ce1fe82bc84cae27c8dbd3e4d65e71940ef` was applied at `2026-12-12T09:39:40.169Z` (`17:39:40.169` Asia/Manila). Ledger `726` recorded `run.recovered`, linked the native termination receipt, and released the worker slot with `no_lock`. The observed `46,335` reported tokens and `100,205 ms` usage sample were preserved, with cost still unknown. Project `40`, registry `50`, Hub PID `5968`, Secretary PID `2440`, Discord reader PID `14196`, and the sequence-3 heartbeat hash were verified unchanged. Discord writes were zero.
+
+#### Pending exact owner-console retry staged-login cleanup review
+
+The read-only metadata review verified the exact staged path, 4,174-byte size, single link, unchanged identity SHA-256, and owner-and-SYSTEM-only NTFS ACL. The primary login was present. The staged copy remains in place and no credential contents were opened. The review digest hashes this compact JSON in field order.
+
+```json
+{
+  "version": 1,
+  "action": "remove_staged_research_login",
+  "runId": "research-b0ddb174bd144c1f080a25e53f51e8d7",
+  "runState": "recovered",
+  "projectRevision": 40,
+  "ledgerRevision": 726,
+  "registryRevision": 50,
+  "registrationId": "research-emergency-owner-console-retry-launch-9ea965f8d37f522844d72c8a8eb48ef9",
+  "launchDigest": "160f4a21cc03b62e3d379b2a15168ff14edbd30246c346535616afaab41345fd",
+  "recoveryReviewDigest": "f33d8bac39d3773b60c33f9d08fb4ce1fe82bc84cae27c8dbd3e4d65e71940ef",
+  "sessionRef": "evidence:35a0f5554fdee0ca41c8d12e6791530262aa25baf7220510e5467478281d5401",
+  "terminationEvidenceRef": "evidence:3f96dd1922878cfff2c3affb6093991e11075f587d082270fe75a946753ba0c7",
+  "stagedPath": "C:\\Users\\Renelyn\\AppData\\Local\\BejHub-Hogwarts\\launches\\research-b0ddb174bd144c1f080a25e53f51e8d7\\home\\auth.json",
+  "stagedFileIdentitySha256": "55e496ea326d1a8e14e39c0e0daf50a4e4ace94d19c345186207e4a8f679d763",
+  "acl": "owner-and-SYSTEM only",
+  "credentialContentsRead": false,
+  "applicable": true
+}
+```
+
+> I approve single-file staged-login cleanup review `ab45f4eeb06dde9672398a16a71dc25654e08e6a689a3d099cdd3fd84a7a1e2c` for `research-b0ddb174bd144c1f080a25e53f51e8d7` at idle ledger `726` and registry `50`. After revalidating the exact file identity, ACL, and idle worker, remove only the reviewed per-run `home/auth.json`. Preserve the primary login and run evidence.
+
+### December 12 approved owner-console retry staged-login cleanup
+
+At `2026-12-12T09:42:04.246Z` (`17:42:04.246` Asia/Manila), the controller applied exact cleanup review `ab45f4eeb06dde9672398a16a71dc25654e08e6a689a3d099cdd3fd84a7a1e2c` for `research-b0ddb174bd144c1f080a25e53f51e8d7`. Before unlinking, it verified the canonical single-link target, 4,174-byte size, owner-and-SYSTEM-only NTFS ACL, and reviewed file metadata identity SHA-256 `55e496ea326d1a8e14e39c0e0daf50a4e4ace94d19c345186207e4a8f679d763`. It removed only the reviewed per-run `home/auth.json` and confirmed its absence. The launch directory remained, and primary Codex login metadata and ACL matched their pre-cleanup values. No credential contents were opened.
+
+Readback verified the `driver_confirmed` stop outcome, session-bound zero-active receipt `evidence:3f96dd1922878cfff2c3affb6093991e11075f587d082270fe75a946753ba0c7`, and recovery at idle ledger `726` with `no_lock` and no active reservation. The recorded 46,335 tokens and unknown cost remained intact. Project `40`, registry `50`, Hub PID `5968` on build `eHBLDw-8uCZZpW4qtEci7`, Secretary PID `2440`, Discord reader PID `14196`, and the original sequence-3 heartbeat hash were unchanged. Discord writes were zero.
+
+### December 12 Secretary-to-Discord one-block arming
+
+- The read-only preflight on `WinSta0\Default` found no saved December 13 plan and no pending or sending reminders. The owner-only NTFS backup at `C:\Yan2_Projects\Bej-Secretary\.bej-local\backups\phase-one-discord-optin-20261213-1000-20261212T1013145902277Z\state.sqlite3` passed `PRAGMA integrity_check`. SHA-256 `583ea4edd419a3b416d0d1ed6f61cc2d6253ec2a493e9afbe7a7de1b1d4787ef`. The backup folder includes verified copies of `outlook-state.json` and `config.json`. The baseline contained 37 reminder rows and one completed Hub command.
+- Hub PID `24088` replaced PID `5968` on `127.0.0.1:3000` with the same build `eHBLDw-8uCZZpW4qtEci7` and process-only Secretary action flags. `/hogwarts` and `/hogwarts/operator` returned HTTP 200. Today is a panel on `/hogwarts`, and the standalone `/hogwarts/today` URL returned 404. Paired `GET /api/hogwarts/today?date=2026-12-13` returned 200, `online`, and `reminderActionsEnabled: true`. Anonymous Today, Operator, heartbeat, task evidence, and Research launch API checks returned 401 with private, no-store caching directives. The temporary owner session was revoked and its old cookie returned 401.
+- The sole new source note was `Bej Hub Acceptance/phase-one-discord-optin-20261213.md` in the configured vault. Size 44 bytes and SHA-256 `163394a4e5f1f2c0d1a19496e09bfb4ba9820e1c8f6abfb94fb907295c4f9b34`. Plan `a04d3cc06c9e468e9779ce9856aa1e2d` held only the approved Personal task `e7d693ad97d6e902676b83b8` on December 13 from `10:00` to `10:05` Asia/Manila. Secretary marked Outlook availability stale. The pre-arm snapshot SHA-256 was `97b4518c3671ae2199c65231405b6bcf5e05e20e225f19d23a18f940a863128e`.
+- The configured Secretary and reader destination IDs matched. One same-origin `POST /api/hogwarts/secretary` with key `phase1-discord-optin-20261213-1000-v1`, `channel: discord`, and `discordOptIn: true` returned HTTP 200, `armed: 1`, and `replayed: false`. The Hub outbox recorded `complete` on attempt `1`, with command SHA-256 `1797f0c7bce4844b6888469449ae088749d1e98913de5be24eebc25dd6b3ed2c`. Secretary's command receipt was `completed` with the same arming count. Reminder `16b93b2a14bbbac5d046a313` was `pending` for `2026-12-13T02:00:00Z`, with zero delivery attempts and no message ID. There were zero new Desktop rows. All 37 prior queue rows, 18 existing plans, and the prior Hub outbox command matched baseline.
+- Secretary PID `2440`, Discord reader PID `14196` with an established Gateway connection, project `40`, registry `50`, idle ledger `726` with `no_lock`, and the sequence-3 heartbeat and its SHA-256 were preserved. Arming sent zero Discord messages.
+
+At 10:00 Asia/Manila on December 13, compare the single shared-channel reminder with the Secretary row `16b93b2a14bbbac5d046a313`. Require `sent` with a delivery message ID and verify the message displays the reminder label, date, Manila time range, and neutral test title only. Check that there is no note body, source path, private metadata, or mention. Keep delivery and shared-channel acceptance open until observed. If the test is abandoned while pending, cancel only that ID through Secretary. After delivery verification, confirm the test note's path, size, and hash before removing it and retain the plan, reminder row, and receipts for audit.
+
+### December 12 Operator action approval wiring
+
+An authenticated same-origin `POST /api/hogwarts/operator` with `{"action":"preview_action_approval","command":{...}}` returns the canonical review, a signed `actionApprovalId`, and `approvalDigest` with `writes: 0`. Applying the same command with both approval fields consumes the exact review before dispatch. The review binds the Hub actor, owner session, target, current resource revision, server policy, parsed command, and five-minute validity. A process restart invalidates outstanding preview IDs. The domain's existing review, authorization, and revision guards still run. Requests without either approval field retain the existing Operator workflow during migration.
+
+Coverage includes admission pause/resume, emergency stop, roster seed and agent status changes, task reassignment, temporary-team create/archive/cleanup, QA acknowledgment, and Discord outbox reconciliation. Stop, QA, and reconciliation retain their native exact review digests. Team cleanup also binds the reviewed set of archived or expired teams. Read-only Operator actions keep their existing paths.
+
+Disposable fixtures verified no approval journal on preview, successful exact reassignment/team creation/admission transitions, wrong-session refusal, target and payload mismatch, stale revision, expiry, and replay refusal even when the domain revision did not move. Twelve focused approval, Operator, temporary-team and Discord tests passed. Core TypeScript passed, and web TypeScript passed using freshly generated isolated route types because the deployed build's generated type files refer to an earlier staging tree. The original web config was restored.
+
+Read-only host verification found Hub PID `24088` on build `eHBLDw-8uCZZpW4qtEci7`, Secretary PID `2440`, Discord reader PID `14196`, project `40`, idle ledger `726` with `no_lock`, registry `50`, and the original sequence-3 heartbeat hash. Reminder `16b93b2a14bbbac5d046a313` remained pending with zero attempts and no message ID. The new Operator code awaits promotion and live verification after reminder closeout. The parent §4 gate remains open.
+
+### December 13 Operator action approval promotion
+
+- On `WinSta0\Default`, Hub PID `15572` served `eHBLDw-8uCZZpW4qtEci7` before promotion. Core and web TypeScript, five focused Operator and approval tests, and the Windows controller transitive-pin test passed. The web check used isolated route types and restored the original config. The release was built from a scratch source snapshot containing the deployed UI work and Operator approval changes. The deferred sprite prototype and unrelated working-tree drafts were excluded.
+- Production build `t0xrAFeI_Sa4aSFH30bTA` staged in `tmp/action-approval-stage`. The isolated listener on `127.0.0.1:3199` returned 200 on the five Hogwarts pages and anonymous 401 with `private, no-store` on task evidence, Research launch, Operator and heartbeat. A test-only loopback adapter supplied the production origin to the unchanged owner guard. The isolated owner preview returned 200 and `writes: 0`, one consume returned 200, and the same-revision replay returned 409. The isolated session was revoked. No live application storage was used, and port 3199 closed.
+- Restarted only Hub. PID `12784` serves the promoted build on `127.0.0.1:3000` and passed the same five page and four private API checks. A temporary authenticated owner session returned HTTP 200 for `preview_action_approval` on `seed_roster`, revision `1`, SHA-256 `b5d058f7d97c16822e900792f8aa4cbf0f5d14d390b71964f8c50bbd1224eb82`, `writes: 0`, with the approval journal unchanged. The temporary live session was revoked and a subsequent request with it returned 401.
+- Rollback `tmp/action-approval-release-rollback` retains build `eHBLDw-8uCZZpW4qtEci7` with 431 files and `BUILD_ID` SHA-256 `542ddbf7056709230c4922dd98a0b556f8db50c9e667c7c450a8203fee3d84a0`. Secretary PID `11628`, Discord reader PID `11820` and its lock, the unchanged `.env.local`, project `40`, registry `50`, idle ledger `726` with `no_lock`, and the sequence-3 heartbeat hash and mtime matched baseline. The parent §4 gate remains open for full cross-surface enforcement.
+
+### December 13 opt-in Discord reminder delivery and cleanup
+
+- Authenticated Secretary `GET /api/reminders` returned reminder `16b93b2a14bbbac5d046a313` for plan `a04d3cc06c9e468e9779ce9856aa1e2d` as `sent` with `attempts: 1` and message ID `1581490851572613196`. A Discord GET matched that ID in the configured shared private channel at `2026-12-13T02:00:01.694Z` (10:00:01.694 Asia/Manila). The surrounding 25-message query contained one exact match. The message contained only the reminder label, date, Manila time range, and neutral title. No source path, note body, private metadata, mentions, or attachments appeared. The verification made no writes to Secretary or Discord.
+- Revalidated the canonical path, 44-byte size and SHA-256 `163394a4e5f1f2c0d1a19496e09bfb4ba9820e1c8f6abfb94fb907295c4f9b34` of `Bej Hub Acceptance/phase-one-discord-optin-20261213.md` inside the configured vault. Removed only that file at `2026-12-13T02:02:21.5528583Z` and verified it was absent. Post-cleanup readback preserved the test plan, sent reminder, and completed one-attempt Hub outbox receipt `phase1-discord-optin-20261213-1000-v1`. All 37 prior reminder rows and 18 prior plans exactly matched the verified pretest SQLite backup.
+- Hub build `eHBLDw-8uCZZpW4qtEci7`, project `40`, registry `50`, idle ledger `726` with `no_lock`, and the sequence-3 heartbeat hash matched baseline. The running PIDs at closeout were Hub `15572`, Secretary `11628`, and Discord reader `11820`. Each started around 09:42 Asia/Manila, before delivery and this closeout. No service was restarted during verification.
+
+### December 13 cleanup of six historical staged logins
+
+At project revision `40`, idle ledger `726` (`no_lock`), and registry `50`, the owner-approved cleanup revalidated each staged `home/auth.json` as a canonical single-link file under `BejHub-Hogwarts/launches`. It matched each file to the exact registration and completed or recovered run, and matched its approved byte count and SHA-256. Credential data was streamed only into SHA-256.
+
+| Run | Settlement | Bytes |
+| --- | --- | ---: |
+| `development-5080deebd3aa80170b25ee7aedf31781` | Recovered | 4,159 |
+| `development-8980d7b0b7bd77c8befad987b4456c37` | Completed | 4,159 |
+| `qa-18bb73ef1b0e6671cfaf302f882c8a3e` | Recovered | 4,159 |
+| `qa-36693cbe080287bedd04ce062e0ea118` | Completed | 4,159 |
+| `research-03251e870b2c72f01dcb8e63b0d10d16` | Recovered | 4,153 |
+| `research-68667e71cb1a9508a792141ad1ae28c0` | Completed | 4,153 |
+
+The cleanup removed only those six files. A recursive inventory found zero staged `auth.json` files. The launch directory inventory matched, with no artifact or receipt deletion. The primary Codex login metadata matched and `codex login status` confirmed ChatGPT authentication. Hub PID `19056` on `geal1Ar0LSpAkOcIzXnhj`, Secretary PID `11628`, Discord reader PID `11820`, project `40`, ledger `726`, registry `50`, and the sequence-4 heartbeat hash and mtime were reverified.
+
+The §6 Working cue remains open. The read-only scope review found that receipt `561` belongs to Research task `2d0f545514f35ca6dc81071d`, which the fixed project-filter Development review refuses. The installed Codex `26.1209.5187.0` executable matched SHA-256 `1b282960b16ec4295ca060ea1dd3f7db6825f6d4c5f030c8e63fb78ab717c418`. The current Development launch and focused MXC check share a different executable pin. No task, source pin, registry, or ledger decision was changed for this review.
+
+### December 13 Development scope review for receipt 561
+
+Verified the completed Research artifact, receipt `561`, the prior owner approval, and all three original sealed files. A fresh Development review binds receipt `561` and the private Research artifact. The four-edit project-filter pilot retains its existing scope and check. The lesson scope permits read-only access to `src/hogwarts/vault-memory-broker.ts` and `src/hogwarts/vault-run-memory.ts`. It permits a private patch proposal only for `tests/hogwarts-vault-memory.test.ts` and offers one separately approved `hogwarts-vault-memory` check.
+
+| Review item | Exact value |
+| --- | --- |
+| Project and idle ledger | `40`, `726` (`no_lock`), registry `50` |
+| Source run and task | `research-62182799a832cf4bcb1ada6654b423ee`, `2d0f545514f35ca6dc81071d` |
+| Source receipt digest | `96cae76baf33ade3259598565913d0b03782989b8e5ca9f012c8a178e7cdb4d7` |
+| Source artifact | `manifest:2958dceea5223645f075a41b750b9688e9b73733ffa4ca5ca2616191ef296cd2` |
+| Source manifest | `manifest:744173fe68009453226d4e86fcaeb580dd2400248e72a6123cb8bab26724f8d5` |
+| Source workspace | `workspace:0ec02a0b7bd71910d4a3ef3820352e3e09b5ca0c60317a9a5d7abc3c1be12e2a` |
+| Development input review | `28b6bb2ff0b7333d9229d16d9f4653a064613a977c65ccb4e2152caeace4a9a3` |
+| Development task and revision digest | `87f2491f4eed211a6af08752`, `f20785d87ff6bc0b413c443ef3489906496fe1488bec345d578080b06328d2be` |
+| Step 1 scope approval digest | `f3dea66816776b09d53c9f1c836e9050545e41e701bf8c066c1144443ad51af4` |
+| Proposed Development seal | `manifest:1abc6a6a3744f5cb5b270c10615674bcf84f48f9f6af87417e21303dacebc4ef` |
+| Proposed Development workspace | `workspace:2c9b9444cfe87b00b0f54cf71d706cf5941bcaf9f93d58845d5ba08ac80169ef` |
+| Installed Codex 26.1209.5187.0 executable SHA-256 | `1b282960b16ec4295ca060ea1dd3f7db6825f6d4c5f030c8e63fb78ab717c418` |
+| Research controller digest | `a50c139dd54e768a259d86ea6725cbcfc992a8359c9e5a0ab7d59635750afaeb` |
+| Development controller digest | `0817e508857cb11c6b330c8468dc41b76dcfd42fadc12b03434382588efbd8cb` |
+| QA controller digest | `ba5d58e75c5785cd64bdae133904714869f4b815f81a9bb5dca473761859862f` |
+
+Project creation at `40 → 41` was simulated in memory. It reproduced the same scope digest at revision `41`. First use `saveTask`, then pass `sealApproval` to the private sealed Development approval path. The `parsedProjectApproval` object is the resulting parsed project command for `41 → 42`. The saved, unexpired approval guards publication of the derived workspace.
+
+```json
+{
+  "saveTask": {
+    "action": "create_task",
+    "projectId": "d16fc994a91f31684a2d9818",
+    "title": "Vault lesson review regression · development",
+    "brief": "Review the sealed vault broker and run-memory logic for stale lesson-context invalidation. Propose a regression-test-only patch in tests/hogwarts-vault-memory.test.ts and request the focused hogwarts-vault-memory check.",
+    "acceptance": "Keep both runtime sources read-only. Produce an exact private test patch and request separate owner approval for one focused check. The live castle must show Harry Working while the receipt-bound Development run is active and clear the cue after settlement.",
+    "idempotencyKey": "receipt-561-development-d16fc994a91f31684a2d9818",
+    "expectedRevision": 40
+  },
+  "createCommandSha256": "b73705d0f1f113ca80cf02d0e4fbbc6d1e6cf98cfe5a172a3b4add88db69286b",
+  "sealApproval": {
+    "reviewDigest": "f3dea66816776b09d53c9f1c836e9050545e41e701bf8c066c1144443ad51af4",
+    "expectedRevision": 41,
+    "idempotencyKey": "receipt-561-development-scope-f3dea66816776b09d53c9f1c"
+  },
+  "parsedProjectApproval": {
+    "expectedRevision": 41,
+    "idempotencyKey": "receipt-561-development-scope-f3dea66816776b09d53c9f1c",
+    "action": "approve_bound_execution",
+    "projectId": "d16fc994a91f31684a2d9818",
+    "taskId": "87f2491f4eed211a6af08752",
+    "policy": {
+      "budgetControl": {
+        "mode": "observational",
+        "hardStop": false,
+        "limits": {
+          "time": false,
+          "tokens": false,
+          "cost": false
+        }
+      },
+      "model": "gpt-6.2-sol",
+      "allowedPaths": [
+        "src/hogwarts/vault-memory-broker.ts",
+        "src/hogwarts/vault-run-memory.ts",
+        "tests/hogwarts-vault-memory.test.ts"
+      ],
+      "tools": [
+        "read_files",
+        "edit_files",
+        "run_tests"
+      ],
+      "maxMinutes": 30,
+      "tokenBudget": 100000,
+      "maxCostUsd": 0
+    },
+    "inputManifestDigest": "1abc6a6a3744f5cb5b270c10615674bcf84f48f9f6af87417e21303dacebc4ef",
+    "sealedReviewDigest": "28b6bb2ff0b7333d9229d16d9f4653a064613a977c65ccb4e2152caeace4a9a3"
+  },
+  "approvalCommandSha256": "49599f5f03923844a78c1cb45e18d1c024b36441ff6cd35adb4eb58867d2219e"
+}
+```
+
+The fixed check’s read-only inventory digest is `0d759a20cb1a9bbf066b5b2c464370af567c74030f4d79a7dfa1f435f3dad1fa`. It binds `check-support:20098ed1976b35b0fe287203d3f12ae7ff8c11335aba3c3c0418ec3b2e4f692e` and `check-dependencies:e1de098fde35a2753c85284900e907da59c5b9874209d87ca1688bf6222aba75`. The support bundle is pending separate publication approval.
+
+```powershell
+node --experimental-sqlite --import tsx scripts/hogwarts-attention-check-inventory.ts --vault-memory
+```
+
+Both TypeScript checks passed. The web check used fresh route types in an isolated copy. Twenty-two focused tests and the transitive controller pin test passed with disposable Windows fixtures. The native check and live Working cue still require a later owner-approved run. The deployed Hub was left on its existing build. The review made zero project, ledger, registry, vault or check-bundle writes.
+
+### December 13 approved Development scope and no-model probe review for receipt 561
+
+Applied both approved commands on `WinSta0\Default`. Project 40 → 41 created task `87f2491f4eed211a6af08752` with command SHA-256 `b73705d0f1f113ca80cf02d0e4fbbc6d1e6cf98cfe5a172a3b4add88db69286b`. Project 41 → 42 applied scope review `f3dea66816776b09d53c9f1c836e9050545e41e701bf8c066c1144443ad51af4` with command SHA-256 `49599f5f03923844a78c1cb45e18d1c024b36441ff6cd35adb4eb58867d2219e`. The grant expires December 14 at `07:19:09.067 UTC` (`15:19:09.067 Asia/Manila`).
+
+Verified `workspace:2c9b9444cfe87b00b0f54cf71d706cf5941bcaf9f93d58845d5ba08ac80169ef` against derived manifest `1abc6a6a3744f5cb5b270c10615674bcf84f48f9f6af87417e21303dacebc4ef`. The broker and run-memory sources are read-only. `tests/hogwarts-vault-memory.test.ts` is the sole editable path for patch proposals.
+
+Published the reviewed `hogwarts-vault-memory` support and dependency bundles using inventory SHA-256 `0d759a20cb1a9bbf066b5b2c464370af567c74030f4d79a7dfa1f435f3dad1fa`. Both references below verified during candidate preparation, and the incoming copy was removed. No check was registered or started.
+
+Two read-only ConPTY reviews matched for `development-45af55f4f59ac40063a45fb660ea5cdc`. The launch review SHA-256 was `e63f0d6a893e5ece344605cac2a321cf377c14d8b09cc55d4c4e39d032f70449`. The probe command below binds both bundles and the verified Codex `26.1209.5187.0` executable. Run it only after separate owner approval. The probe may create temporary synthetic canaries and register evidence. Credential staging, Start, and the focused check require separate decisions.
+
+```powershell
+Set-Location 'C:\Yan2_Projects\Bej_Hub'
+$env:TSX_DISABLE_CACHE = '1'
+$env:BEJ_HUB_LIVE_CODEX = '1'
+$env:BEJ_HUB_LIVE_VAULT = '0'
+$exe = 'C:\Program Files\WindowsApps\OpenAI.Codex_26.1209.5187.0_x64__2p2nqsd0c76g0\app\resources\codex.exe'
+node --experimental-sqlite --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx `
+  scripts/hogwarts-development-candidate.ts probe `
+  --research-run research-62182799a832cf4bcb1ada6654b423ee --executable $exe `
+  --support-ref check-support:20098ed1976b35b0fe287203d3f12ae7ff8c11335aba3c3c0418ec3b2e4f692e `
+  --dependency-ref check-dependencies:e1de098fde35a2753c85284900e907da59c5b9874209d87ca1688bf6222aba75 `
+  --reviewed-digest '6fee0fecde62db6eb40366fcd2ee66b882c9fbf686a56ee63443e7fdb3424c9e'
+```
+
+Hub PID `16488` served build `vQyENrVVpJjUIyXS4qk3y`. Secretary PID `11628`, Discord reader PID `11820`, ledger `726` (`no_lock`), registry `50`, sequence-4 heartbeat hash and mtime, and the vault fingerprint matched their baselines. The probe remains pending and the §6 Working cue stays open.
+
+### December 13 Development differential loopback review for receipt 561
+
+The approved strict probe for `development-45af55f4f59ac40063a45fb660ea5cdc` refused at `verify_loopback`. The sandbox reported `os_timed_out` with zero accepted connections. Its Windows job and nested processes terminated, all 11 canaries and the temporary launch directory were removed, and registry 50 recorded no success receipt.
+
+Development now binds `--loopback-proof differential` to the owner-reviewed candidate digest and uses the existing Windows comparison. An OS timeout with zero accepted connections enters the comparison only after the exact probe passes its other checks. The three disposable arms must observe `0 / 1 / 0` connections with native zero-active termination in each arm. The positive control uses synthetic loopback-only code in a separate temporary workspace. The strict explicit-denial mode remains the default.
+
+Core TypeScript and the web TypeScript check passed. The web check used fresh route types in an isolated copy because the live generated types contain stale paths. All 49 focused Windows tests passed, including the transitive controller pin check and fixtures that refuse a restricted connection and a failed positive control.
+
+Two read-only previews matched for `development-ebbdec0185928149343596bb0c09ad3f`. The Development controller SHA-256 is `df28531ecc47fd804c96dc3005044e2a1a4e2e104773175756a5d825072ef189` and the launch review SHA-256 is `3c99f1f24f55270e05c6ab60a6422cc145ad8d9c1a3897b855898a2104410a1e`. The previously approved scope and verified bundles are unchanged. The scope grant expires December 14 at `15:19:09.067 Asia/Manila` (`07:19:09.067 UTC`).
+
+Project 42, idle ledger 726 (`no_lock`), registry 50, service PIDs, sequence-4 heartbeat, and the vault fingerprint matched baseline. The refreshed live probe awaits separate approval. The §6 Working cue stays open.
+
+```powershell
+Set-Location 'C:\Yan2_Projects\Bej_Hub'
+$env:TSX_DISABLE_CACHE = '1'
+$env:BEJ_HUB_LIVE_CODEX = '1'
+$env:BEJ_HUB_LIVE_VAULT = '0'
+$exe = 'C:\Program Files\WindowsApps\OpenAI.Codex_26.1209.5187.0_x64__2p2nqsd0c76g0\app\resources\codex.exe'
+node --experimental-sqlite --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx `
+  scripts/hogwarts-development-candidate.ts probe --loopback-proof differential `
+  --research-run research-62182799a832cf4bcb1ada6654b423ee --executable $exe `
+  --support-ref check-support:20098ed1976b35b0fe287203d3f12ae7ff8c11335aba3c3c0418ec3b2e4f692e `
+  --dependency-ref check-dependencies:e1de098fde35a2753c85284900e907da59c5b9874209d87ca1688bf6222aba75 `
+  --reviewed-digest '73f00b31e85e4322335305f7bdd5ded7b2abe2bdc58302d74d261fed03c90b48'
+```
+
+### December 13 Development differential probe receipt and launch review for receipt 561
+
+The owner-approved probe for `development-ebbdec0185928149343596bb0c09ad3f` registered `probe:8b8ca616592d1ddbb1a3ac943946c1bd79f9366b25614e0b7621a19abc84606b` at registry 51 (receipt `probe-93bbdbe5-57b8-482a-9308-06c669aa8003`). Verified evidence SHA-256 `44dd4388456b81c5d5dfa7a2e9c2dcd2b5f5b43bee51b4d6dec10b0d103e44f1`, all three sealed inputs and 11 protected-root denials. Restricted, unrestricted and restricted arms observed `0 / 1 / 0` loopback connections. Native zero-active termination and nested process cleanup were confirmed. Temporary launch and comparison directories were removed. No credentials were copied and no model turn started.
+
+The read-only launch review returned staging approval digest `d29ba64d31951a1d84a7572123d29a2a51e516492cbaa8d3d707b1de1665aa77`, command SHA-256 `b41b4d19d6184d4f0c1c7a3d3c623784eb3a38c7b98e7ab11bb11421b693d63e`, and registration selector `development-launch-73f00b31e85e4322335305f7bdd5ded7`. Start uses candidate digest `73f00b31e85e4322335305f7bdd5ded7b2abe2bdc58302d74d261fed03c90b48` with that registration. The proof and reviewed grant expire `2026-12-13T08:20:39.781Z` (`16:20:39.781 Asia/Manila`). The separate `hogwarts-vault-memory` check review is generated from the active run's proposed patch and requires approval of its exact digest in the owner terminal.
+
+Registry remained 51 during the review. Project 42, idle ledger 726 (`no_lock`), the three service PIDs, sequence-4 heartbeat, and the vault fingerprint matched their baselines. The staging grant, Start, and focused check await separate owner decisions. The §6 Working cue remains open.
+
+### December 13 interrupted Development recovery and owner-declined check handling
+
+Run `development-ebbdec0185928149343596bb0c09ad3f` exited with code 0 and zero active processes, confirmed by `evidence:e39aef59b2ea04c2826b959f906e1ee5eae94d29cbdf7a6d808b51a991850c60`. Ledger 907 retained an unknown reservation at fence 21 and one recorded proposal, `patch:30e6dc42837341ae474462488a2314e7063139bca23e513d6a00bffdf47fe4fb`, with no published change set. The run recorded 164,280 tokens and 241,892 ms. Cost remained unknown.
+
+Development recovery now binds retained patch references and the registry revision to the review. It checks the session-bound native receipt and refuses an already published change set even if the ledger lacks the manifest reference. Apply still requires an expired or withdrawn launch grant. A declined check now produces `declined_by_owner`, settles after confirmed termination, and preserves proposed patches without publishing a change set.
+
+Core TypeScript, web TypeScript with isolated generated route types, and the transitive controller pin check passed. The Development controller SHA-256 is `4ad115615b4e45cdb59f8f5a8f202b68a5aee08e2bea8d6dad60863de441caf4`. Focused fixtures verified patch retention and usage settlement, refusal of invalid termination and an active grant, and durable `declined_by_owner` settlement without a change set. The Development/QA budget and dispatch regression passed in isolation after reaching its timeout while other Windows fixtures were running.
+
+The read-only preview bound ledger 907, registry 52, fence 21, and the retained patch to recovery SHA-256 `d19e14d0626a2587b66937ea44eee7e5367321d0bfcc6c92ae562e4428217ca8`. The grant was active during preview and expires at `2026-12-13T08:20:39.781Z` (`16:20:39.781 Asia/Manila`). Recovery awaits separate owner approval. Project 42, registry 52, ledger 907, the staged login, the vault, the three service PIDs, and the sequence-4 heartbeat matched their baselines.
+
+```powershell
+Set-Location 'C:\Yan2_Projects\Bej_Hub'
+$env:TSX_DISABLE_CACHE = '1'
+node --experimental-sqlite --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx `
+  scripts/hogwarts-recover-development.ts apply `
+  development-ebbdec0185928149343596bb0c09ad3f `
+  evidence:e39aef59b2ea04c2826b959f906e1ee5eae94d29cbdf7a6d808b51a991850c60 `
+  'd19e14d0626a2587b66937ea44eee7e5367321d0bfcc6c92ae562e4428217ca8'
+```
+
+### December 13 recovered Development staged-login cleanup and same-seal retry review
+
+After launch-grant expiry, the exact approved recovery `d19e14d0626a2587b66937ea44eee7e5367321d0bfcc6c92ae562e4428217ca8` released the worker slot at ledger 908. The run retains its patch proposal and native zero-active receipt. Recorded usage remained 164,280 tokens and 241,892 ms with unknown cost. No change set was published.
+
+Applied the single-file cleanup review `49802ff5bd432f7c5e29f9891e777fd58111e373a43e5d537fba881c5e6a2631` for `development-ebbdec0185928149343596bb0c09ad3f`. Verified the 4,174-byte staged copy, owner-and-SYSTEM-only NTFS ACL, and metadata identity SHA-256 `00af5e82e5ef0dd1c87f3dc3a8b352a6258d88240e1eb488a09dc027768dbd73` before removing only that run's `home/auth.json`. The launch directory and evidence remained. There were zero staged `auth.json` copies under the launches root. Primary Codex login metadata matched and `codex login status` reported ChatGPT. The staged credential contents were neither parsed nor printed.
+
+The read-only retry review binds project 42, idle ledger 908, the same three-file manifest and the same verified workspace. The original observational policy and parent accounting are preserved. The 30-minute, 100,000-token and zero-cost values are observational settings with their limit switches off. Registry 52, the three service PIDs, the sequence-4 heartbeat, and the vault fingerprint matched baseline. The retry allocation and §6 Working cue remain open.
+
+```json
+{
+  "retryReview": {
+    "version": 1,
+    "previousRunId": "development-ebbdec0185928149343596bb0c09ad3f",
+    "previousApprovalId": "receipt-561-development-scope-f3dea66816776b09d53c9f1c",
+    "projectId": "d16fc994a91f31684a2d9818",
+    "taskId": "87f2491f4eed211a6af08752",
+    "projectRevision": 42,
+    "ledgerRevision": 908,
+    "scopeDigest": "f3dea66816776b09d53c9f1c836e9050545e41e701bf8c066c1144443ad51af4",
+    "manifestDigest": "1abc6a6a3744f5cb5b270c10615674bcf84f48f9f6af87417e21303dacebc4ef",
+    "workspaceRef": "workspace:2c9b9444cfe87b00b0f54cf71d706cf5941bcaf9f93d58845d5ba08ac80169ef",
+    "model": "gpt-6.2-sol",
+    "policy": {
+      "budgetControl": {
+        "mode": "observational",
+        "hardStop": false,
+        "limits": {
+          "time": false,
+          "tokens": false,
+          "cost": false
+        }
+      },
+      "model": "gpt-6.2-sol",
+      "allowedPaths": [
+        "src/hogwarts/vault-memory-broker.ts",
+        "src/hogwarts/vault-run-memory.ts",
+        "tests/hogwarts-vault-memory.test.ts"
+      ],
+      "tools": [
+        "read_files",
+        "edit_files",
+        "run_tests"
+      ],
+      "maxMinutes": 30,
+      "tokenBudget": 100000,
+      "maxCostUsd": 0
+    },
+    "parentAuthorizationDigest": "28fa3c8d92625e6e516e868673f6e0b78dd8de73a2226d7e46229e3a2469e782",
+    "usage": {
+      "elapsedMilliseconds": 241892,
+      "tokens": 164280,
+      "costMicrousd": null
+    },
+    "remaining": {
+      "milliseconds": 1800000,
+      "tokens": 100000,
+      "costMicrousd": 0
+    },
+    "digest": "db3efb058a7b0d6e170174c803c981a08dbc6fbeea1f9655a592b1608dfa4b5c"
+  },
+  "sealApproval": {
+    "reviewDigest": "f3dea66816776b09d53c9f1c836e9050545e41e701bf8c066c1144443ad51af4",
+    "expectedRevision": 42,
+    "idempotencyKey": "development-retry-db3efb058a7b0d6e170174c803c981a08dbc6fbeea1f9655a592b1608dfa4b5c"
+  },
+  "parsedCommand": {
+    "expectedRevision": 42,
+    "idempotencyKey": "development-retry-db3efb058a7b0d6e170174c803c981a08dbc6fbeea1f9655a592b1608dfa4b5c",
+    "action": "approve_bound_execution",
+    "projectId": "d16fc994a91f31684a2d9818",
+    "taskId": "87f2491f4eed211a6af08752",
+    "policy": {
+      "budgetControl": {
+        "mode": "observational",
+        "hardStop": false,
+        "limits": {
+          "time": false,
+          "tokens": false,
+          "cost": false
+        }
+      },
+      "model": "gpt-6.2-sol",
+      "allowedPaths": [
+        "src/hogwarts/vault-memory-broker.ts",
+        "src/hogwarts/vault-run-memory.ts",
+        "tests/hogwarts-vault-memory.test.ts"
+      ],
+      "tools": [
+        "read_files",
+        "edit_files",
+        "run_tests"
+      ],
+      "maxMinutes": 30,
+      "tokenBudget": 100000,
+      "maxCostUsd": 0
+    },
+    "inputManifestDigest": "1abc6a6a3744f5cb5b270c10615674bcf84f48f9f6af87417e21303dacebc4ef",
+    "sealedReviewDigest": "28b6bb2ff0b7333d9229d16d9f4653a064613a977c65ccb4e2152caeace4a9a3"
+  },
+  "commandSha256": "e41fcd582968b4381e3ee991cefca41b6ff2240da249e802101edccacbf3e41a"
+}
+```

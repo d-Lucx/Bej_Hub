@@ -23,6 +23,7 @@ test('operator console helpers enforce consent, digest binding, and same-origin 
   const sampleEventId = 'b'.repeat(64);
 
   try {
+    const approvalFields = { actionApprovalId: 'test-token', approvalDigest: sampleDigest };
     globalThis.fetch = async (url, init) => {
       assert.equal(url, '/api/hogwarts/operator');
       assert.equal(init?.credentials, 'same-origin');
@@ -42,6 +43,13 @@ test('operator console helpers enforce consent, digest binding, and same-origin 
           roster: { revision: 0, agents: [] },
           engines: [],
         });
+      }
+      if (body.action === 'preview_action_approval') return Response.json(approvalFields);
+      if (!body.action.startsWith('preview_')) {
+        const { actionApprovalId, approvalDigest, ...command } = body;
+        assert.deepEqual({ actionApprovalId, approvalDigest }, approvalFields);
+        assert.deepEqual(calls.at(-2)?.body, { action: 'preview_action_approval', command });
+        calls.at(-1)!.body = command;
       }
       if (body.action === 'preview_admission') {
         return Response.json({

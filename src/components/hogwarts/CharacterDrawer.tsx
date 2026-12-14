@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import type { CastleDevelopmentActivity } from '../../hogwarts/castle-roster-status.ts';
 import type { OperatorSnapshot } from '../../hogwarts/operator-handler.ts';
 import type { OfficeTask } from '../../lib/hogwarts/office-types.ts';
 import { resetAgentFatigue } from '../../lib/hogwarts/agentStamina.ts';
@@ -8,15 +9,17 @@ import type { CharacterId } from './character-roster.ts';
 import { findCastlePortrait } from './character-roster.ts';
 import { AgentStaminaSparkline } from './AgentStaminaSparkline.tsx';
 import { CharacterAvatar, deriveAvatarMood } from './CharacterAvatar.tsx';
-import { OfficeModal } from './OfficeModal.tsx';
 import type { OfficeMutation } from './castle-office-data.ts';
+import { castleCast } from '../../scene/castle-cast.ts';
 
 const planningAgents = ['hermione', 'harry', 'cedric'] as const;
 
-export function CharacterDrawer({ character, tasks, operator, revision, available, reducedMotion, busy, save, handoff, onClose }: {
+export function CharacterDrawer({ character, tasks, operator, revision, development, developmentWorking, available, reducedMotion, busy, save, handoff, onClose, locate, openTasks }: {
   character: CharacterId; tasks: readonly OfficeTask[]; operator: OperatorSnapshot | null; revision?: number;
+  development?: CastleDevelopmentActivity | null; developmentWorking?: boolean;
   available: boolean; reducedMotion: boolean; busy: boolean; save: OfficeMutation;
   handoff: (from: CharacterId, to: CharacterId, label: string) => void; onClose: () => void;
+  locate: () => void; openTasks: () => void;
 }) {
   const portrait = findCastlePortrait(character)!;
   const agent = operator?.roster.agents.find(item => findCastlePortrait(item.agentId)?.id === character);
@@ -35,25 +38,42 @@ export function CharacterDrawer({ character, tasks, operator, revision, availabl
     setMessage(ok ? 'Handoff saved.' : 'Handoff refused. Review the latest assignment.');
     if (ok) { handoff(character, to, task.title); onClose(); }
   }
-  const active = tasks.find(task => task.assigneeId === character && task.status === 'IN_PROGRESS');
-  return <OfficeModal title={portrait.name} onClose={onClose}>
+  const active = tasks.find(task => developmentWorking
+    ? task.projectId === development?.projectId && task.taskId === development?.taskId
+    : task.assigneeId === character && task.status === 'IN_PROGRESS' &&
+      (task.projectId !== development?.projectId || task.taskId !== development?.taskId));
+  const working = developmentWorking || !!active;
+  const scene = castleCast.find(item => item.id === character);
+  return <div className="h4-inspector-body">
     <div className="h4-drawer-profile"><CharacterAvatar character={character} size="lg" decorative
-      mood={deriveAvatarMood(agent?.status ?? 'idle', active?.status, available)} reducedMotion={reducedMotion} showBadge={!!agent} />
-      <div>{agent ? <><h3>{agent.displayName}</h3><p>{agent.role} · {agent.status}</p></> : <p>Visual castle character. No saved agent profile is linked.</p>}
-        {active && <p>Working on {active.title}</p>}</div>
+      mood={deriveAvatarMood(agent?.status ?? 'idle', working ? 'IN_PROGRESS' : undefined, available)} reducedMotion={reducedMotion} showBadge={!!agent} />
+      <div><span className="h4-inspector-badge">{portrait.house}</span> <span className="h4-inspector-badge">{working ? 'Working' : available ? 'Standby' : 'Offline'}</span>
+        <h2 id="h4-inspector-heading">{agent?.displayName ?? portrait.name}</h2>
+        <p>{agent?.role ?? scene?.officeRole ?? 'Castle character'}</p></div>
+      <button className="h4-close-inspector" aria-label="Close character inspector" type="button" onClick={onClose}>×</button>
+    </div>
+    {agent && <dl className="h4-inspector-specs">
+      <dt>Runtime Engine</dt><dd>{agent.engine}</dd><dt>Model / Inference</dt><dd>{agent.model ?? 'Manual'}</dd>
+      <dt>Memory Scope</dt><dd>{agent.memoryScope}</dd><dt>Allowed Tools</dt><dd>{agent.allowedTools.join(', ')}</dd>
+      <dt>Skills</dt><dd>{agent.skills.join(', ') || 'None configured'}</dd>
+    </dl>}
+    <div className="h4-inspector-card"><h3>Current Assignment</h3><p>{active?.title ?? assignable[0]?.title ?? 'No saved assignment available.'}</p>
+      <div className="h4-toolbar"><button type="button" onClick={locate}>Locate Station in 3D</button><button type="button" onClick={openTasks}>Task Ledger</button></div>
     </div>
     {agent && now && <AgentStaminaSparkline agentName={agent.displayName} now={now} samples={agent.restedAt ? [resetAgentFatigue(agent.restedAt)] : []} />}
     {agent && agent.status !== 'disabled' && <button type="button" disabled={busy} onClick={async () => {
       const ok = await save(`agents/${agent.agentId}/rest`, { expectedRevision: operator!.roster.revision });
       setMessage(ok ? 'Rest recorded · stamina is simulated.' : 'Rest could not be saved. Review the latest roster.');
     }}>Record rest</button>}
-    {agent && assignable.length > 0 && options.length > 0 && <form className="h4-form" onSubmit={event => void transfer(event)}>
-      <h3>Quick handoff</h3>
-      <label>Task <select name="task">{assignable.map(task => <option value={task.id} key={task.id}>{task.title}</option>)}</select></label>
-      <label>To <select name="to">{options.map(id => <option value={id} key={id}>{findCastlePortrait(id)?.name}</option>)}</select></label>
-      <button type="submit" disabled={busy}>Save handoff</button>
-    </form>}
+    <div className="h4-inspector-card"><h3>Quick Handoff</h3>
+      {agent && assignable.length > 0 && options.length > 0 ? <form className="h4-form" onSubmit={event => void transfer(event)}>
+        <p>From {agent.displayName}</p>
+        <label>To Agent <select name="to">{options.map(id => <option value={id} key={id}>{findCastlePortrait(id)?.name}</option>)}</select></label>
+        <label>Task to Transfer <select name="task">{assignable.map(task => <option value={task.id} key={task.id}>{task.title}</option>)}</select></label>
+        <button type="submit" disabled={busy}>Quick Handoff</button>
+      </form> : <p>{operator ? 'No eligible task and recipient for this character.' : 'Connect the local owner to review eligible handoffs.'}</p>}
+    </div>
     {message && <p role="status">{message}</p>}
     <a href="/hogwarts/operator#op-roster-heading">Open agent profiles</a>
-  </OfficeModal>;
+  </div>;
 }

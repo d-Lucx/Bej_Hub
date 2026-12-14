@@ -3,6 +3,7 @@ import { attentionKinds,attentionLabels,projectAttention } from './attention.ts'
 import { manilaDay,type SecretarySnapshot } from './contracts.ts';
 import type { ProjectState } from './project-contracts.ts';
 import { secretaryReviewLink } from './secretary-review.ts';
+import { consumeActionApproval, previewActionApproval, type ActionApprovalPreview } from './action-approval.ts';
 import { ledgerDigest } from './run-ledger-contracts.ts';
 import { enqueueDiscordOutbox, readDiscordOutbox, settleDiscordOutboxAttempt } from './discord-outbox.ts';
 import { containsUnsafeCredentialText } from './audit-export.ts';
@@ -12,9 +13,10 @@ type Identity={guildId:string|null;channelId:string|null;userId:string};
 type Reads={readProjects:()=>Promise<ProjectState>;readSnapshot:(date:string)=>Promise<SecretarySnapshot>;now?:()=>Date;remote?:boolean};
 export const hogwartsReadViews=['status','today','attention','review'] as const;
 // Titles are allowed context. Neutralize Discord formatting, mentions and links and bound each line.
-const title=(text:string)=>containsUnsafeCredentialText(text)||
+export const discordOfficeTitle=(text:string)=>containsUnsafeCredentialText(text)||
   /restricted[\s_-]+section|\btranscript\b|\baudio recording\b|[a-z]:[\\/]|\\\\|file:\/\/|\.obsidian|\.md\b|github_pat_|\b[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{20,}\b|-----BEGIN/i.test(text)
   ? 'Private task' : text.replace(/[\p{Cc}\p{Cf}]/gu,' ').replace(/https?:\/\/\S+/gi,'[link]').replace(/[@<>`*_~|\[\]\\]/g,'').replace(/\s+/g,' ').slice(0,90);
+const title=discordOfficeTitle;
 const reminderState=(value:string)=>['pending','sent','delivered','failed','cancelled','canceled','paused','skipped','suppressed','missed'].includes(value)?value:'unknown';
 
 /** Strictly read-only; owner/guild/channel checks happen before invoking any data dependency. */
@@ -71,6 +73,7 @@ export type ExtendedDiscordDeps = Reads & {
   reviewAdmission?: (direction: 'pause' | 'resume') => { expectedRevision: number; digest: string };
   onPause?: (input: { targetState: 'pause' | 'resume'; confirmationDigest: string }) => Promise<{ summary: string }>;
   outboxDirectory?: string;
+  approvalDirectory?: string;
 };
 
 async function runDiscordMutation(
@@ -123,6 +126,27 @@ export async function hogwartsExtendedCommand(
 
   const now = deps.now?.() ?? new Date();
   const day = manilaDay(now);
+  // Reconstruct the exact preview from the current five-minute window and resource versions.
+  const issuedAt = new Date(Math.floor(now.getTime() / 300_000) * 300_000);
+  const policyDigest = ledgerDigest({ version: 1, surface: 'discord_office', identity });
+  const canonical = (domain: string, action: string, resourceId: string, expectedRevision: number, payload: unknown) =>
+    deps.approvalDirectory === undefined ? undefined : previewActionApproval({
+      domain, action, actorSource: 'discord', resourceId, expectedRevision, policyDigest, payload,
+    }, () => issuedAt);
+  const spend = async (preview: ActionApprovalPreview | undefined, approvedDigest: string) => {
+    if (!preview) return true;
+    try {
+      const result = await consumeActionApproval({
+        preview, approvedDigest, actualRevision: preview.expectedRevision, actualPolicyDigest: policyDigest,
+        idempotencyKey: 'discord-' + approvedDigest,
+      }, { directory: deps.approvalDirectory, now: deps.now });
+      return !result.replayed;
+    } catch {
+      return false;
+    }
+  };
+  const refused = 'Approval expired, changed, or was already consumed. Generate a fresh preview.';
+
 
   if (input.action === 'inbox') {
     if (!deps.readInbox) return `Inbox summary unavailable.\n${runtime}`;
@@ -172,7 +196,9 @@ export async function hogwartsExtendedCommand(
     // Keep a bounded deterministic window and bind both resource versions to the exact selection.
     const version=deps.assignmentVersion?{...await deps.assignmentVersion(),expiresAt:(Math.floor(now.getTime()/300000)+1)*300000}:undefined;
     const previewBody = { action: 'assign' as const, taskId, assignee, day,...(version?{version}:{}) };
-    const digest = ledgerDigest(previewBody);
+    if (deps.approvalDirectory !== undefined && !version) return 'Assignment version is unavailable.';
+    const approval = canonical('agent_roster', 'reassign_agent_task', assignee, version?.rosterRevision ?? 0, previewBody);
+    const digest = approval?.digest ?? ledgerDigest(previewBody);
     if (!input.confirmationDigest) {
       return [
         `Preview assign (no mutation applied): task ${taskId} -> ${assignee}`,
@@ -184,6 +210,8 @@ export async function hogwartsExtendedCommand(
     }
     const { onAssign, outboxDirectory } = deps;
     if (!onAssign) return 'Assignment handler is not wired in this session.';
+    if (outboxDirectory && !input.idempotencyKey) return 'Assignment requires a durable Discord interaction ID.';
+    if (!(await spend(approval, digest))) return refused;
     const assign = () => onAssign({ taskId, assignee, confirmationDigest: digest, ...(version?{version}:{}) });
     if (outboxDirectory) {
       if (!input.idempotencyKey) return 'Assignment requires a durable Discord interaction ID.';
@@ -202,6 +230,25 @@ export async function hogwartsExtendedCommand(
   const { reviewAdmission, onPause, outboxDirectory } = deps;
   if (!reviewAdmission || !onPause) return 'Worker admission handler is not wired in this session.';
   const confirmationDigest = input.confirmationDigest;
+  if (deps.approvalDirectory !== undefined) {
+    let review: ReturnType<typeof reviewAdmission>;
+    try { review = reviewAdmission(targetState); }
+    catch { return refused; }
+    const approval = canonical('worker_admission', 'apply_admission', 'office-worker', review.expectedRevision,
+      { targetState, nativeDigest: review.digest });
+    if (!approval) return refused;
+    if (!confirmationDigest) {
+      return `Preview admission ${targetState} at revision ${review.expectedRevision} (no mutation applied).\nConfirm with confirmationDigest: ${approval.digest} · expires <t:${Date.parse(approval.expiresAt)/1000}:R>`;
+    }
+    if (outboxDirectory && !input.idempotencyKey) return 'Admission change requires a durable Discord interaction ID.';
+    if (confirmationDigest !== approval.digest || !(await spend(approval, confirmationDigest))) return refused;
+    const pause = () => onPause({ targetState, confirmationDigest: review.digest });
+    if (outboxDirectory && input.idempotencyKey) {
+      return runDiscordMutation({ idempotencyKey: input.idempotencyKey, action: targetState,
+        payload: { targetState, confirmationDigest } }, outboxDirectory, now, refused, pause);
+    }
+    return title((await pause()).summary);
+  }
   if (!confirmationDigest) {
     let review;
     try { review = reviewAdmission(targetState); }

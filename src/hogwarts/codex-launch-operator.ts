@@ -48,6 +48,10 @@ export async function privateLaunchOwnerAccess(request:Request,options:{director
  try{await privateOwner(request,options.directory??defaultOwnerDirectory(),()=>{const value=(options.now?.()??new Date()).getTime();if(!Number.isFinite(value))throw refused();return value;},false);return true;}catch{return false;}
 }
 
+export async function privateLaunchOwnerIdentity(request:Request,directory:string,now:()=>Date,mutation:boolean){
+ return (await privateOwner(request,directory,()=>now().getTime(),mutation)).identity;
+}
+
 /** Controller-owned context only: no execution method, routes, probe recording or store creation.
  * Previews are private and short-lived. Restart discards them; create a fresh authenticated preview
  * from the persistent journal to review/revoke an existing registration after recovery.

@@ -2,10 +2,14 @@ import {homedir} from 'node:os';
 import {isAbsolute,join,resolve} from 'node:path';
 import {reviewIndependentQa} from '../src/hogwarts/independent-qa-review.ts';
 import {approveIndependentQaRetry,approveIndependentQaScope,readIndependentQaResult,reviewIndependentQaRetry,reviewIndependentQaScope,stageApprovedIndependentQaScope} from '../src/hogwarts/independent-qa-scope.ts';
-import {approveIndependentQaLaunch,previewQaProbe,probeIndependentQa,reviewIndependentQaLaunch,startIndependentQa} from '../src/hogwarts/independent-qa-launch.ts';
+import {approveIndependentQaLaunch,previewQaProbe,probeIndependentQa,reviewIndependentQaApprovedRun,reviewIndependentQaLaunch,runApprovedIndependentQa,startIndependentQa} from '../src/hogwarts/independent-qa-launch.ts';
 
-const [mode,runId,changeDigest,...args]=process.argv.slice(2);
-const lengths:Record<string,number>={preview:0,scope:0,'approve-scope':1,'retry-review':0,'approve-retry':1,result:1,stage:0,prepare:1,probe:2,'launch-review':1,'approve-launch':2,start:3};
+const [mode,runId,changeDigest,...argumentsList]=process.argv.slice(2);
+const probeFlags=argumentsList.filter(arg=>arg==='--with-probe');
+const withProbe=probeFlags.length===1;
+const args=argumentsList.filter(arg=>arg!=='--with-probe');
+const lengths:Record<string,number>={preview:0,scope:0,'approve-scope':1,'retry-review':0,'approve-retry':1,result:1,stage:0,prepare:1,probe:2,'launch-review':1,'approve-launch':2,start:3,'run-approved-review':1,'run-approved':2};
+if(probeFlags.length>1||(withProbe&&!['run-approved-review','run-approved'].includes(mode)))throw Error('Use --with-probe with an approved run review or dispatch.');
 if(!Object.hasOwn(lengths,mode)||!runId||!changeDigest||args.length!==lengths[mode])throw Error('Use a QA mode with <completed-development-run-id> <exact-change-digest> and its exact reviewed parameters.');
 const requireDigest=(value:string)=>{
  if(!/^[a-f0-9]{64}$/.test(value))throw Error('The exact owner-reviewed digest is required.');
@@ -38,6 +42,7 @@ else if(mode==='approve-scope'){
  const launch={executable,authFile:join(process.env.CODEX_HOME||join(homedir(),'.codex'),'auth.json')};
  if(mode==='prepare')result=await previewQaProbe(input,launch);
  else if(mode==='probe')result=await probeIndependentQa(input,launch,requireDigest(digest));
+ else if(mode==='run-approved-review')result=await reviewIndependentQaApprovedRun(input,launch,withProbe);
  else if(mode==='launch-review')result=await reviewIndependentQaLaunch(input,launch);
  else if(mode==='approve-launch'){
   terminal();
@@ -46,7 +51,9 @@ else if(mode==='approve-scope'){
   terminal();
   const cancel=new AbortController(),stop=()=>cancel.abort();
   process.on('SIGINT',stop);
-  try{result=await startIndependentQa(input,launch,{candidateDigest:requireDigest(digest),registrationId,signal:cancel.signal});}
+  try{result=mode==='run-approved'
+   ?await runApprovedIndependentQa(input,launch,{reviewedDigest:requireDigest(digest),withProbe,signal:cancel.signal})
+   :await startIndependentQa(input,launch,{candidateDigest:requireDigest(digest),registrationId,signal:cancel.signal});}
   finally{process.off('SIGINT',stop);}
  }
 }

@@ -5,7 +5,7 @@ import {reviewCodexLaunch} from './codex-launch.ts';
 import {runCodexLaunchProbe} from './codex-launch-producer.ts';
 import {openCodexLaunchRegistry} from './codex-launch-registry.ts';
 import {createCodexQaRuntime} from './codex-research-runtime.ts';
-import {attentionCheckBundles,buildScopedLaunchApproval} from './development-launch-operator.ts';
+import {attentionCheckBundles,buildScopedLaunchApproval,executeApprovedScopedRun,reviewApprovedScopedRun} from './development-launch-operator.ts';
 import {focusedCheckLauncherDigest} from './development-checks.ts';
 import {runRegisteredAttentionCheck} from './development-check-runner.ts';
 import {configuredExecutionVaultRoots} from './execution-binding.ts';
@@ -105,7 +105,20 @@ export async function approveIndependentQaLaunch(selection:Selection,options:Opt
  return {candidateDigest:c.digest,registrationId:command.registrationId,expiresAt:command.expiresAt,credentialsCopied:false,modelStarted:false};
 }
 
-export async function startIndependentQa(selection:Selection,options:Options,selected:{candidateDigest:string;registrationId:string;signal:AbortSignal}){
+export async function reviewIndependentQaApprovedRun(selection:Selection,options:Options,withProbe:boolean){
+ const current=await candidate(selection,options);
+ return reviewApprovedScopedRun({...current,checkBinding:undefined},{withProbe,checkId:current.development.check.checkId});
+}
+
+export async function runApprovedIndependentQa(selection:Selection,options:Options,decision:{reviewedDigest:string;withProbe:boolean;signal:AbortSignal}){
+ const inspect=async()=>({...await candidate(selection,options),checkBinding:undefined});
+ const checkId=(await inspect()).development.check.checkId;
+ return executeApprovedScopedRun({...decision,checkId,candidate:inspect,
+  probe:digest=>probeIndependentQa(selection,options,digest),
+  start:binding=>startIndependentQa(selection,options,{...binding,signal:decision.signal,cleanupStagedLogin:true})});
+}
+
+export async function startIndependentQa(selection:Selection,options:Options,selected:{candidateDigest:string;registrationId:string;signal:AbortSignal;cleanupStagedLogin?:boolean}){
  const c=await candidate(selection,options);
  const {run,development,context}=c;
  const registry=await openCodexLaunchRegistry({directory:c.registrationDirectory});
@@ -146,5 +159,5 @@ export async function startIndependentQa(selection:Selection,options:Options,sel
   }}
  });
  if((await candidate(selection,options)).digest!==c.digest)throw refused();
- return runtime.execute({signal:selected.signal,pickup:'manual'});
+ return runtime.execute({signal:selected.signal,pickup:'manual',cleanupStagedLogin:selected.cleanupStagedLogin});
 }

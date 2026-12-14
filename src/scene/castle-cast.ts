@@ -190,6 +190,14 @@ export const ROOM_DEFINITIONS: RoomDefinition[] = [
 ];
 
 /** Static visual cast. Linked work and agent status come from Hub projections. */
+export function castleNameplate(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  const surname = parts.at(-1) ?? '';
+  if (surname !== 'Weasley' || parts.length < 2) return surname;
+  const first = parts[0];
+  return `${first === 'Ginny' ? 'Gi' : first[0]}. Weasley`;
+}
+
 export const castleCast: readonly AgentProfile[] = [
   { id: 'dumbledore', name: 'Albus Dumbledore', officeRole: 'Headmaster · Overall Coordinator', homeRoom: 'great_hall', workRoom: 'headmaster_office', visualState: 'idle' },
   { id: 'mcgonagall', name: 'Minerva McGonagall', officeRole: 'Deputy Head · Bej Secretary Persona', homeRoom: 'great_hall', workRoom: 'great_hall', visualState: 'idle' },

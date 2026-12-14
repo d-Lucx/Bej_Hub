@@ -5,8 +5,9 @@ import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {protectWindowsLaunchDirectory} from '../src/hogwarts/windows-launch-privacy.ts';
 import {prepareResearchCandidateStorage,reviewResearchCandidate,CANDIDATE_CONTROLLER_FILES,DEVELOPMENT_CONTROLLER_FILES,QA_CONTROLLER_FILES,researchCandidateMarkdown,storeResearchCandidate,probeApprovedResearchCandidate} from '../src/hogwarts/research-candidate.ts';
-import {PILOT_FILES,researchTaskScope,WORKER_INSPECTION_FILES,WORKER_INSPECTION_TASK_KEY,WORKER_BINDING_TASK_KEY,QUEUE_INTENT_TASK_KEY,EMERGENCY_STOP_LIVE_TASK_KEY,STALE_INPUT_RESEARCH_TASK_KEY,LIVE_LESSON_RETRIEVAL_TASK_KEY,type ResearchPurpose} from '../src/hogwarts/pilot-review.ts';
+import {PILOT_FILES,researchTaskScope,supportsDifferentialResearch,WORKER_INSPECTION_FILES,WORKER_INSPECTION_TASK_KEY,WORKER_BINDING_TASK_KEY,QUEUE_INTENT_TASK_KEY,EMERGENCY_STOP_LIVE_TASK_KEY,EMERGENCY_STOP_LIVE_DEDICATED_TASK_KEY,EMERGENCY_STOP_LIVE_MULTIPASS_TASK_KEY,EMERGENCY_STOP_LIVE_OWNER_CONSOLE_TASK_KEY,EMERGENCY_STOP_LIVE_OWNER_CONSOLE_RETRY_TASK_KEY,STALE_INPUT_RESEARCH_TASK_KEY,LIVE_LESSON_RETRIEVAL_TASK_KEY,RECONNECT_REPLAY_TASK_KEY,type ResearchPurpose} from '../src/hogwarts/pilot-review.ts';
 import {extractRunLesson} from '../src/hogwarts/vault-run-memory.ts';
+import {seedAgentRoster} from '../src/hogwarts/agent-manifests.ts';
 import {referenceBudgetControl} from '../src/hogwarts/execution-policy.ts';
 import {changeProjects,previewProjectExecution} from '../src/hogwarts/projects.ts';
 import {taskInputContext} from '../src/hogwarts/execution-binding.ts';
@@ -43,16 +44,78 @@ async function fixture(fn:(f:any)=>Promise<void>,purpose?:ResearchPurpose){const
  const now=()=>new Date('2026-11-18T09:00:00Z'),projects=join(repository,'data','hogwarts-projects'),execution=join(repository,'data','hogwarts-execution'),projectOptions={directory:projects,now,vaultRoots:async()=>[vault]};
  let {state}=await changeProjects({action:'create_project',name:'Candidate project',repository,expectedRevision:0,idempotencyKey:'candidate-project-001'},projectOptions);
  const projectId=state.projects[0].id,{task,files:selectedFiles}=researchTaskScope(projectId,purpose);
- for(const path of new Set([...selectedFiles,...CANDIDATE_CONTROLLER_FILES])){await mkdir(dirname(join(repository,path)),{recursive:true});await writeFile(join(repository,path),'// selected fixture\n');}
- const taskKeys={ 'worker-binding':WORKER_BINDING_TASK_KEY,'worker-inspection':WORKER_INSPECTION_TASK_KEY,'queue-intent':QUEUE_INTENT_TASK_KEY,'emergency-stop-live':EMERGENCY_STOP_LIVE_TASK_KEY,'stale-input-approval-regression':STALE_INPUT_RESEARCH_TASK_KEY,'live-lesson-retrieval':LIVE_LESSON_RETRIEVAL_TASK_KEY };
+ for(const path of new Set([...selectedFiles,...CANDIDATE_CONTROLLER_FILES])){
+  await mkdir(dirname(join(repository,path)),{recursive:true});
+  const bytes=purpose==='reconnect-replay-regression'&&selectedFiles.includes(path)?await readFile(join(process.cwd(),path)):'// selected fixture\n';
+  await writeFile(join(repository,path),bytes);
+ }
+ const taskKeys={ 'worker-binding':WORKER_BINDING_TASK_KEY,'worker-inspection':WORKER_INSPECTION_TASK_KEY,'queue-intent':QUEUE_INTENT_TASK_KEY,'emergency-stop-live':EMERGENCY_STOP_LIVE_TASK_KEY,'emergency-stop-live-dedicated':EMERGENCY_STOP_LIVE_DEDICATED_TASK_KEY,'emergency-stop-live-multipass':EMERGENCY_STOP_LIVE_MULTIPASS_TASK_KEY,'emergency-stop-live-owner-console':EMERGENCY_STOP_LIVE_OWNER_CONSOLE_TASK_KEY,'emergency-stop-live-owner-console-retry':EMERGENCY_STOP_LIVE_OWNER_CONSOLE_RETRY_TASK_KEY,'stale-input-approval-regression':STALE_INPUT_RESEARCH_TASK_KEY,'live-lesson-retrieval':LIVE_LESSON_RETRIEVAL_TASK_KEY,'reconnect-replay-regression':RECONNECT_REPLAY_TASK_KEY };
  const idempotencyKey=purpose?taskKeys[purpose]:'pilot-research-'+projectId;
  ({state}=await changeProjects({action:'create_task',projectId,title:task.title,brief:task.brief,acceptance:task.acceptance,expectedRevision:1,idempotencyKey},projectOptions));
  const policy={model:'pinned-model',allowedPaths:[...selectedFiles],tools:['read_files'] as ['read_files'],maxMinutes:30,tokenBudget:100000,maxCostUsd:0,budgetControl:referenceBudgetControl()};
  const manifest=await previewProjectExecution({action:'preview_execution',projectId,taskId:task.id,policy,expectedRevision:2,idempotencyKey:'candidate-preview-001'},projectOptions);
  ({state}=await changeProjects({action:'approve_bound_execution',projectId,taskId:task.id,policy,inputManifestDigest:manifest.digest,expectedRevision:2,idempotencyKey:'candidate-approval-001'},projectOptions));
  applyExecutionMigration({directory:execution,reviewedDigest:previewExecutionMigration(execution).digest});await sealExecutionWorkspace(taskInputContext(state,projectId,task.id,policy,[vault]),manifest,{directory:join(execution,'workspaces')});
- const options={repository,ownerDirectory:owner,executable,authFile,vaultRoots:[vault],now};const storage=await prepareResearchCandidateStorage(owner);await fn({options,storage,projects,execution,state,projectOptions,taskId:task.id,projectId,authFile});
+ const options={repository,ownerDirectory:owner,executable,authFile,vaultRoots:[vault],now};const storage=await prepareResearchCandidateStorage(owner);await fn({options,storage,projects,execution,state,projectOptions,taskId:task.id,projectId,authFile,manifest,vault});
  }finally{await rm(base,{recursive:true,force:true});}}
+windowsTest('dedicated emergency-stop candidate uses the fresh fixed task and preserves legacy selection',()=>fixture(async f=>{
+ const purpose='emergency-stop-live-dedicated';
+ const legacy=researchTaskScope(f.projectId,'emergency-stop-live');
+ const dedicated=researchTaskScope(f.projectId,purpose);
+ assert.equal(legacy.task.id,'625f7fee333523ff6a098d8a');
+ assert.equal(dedicated.task.id,'16259d4ac304dfb8e6020e8d');
+ assert.deepEqual(dedicated.files,legacy.files);
+ assert.equal(supportsDifferentialResearch(purpose),true);
+ const candidate=await reviewResearchCandidate({...f.options,purpose,windowsLoopbackComparison:true});
+ assert.equal(candidate.run.taskId,dedicated.task.id);
+ assert.equal(candidate.run.inputManifestRef,'manifest:'+f.manifest.digest);
+ assert.equal(candidate.windowsLoopbackComparison,true);
+ await assert.rejects(reviewResearchCandidate({...f.options,purpose:'emergency-stop-live'}),/candidate refused/i);
+},'emergency-stop-live-dedicated'));
+
+windowsTest('multipass emergency-stop candidate binds the reviewed brief and keeps both prior task IDs',()=>fixture(async f=>{
+ const purpose='emergency-stop-live-multipass';
+ const scope=researchTaskScope(f.projectId,purpose);
+ assert.equal(scope.task.id,'2cfd27c12e97d1c604ff02d6');
+ assert.equal(researchTaskScope(f.projectId,'emergency-stop-live').task.id,'625f7fee333523ff6a098d8a');
+ assert.equal(researchTaskScope(f.projectId,'emergency-stop-live-dedicated').task.id,'16259d4ac304dfb8e6020e8d');
+ assert.equal(supportsDifferentialResearch(purpose),true);
+ const candidate=await reviewResearchCandidate({...f.options,purpose,windowsLoopbackComparison:true});
+ assert.equal(candidate.run.taskId,scope.task.id);
+ assert.equal(candidate.run.inputManifestRef,'manifest:'+f.manifest.digest);
+ assert.equal(candidate.windowsLoopbackComparison,true);
+ assert.match(candidate.launch.brief,/separate verification read of each file/);
+},'emergency-stop-live-multipass'));
+
+windowsTest('owner-console emergency-stop candidate selects its own task and preserves all earlier purpose mappings',()=>fixture(async f=>{
+ const purpose='emergency-stop-live-owner-console';
+ const scope=researchTaskScope(f.projectId,purpose);
+ assert.equal(scope.task.id,'8fbe85f67809f0daac9fdf9c');
+ assert.equal(researchTaskScope(f.projectId,'emergency-stop-live').task.id,'625f7fee333523ff6a098d8a');
+ assert.equal(researchTaskScope(f.projectId,'emergency-stop-live-dedicated').task.id,'16259d4ac304dfb8e6020e8d');
+ assert.equal(researchTaskScope(f.projectId,'emergency-stop-live-multipass').task.id,'2cfd27c12e97d1c604ff02d6');
+ assert.equal(supportsDifferentialResearch(purpose),true);
+ const candidate=await reviewResearchCandidate({...f.options,purpose,windowsLoopbackComparison:true});
+ assert.equal(candidate.run.taskId,scope.task.id);
+ assert.equal(candidate.run.inputManifestRef,'manifest:'+f.manifest.digest);
+ assert.equal(candidate.windowsLoopbackComparison,true);
+ assert.match(candidate.launch.brief,/separate verification read of each file/);
+},'emergency-stop-live-owner-console'));
+
+windowsTest('owner-console retry emergency-stop candidate binds the fresh task and preserves earlier lookup',()=>fixture(async f=>{
+ const purpose='emergency-stop-live-owner-console-retry';
+ const scope=researchTaskScope(f.projectId,purpose);
+ const earlier=researchTaskScope(f.projectId,'emergency-stop-live-owner-console');
+ assert.equal(scope.task.id,'5f0cb601f8b26600fd0db135');
+ assert.equal(earlier.task.id,'8fbe85f67809f0daac9fdf9c');
+ assert.deepEqual(scope.files,earlier.files);
+ const candidate=await reviewResearchCandidate({...f.options,purpose,windowsLoopbackComparison:true});
+ assert.equal(candidate.run.taskId,scope.task.id);
+ assert.equal(candidate.run.inputManifestRef,'manifest:'+f.manifest.digest);
+ assert.equal(candidate.windowsLoopbackComparison,true);
+ assert.match(candidate.launch.brief,/separate verification read of each file/);
+},'emergency-stop-live-owner-console-retry'));
+
 const staleInputFiles=['src/hogwarts/execution-binding.ts','src/hogwarts/research-candidate.ts','tests/hogwarts-research-candidate.test.ts'];
 test('stale-input Research has a distinct task and a fixed lesson-oriented source scope',()=>{
  const {task,files}=researchTaskScope('1'.repeat(24),'stale-input-approval-regression');
@@ -85,6 +148,45 @@ windowsTest('live lesson retrieval candidate reviews the three-file seal with di
  assert.equal(candidate.windowsLoopbackComparison,true);
  assert.deepEqual(await readdir(f.storage.launches),[]);
 },'live-lesson-retrieval'));
+const reconnectPurpose='reconnect-replay-regression';
+const reconnectFiles=['src/hogwarts/action-approval.ts','src/hogwarts/quiet-hours.ts','src/hogwarts/remote-heartbeat.ts'];
+test('reconnect replay Research binds the reviewed task, exact paths and observation target',()=>{
+ const {task,files,lessonTarget}=researchTaskScope('d16fc994a91f31684a2d9818',reconnectPurpose);
+ assert.equal(task.id,'507b5b81e3244b70793b4d3c');
+ assert.equal(task.title,'Regression oracle for heartbeat replay and reconnect delivery');
+ assert.deepEqual([...files].sort(),reconnectFiles);
+ assert.equal(lessonTarget,'regression-check');
+ assert.equal(extractRunLesson(task.brief),lessonTarget);
+ assert.equal(supportsDifferentialResearch(reconnectPurpose),true);
+ assert.equal(supportsDifferentialResearch('worker-inspection'),false);
+ assert.equal(supportsDifferentialResearch('unknown'),false);
+});
+windowsTest('reconnect replay candidate verifies the exact approved source bytes and scoped memory',()=>fixture(async f=>{
+ const options={...f.options,purpose:reconnectPurpose,windowsLoopbackComparison:true as const};
+ const roster=await seedAgentRoster({directory:join(f.options.repository,'data','hogwarts-agents')});
+ const vaultFixture={root:f.vault,loadRoster:async()=>roster};
+ const candidate=await reviewResearchCandidate(options,vaultFixture);
+ assert.equal(candidate.run.taskId,f.taskId);
+ assert.equal(candidate.run.inputManifestRef,'manifest:'+f.manifest.digest);
+ assert.deepEqual(candidate.parentApproval.inputManifest?.files.map(file=>file.path),reconnectFiles);
+ for(const file of candidate.parentApproval.inputManifest!.files){
+  const original=await readFile(join(process.cwd(),file.path));
+  assert.equal(file.digest,createHash('sha256').update(original).digest('hex'));
+  assert.equal(file.bytes,original.length);
+ }
+ assert.equal(candidate.lessonTarget,'regression-check');
+ assert.equal(candidate.launch.vaultMemory?.contextCount,0);
+ assert.equal(candidate.windowsLoopbackComparison,true);
+ assert.match(researchCandidateMarkdown(candidate),/Lesson target: `regression-check`/);
+ assert.deepEqual(await readdir(f.storage.launches),[]);
+ const source=join(f.options.repository,reconnectFiles[0]);
+ const approvedBytes=await readFile(source);
+ await writeFile(source,'// different source bytes\n');
+ await assert.rejects(reviewResearchCandidate(options,vaultFixture),/approved execution inputs changed/i);
+ await writeFile(source,approvedBytes);
+ await changeProjects({action:'revoke_execution',projectId:f.projectId,taskId:f.taskId,expectedRevision:f.state.revision,idempotencyKey:'candidate-reconnect-revoked'},f.projectOptions);
+ await assert.rejects(reviewResearchCandidate(options,vaultFixture),/candidate refused/i);
+},reconnectPurpose));
 windowsTest('worker inspection selects its own approved task and two sealed files',()=>fixture(async f=>{
  await assert.rejects(reviewResearchCandidate(f.options),/candidate refused/i);
  const candidate=await reviewResearchCandidate({...f.options,purpose:'worker-inspection'});

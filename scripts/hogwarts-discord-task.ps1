@@ -1,11 +1,25 @@
-param([ValidateSet('Preview','Install','Start')][string]$Action = 'Preview')
+param([ValidateSet('Preview','Install','UpdateAction','Start')][string]$Action = 'Preview')
 $ErrorActionPreference = 'Stop'
-$taskName = 'BejHub-HogwartsReadonly'
-$taskRepository = Split-Path -Parent $PSScriptRoot
-$taskScript = Join-Path $PSScriptRoot 'hogwarts-discord-service.ps1'
-$taskPowerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+. (Join-Path $PSScriptRoot 'hogwarts-discord-task-common.ps1')
+$taskName = $readerTaskName
+$taskRepository = $readerRepository
 $taskOwnerSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-$taskArguments = '-NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $taskScript + '"'
+if ($Action -eq 'Start') {
+  $result = Start-HogwartsReader
+  $mode = if ($result -eq 'Hogwarts Discord reader task start requested.') { 'start-requested' } else { 'already-active' }
+  [pscustomobject]@{ mode=$mode; task=$taskName; startsModels=$false; startsSecretary=$false } | ConvertTo-Json -Compress
+  exit 0
+}
+if ($Action -eq 'UpdateAction') {
+  $task = Get-HogwartsReaderTask -AllowLegacy
+  if ($task.Actions[0].Execute -ne $readerHost) {
+    $hiddenAction = New-ScheduledTaskAction -Execute $readerHost -Argument $readerArguments -WorkingDirectory $readerRepository
+    Set-ScheduledTask -TaskName $readerTaskName -TaskPath '\' -Action $hiddenAction | Out-Null
+    Get-HogwartsReaderTask | Out-Null
+  }
+  Write-Output 'Hidden reader action verified. No task start or stop requested.'
+  exit 0
+}
 $taskDiagnostics = Join-Path $taskRepository 'data\diagnostics'
 [void][IO.Directory]::CreateDirectory($taskDiagnostics)
 $taskXmlPath = Join-Path $taskDiagnostics 'hogwarts-discord-task.xml'
@@ -17,7 +31,7 @@ $taskXml = @"
   <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>$(Encode-TaskXml $taskOwnerSid)</UserId></LogonTrigger></Triggers>
   <Principals><Principal id="Owner"><UserId>$(Encode-TaskXml $taskOwnerSid)</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
   <Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><AllowHardTerminate>true</AllowHardTerminate><StartWhenAvailable>true</StartWhenAvailable><RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable><Enabled>true</Enabled><Hidden>true</Hidden><ExecutionTimeLimit>PT0S</ExecutionTimeLimit><RestartOnFailure><Interval>PT1M</Interval><Count>3</Count></RestartOnFailure></Settings>
-  <Actions Context="Owner"><Exec><Command>$(Encode-TaskXml $taskPowerShell)</Command><Arguments>$(Encode-TaskXml $taskArguments)</Arguments><WorkingDirectory>$(Encode-TaskXml $taskRepository)</WorkingDirectory></Exec></Actions>
+  <Actions Context="Owner"><Exec><Command>$(Encode-TaskXml $readerHost)</Command><Arguments>$(Encode-TaskXml $readerArguments)</Arguments><WorkingDirectory>$(Encode-TaskXml $taskRepository)</WorkingDirectory></Exec></Actions>
 </Task>
 "@
 [IO.File]::WriteAllText($taskXmlPath,$taskXml,[Text.Encoding]::Unicode)
@@ -32,9 +46,3 @@ if ($Action -eq 'Install') {
   [pscustomobject]@{ mode='installed'; task=$taskName; started=$false; storedPassword=$false; startsModels=$false; startsSecretary=$false } | ConvertTo-Json -Compress
   exit 0
 }
-if (-not $taskExisting) { throw 'The reviewed reader task is not installed.' }
-$taskPrincipal = $taskExisting.Principal.UserId
-if ($taskPrincipal -notmatch '^S-\d-') { $taskPrincipal = ([Security.Principal.NTAccount]$taskPrincipal).Translate([Security.Principal.SecurityIdentifier]).Value }
-if ($taskPrincipal -ne $taskOwnerSid -or $taskExisting.Principal.RunLevel -ne 'Limited' -or $taskExisting.Principal.LogonType -ne 'Interactive' -or $taskExisting.Actions.Count -ne 1 -or $taskExisting.Actions[0].Execute -ne $taskPowerShell -or $taskExisting.Actions[0].Arguments -ne $taskArguments -or $taskExisting.Actions[0].WorkingDirectory -ne $taskRepository) { throw 'Installed task identity/action changed; start refused.' }
-Start-ScheduledTask -TaskName $taskName -TaskPath '\'
-[pscustomobject]@{ mode='start-requested'; task=$taskName; startsModels=$false; startsSecretary=$false } | ConvertTo-Json -Compress

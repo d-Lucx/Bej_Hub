@@ -1,4 +1,5 @@
 import { matchesConfiguredCodexReadiness, readLatestCodexReadiness, type OperatorCodexReadiness } from './codex-readiness-evidence.ts';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { hostedOffice } from './connection.ts';
@@ -64,6 +65,7 @@ import {
   type DiscordOutboxState,
 } from './discord-outbox.ts';
 import { runHogwartsSecurityAudit, type HogwartsSecurityAudit } from './security-audit.ts';
+import { consumeActionApproval, previewActionApproval, type ActionApprovalPreview } from './action-approval.ts';
 
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const entityId = z.string().regex(/^[a-f0-9]{24}$/);
@@ -122,7 +124,7 @@ export interface OperatorRunHistoryItem {
   hasArtifact: boolean;
   hasTermination: boolean;
   reportedTokens: number | null;
-  failureKind?: 'context_exhausted' | 'rate_limited' | 'truncated';
+  failureKind?: 'context_exhausted' | 'rate_limited' | 'truncated' | 'declined_by_owner' | 'incomplete_run';
   partialEvidenceSaved?: boolean;
   vaultMemory?: RunVaultAuditRecord;
 }
@@ -322,6 +324,19 @@ const commandSchema = z.discriminatedUnion('action', [
     .strict(),
 ]);
 
+type OperatorCommand = z.infer<typeof commandSchema>;
+const approvalRequest = z.object({
+  action: z.literal('preview_action_approval'), command: commandSchema,
+}).strict();
+const approvalFields = z.object({
+  actionApprovalId: z.string().max(2048).regex(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/),
+  approvalDigest: hash,
+});
+const requestAction = z.object({ action: z.string() });
+const commandEnvelope = z.looseObject({
+  action: z.string(), ...approvalFields.partial().shape,
+});
+
 type OperatorStopReview = OperatorSnapshot['stopReview'];
 
 export interface OperatorDeps {
@@ -335,6 +350,7 @@ export interface OperatorDeps {
   readStopReview?: () => Promise<OperatorStopReview>;
   readStopStatusText?: () => Promise<string | null>;
   readRecovery?: () => Promise<string>;
+  approvalNow?: () => Date;
 }
 
 /** Shared authenticated snapshot reader for both `/hogwarts/operator` SSR and `/api/hogwarts/operator` GET. */
@@ -485,6 +501,11 @@ export function createOperatorHandlers(deps: OperatorDeps = {}) {
   const projectsDir = () => deps.directory ?? projectDirectory();
   const ledgerDir = () => deps.ledgerDirectory ?? runLedgerDirectory();
   const agentsDir = () => deps.agentsDirectory ?? agentsDirectory();
+  const approvalKey = randomBytes(32);
+  const signApproval = (request: Request, claims: string) => createHmac('sha256', approvalKey)
+    .update(claims).update('\0')
+    .update(request.headers.get('cookie')?.match(/(?:^|;\s*)bej_hogwarts=([^;]*)/)?.[1] ?? '')
+    .digest();
 
   const access = async (request: Request, mutation: boolean) => {
     if (!(deps.localMode?.() ?? !hostedOffice()) || !trustedLocal(request, mutation)) {
@@ -504,6 +525,53 @@ export function createOperatorHandlers(deps: OperatorDeps = {}) {
       return { version: 1, ledgerRevision: 0, blocker: 'unavailable', target: null, digest: null };
     }
   };
+
+  async function approvalBinding(command: OperatorCommand) {
+    const dir = projectsDir();
+    const aDir = agentsDir();
+    switch (command.action) {
+      case 'apply_admission': {
+        const review = reviewWorkerAdmission(command.direction, dir);
+        if (review.digest !== command.approvedDigest) throw Error('Review the current admission transition.');
+        return { domain: 'worker_admission', resourceId: 'office-worker', revision: review.expectedRevision };
+      }
+      case 'request_emergency_stop': {
+        const review = await readStopReview();
+        if (review.digest !== command.digest || review.target?.runId !== command.runId ||
+            review.target.fence !== command.fence) throw Error('Review the current emergency stop target.');
+        return { domain: 'worker_stop', resourceId: `${command.runId}:${command.fence}`, revision: review.ledgerRevision };
+      }
+      case 'seed_roster':
+        return { domain: 'agent_roster', resourceId: 'roster', revision: (await readAgentRoster(aDir)).revision };
+      case 'change_agent_status':
+      case 'reassign_agent_task':
+        return { domain: 'agent_roster', resourceId: command.agentId, revision: (await readAgentRoster(aDir)).revision };
+      case 'create_temporary_team':
+      case 'archive_temporary_team':
+      case 'cleanup_expired_teams': {
+        const state = await readTemporaryTeams(aDir);
+        return { domain: 'temporary_teams', resourceId: 'teamId' in command ? command.teamId : 'expired-teams',
+          revision: state.revision, cleanupTeamIds: command.action === 'cleanup_expired_teams'
+            ? state.teams.filter(team => team.status !== 'active').map(team => team.teamId) : undefined };
+      }
+      case 'apply_qa_ack': {
+        const options = { directory: dir, ledgerDirectory: ledgerDir() };
+        const review = await reviewQaInboxAcknowledgment(command.eventId, options);
+        if (review.digest !== command.approvedDigest) throw Error('Review the current QA receipt.');
+        return { domain: 'qa_inbox', resourceId: command.eventId, revision: (await readRunLedger({ directory: ledgerDir() })).revision };
+      }
+      case 'reconcile_discord_outbox': {
+        const outbox = await readDiscordOutbox(gatewayOutboxDirectory(deps.discordGatewayDirectory));
+        const entry = outbox.entries.find(candidate => candidate.idempotencyKey === command.idempotencyKey);
+        if (!entry || entry.status !== 'unknown_delivery' || ledgerDigest(entry) !== command.receiptDigest) {
+          throw Error('Review the current Discord outbox receipt.');
+        }
+        return { domain: 'discord_outbox', resourceId: command.idempotencyKey, revision: outbox.revision };
+      }
+      default:
+        return null;
+    }
+  }
 
   return {
     async GET(request: Request) {
@@ -533,9 +601,21 @@ export function createOperatorHandlers(deps: OperatorDeps = {}) {
         if (new URL(request.url).search) {
           return response({ error: 'Confirm operator actions without query overrides.' }, 400);
         }
-        let parsed: z.infer<typeof commandSchema>;
+        let parsed: OperatorCommand;
+        let previewOnly: boolean;
+        let approval: z.infer<typeof approvalFields> | undefined;
         try {
-          parsed = commandSchema.parse(await boundedBody(request));
+          const raw: unknown = await boundedBody(request);
+          previewOnly = requestAction.parse(raw).action === 'preview_action_approval';
+          if (previewOnly) {
+            parsed = approvalRequest.parse(raw).command;
+          } else {
+            const { actionApprovalId, approvalDigest, ...command } = commandEnvelope.parse(raw);
+            if (actionApprovalId !== undefined || approvalDigest !== undefined) {
+              approval = approvalFields.parse({ actionApprovalId, approvalDigest });
+            }
+            parsed = commandSchema.parse(command);
+          }
           action = parsed.action;
         } catch {
           return response({ error: 'Provide a valid operator action payload.' }, 400);
@@ -544,6 +624,51 @@ export function createOperatorHandlers(deps: OperatorDeps = {}) {
         const dir = projectsDir();
         const lDir = ledgerDir();
         const aDir = agentsDir();
+        let approvedRevision: number | undefined;
+        let cleanupTeamIds: string[] | undefined;
+
+        if (previewOnly || approval) {
+          let approved: ActionApprovalPreview | undefined;
+          if (approval) {
+            const [claims, signature] = approval.actionApprovalId.split('.');
+            const given = Buffer.from(signature, 'base64url');
+            const expected = signApproval(request, claims);
+            if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
+              return response({ error: 'This approval does not belong to the current owner session.' }, 403);
+            }
+            approved = JSON.parse(Buffer.from(claims, 'base64url').toString('utf8')) as ActionApprovalPreview;
+          }
+          const binding = await approvalBinding(parsed);
+          if (!binding) return response({ error: 'This Operator action does not mutate state.' }, 400);
+          const policyDigest = ledgerDigest({ version: 1, surface: 'local_owner_operator',
+            preserveNativeGuards: true, cleanupTeamIds: binding.cleanupTeamIds ?? null });
+          if ('expectedRevision' in parsed && parsed.expectedRevision !== binding.revision) {
+            throw Error('Operator resource revision changed. Review the current state.');
+          }
+          if (previewOnly) {
+            const preview = previewActionApproval({
+              domain: binding.domain, action: parsed.action, actorSource: 'hub',
+              resourceId: binding.resourceId, expectedRevision: binding.revision, policyDigest, payload: parsed,
+            }, deps.approvalNow);
+            const claims = Buffer.from(JSON.stringify(preview)).toString('base64url');
+            return response({ preview, actionApprovalId: claims + '.' + signApproval(request, claims).toString('base64url'),
+              approvalDigest: preview.digest, cleanupTeamIds: binding.cleanupTeamIds, writes: 0 });
+          }
+          if (!approved || !approval || approved.actorSource !== 'hub' || approved.domain !== binding.domain ||
+              approved.action !== parsed.action || approved.resourceId !== binding.resourceId ||
+              approved.payloadDigest !== ledgerDigest(parsed)) {
+            throw Error('Operator action does not match the reviewed resource or payload.');
+          }
+          if (!(await authorize(request))) return response({ error: 'Owner session changed. Reconnect before applying.' }, 401);
+          const result = await consumeActionApproval({
+            preview: approved, approvedDigest: approval.approvalDigest, actualRevision: binding.revision,
+            actualPolicyDigest: policyDigest, idempotencyKey: 'operator-' + approved.digest,
+          }, { directory: dir, now: deps.approvalNow });
+          if (result.replayed) throw Error('Operator action approval has already been consumed.');
+          approvedRevision = binding.revision;
+          cleanupTeamIds = binding.cleanupTeamIds;
+          if (!(await authorize(request))) return response({ error: 'Owner session changed. Reconnect and review again.' }, 401);
+        }
 
         switch (parsed.action) {
           case 'preview_admission':
@@ -555,6 +680,9 @@ export function createOperatorHandlers(deps: OperatorDeps = {}) {
               { runId: parsed.runId, fence: parsed.fence, digest: parsed.digest },
               async () => {
                 const review = await readStopReview();
+                if (approvedRevision !== undefined && review.ledgerRevision !== approvedRevision) {
+                  throw Error('Worker ledger revision changed. Review the current emergency stop target.');
+                }
                 return { target: review.target, digest: review.digest };
               },
               dir,
@@ -567,7 +695,7 @@ export function createOperatorHandlers(deps: OperatorDeps = {}) {
             });
           }
           case 'seed_roster': {
-            const state = await seedAgentRoster({ directory: aDir });
+            const state = await seedAgentRoster({ directory: aDir, expectedRevision: approvedRevision });
             return response({ roster: redactRoster(state) });
           }
           case 'change_agent_status': {
@@ -607,12 +735,13 @@ export function createOperatorHandlers(deps: OperatorDeps = {}) {
               await acknowledgeQaInboxReceipt(parsed.eventId, parsed.approvedDigest, {
                 directory: dir,
                 ledgerDirectory: lDir,
+                expectedLedgerRevision: approvedRevision,
               }),
             );
           case 'create_temporary_team':
           case 'archive_temporary_team':
           case 'cleanup_expired_teams': {
-            const { state, replayed } = await changeTemporaryTeams(parsed, { directory: aDir });
+            const { state, replayed } = await changeTemporaryTeams(parsed, { directory: aDir, expectedCleanupIds: cleanupTeamIds });
             return response({
               replayed,
               temporaryTeams: { revision: state.revision, archivedCount: state.archivedCount, teams: state.teams },
@@ -642,7 +771,8 @@ export function createOperatorHandlers(deps: OperatorDeps = {}) {
             const directory = gatewayOutboxDirectory(deps.discordGatewayDirectory);
             await reconcileDiscordUnknownDelivery(parsed.idempotencyKey, parsed.resolution, {
               directory,
-              review: { receiptDigest: parsed.receiptDigest, authorize: () => authorize(request) },
+              review: { receiptDigest: parsed.receiptDigest, authorize: () => authorize(request),
+                expectedRevision: approvedRevision },
             });
             return response({ discordOutbox: await readOperatorDiscordOutbox(directory, dir) });
           }
