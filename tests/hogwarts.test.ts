@@ -8,7 +8,7 @@ import { fetchSecretarySnapshot } from '../src/hogwarts/secretary-client.js';
 import { connectionState } from '../src/hogwarts/connection.js';
 import { GET as today } from '../app/api/hogwarts/today/route.js';
 import { POST as session } from '../app/api/hogwarts/session/route.js';
-import { snapshotAfterFailure,initialPreview } from '../src/hogwarts/client-state.js';
+import { snapshotAfterFailure } from '../src/hogwarts/client-state.js';
 
 const local = (cookie = '', origin?: string) => new Request('http://127.0.0.1:3000/api/hogwarts/today', {headers:{host:'127.0.0.1:3000',cookie,...(origin ? {origin}: {})}});
 test('local owner bootstrap is one-use, expiring, and session scope expires after eight hours', async () => {
@@ -43,11 +43,6 @@ test('a successful private snapshot is cleared on auth denial but retained on se
   assert.deepEqual(snapshotAfterFailure(privateData,'last-fetch',401),{snapshot:null,receivedAt:''});
   assert.deepEqual(snapshotAfterFailure(privateData,'last-fetch',403),{snapshot:null,receivedAt:''});
   assert.deepEqual(snapshotAfterFailure(privateData,'last-fetch',503),{snapshot:privateData,receivedAt:'last-fetch'});
-});
-test('owner connection handoff enters live mode and preview state links remain synthetic',()=>{
-  assert.deepEqual(initialPreview('?mode=live'),{preview:false,state:'connected'});
-  assert.deepEqual(initialPreview('?preview=offline'),{preview:true,state:'offline'});
-  assert.deepEqual(initialPreview('?preview=unknown'),{preview:true,state:'connected'});
 });
 
 test('live Today requires the local owner session and session exchange rejects cross-origin input', async () => {

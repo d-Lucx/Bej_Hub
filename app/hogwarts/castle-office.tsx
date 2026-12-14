@@ -31,7 +31,8 @@ const ThreeCastle = dynamic(() => import('../../src/scene/CastleViewport').then(
     <div className="h4-scene-labels" aria-hidden="true" />
   </div>,
 });
-type Overlay = 'map' | 'shortcuts' | 'settings' | 'chamber' | 'task-tracker';
+const WorkspaceDesk = dynamic(() => import('./workspace-desk'), { ssr: false });
+type Overlay = 'planning' | 'projects' | 'map' | 'shortcuts' | 'settings' | 'chamber' | 'task-tracker';
 
 const motionQuery = '(prefers-reduced-motion: reduce)';
 const readMotionPreference = () => window.matchMedia(motionQuery).matches;
@@ -51,7 +52,7 @@ async function readRecord<T>(path: string, signal: AbortSignal): Promise<T | nul
 
 export default function CastleOffice({ canReadRecords, initialRoom = 'overview' }: { canReadRecords: boolean; initialRoom?: RoomId | 'overview' }) {
   const [tab, setTab] = useState<OfficeTab>('castle');
-  const [collapsed, setCollapsed] = useState(false);
+  const [dockCollapsed, setDockCollapsed] = useState(false);
   const [room, setRoom] = useState(initialRoom);
   const [selected, setSelected] = useState<CharacterId>('dumbledore');
   const [overlay, setOverlay] = useState<Overlay>();
@@ -98,7 +99,7 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
   const audible = audioOptIn && !reducedMotion;
   const chamberOpen = !!state && chamberOptIn;
   const activeRoom = room === 'chamber_of_secrets' && !chamberOpen ? 'overview' : room;
-  const selectTab = useCallback((next: OfficeTab) => { setTab(next); setCollapsed(false); }, []);
+  const selectTab = useCallback((next: OfficeTab) => { setTab(next); }, []);
 
   const refresh = useCallback(async () => {
     if (!canReadRecords) return;
@@ -139,7 +140,7 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
     const destinations: Partial<Record<string, OfficeTab>> = { '#hall': 'castle', '#plan': 'today', '#projects': 'tasks', '#team': 'agents', '#connections': 'connections' };
     const selectHash = () => {
       const next = destinations[window.location.hash];
-      if (next) { setTab(next); setCollapsed(false); }
+      if (next) { setTab(next); }
     };
     selectHash();
     window.addEventListener('hashchange', selectHash);
@@ -169,10 +170,10 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
   }, [refresh]);
 
   const toggleDock = useCallback(() => {
-    if (document.activeElement?.closest('#h4-office-hud, #h4-dock-content, #h4-inspector')) {
+    if (document.activeElement?.closest('#h4-dock-content')) {
       document.querySelector<HTMLButtonElement>('.h4-dock-toggle')?.focus();
     }
-    setCollapsed(value => !value);
+    setDockCollapsed(value => !value);
   }, []);
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
@@ -213,7 +214,7 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
     selectTab('castle');
     setSelected(id);
     setInspectorOpen(true);
-    setCollapsed(false);
+
     requestAnimationFrame(() => {
       const button = document.querySelector<HTMLButtonElement>('.h4-close-inspector');
       button?.focus({ preventScroll: true });
@@ -257,7 +258,7 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
       <OfficeFront reviewCount={reviewCount} activity={activity} operator={operator} projects={state} today={today} save={save} busy={busy} refresh={refresh}/>
     </AgentStatusBanner>
     <div className="h4-stage" data-renderer="three">
-    <ThreeCastle focusRequest={focusRequest} onAgentLocationsChange={sampleRooms} briefing={!collapsed && activeRoom==='great_hall' && tab==='castle' ? briefing : null}
+    <ThreeCastle focusRequest={focusRequest} onAgentLocationsChange={sampleRooms} briefing={activeRoom==='great_hall' && tab==='castle' ? briefing : null}
       agents={agents} tasks={tasks} activeRoom={activeRoom} selectedCharacterId={selected}
       heatmapEnabled={heatmap} reducedMotion={reducedMotion} audible={audible} conflictRooms={conflictRooms}
       initialPose={cameraPose.current} onCameraDispose={pose => { cameraPose.current = pose; }}
@@ -265,7 +266,7 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
       dialogues={sceneDialogue.map(entry => ({ characterId: entry.agentId as CharacterId, text: entry.text }))}
       handoffCommand={handoffCommand} interactionCommand={null} laptopOffline={simOffline} globalAgentAvailability={simAvailable && state?.agentsAvailable !== false}
       onSelectCharacter={inspect} onSelectRoom={selectRoom} onToggleHeatmap={() => setHeatmap(false)} onPropInteract={prop} />
-    <OfficePanels occupancy={occupancy} tab={tab} collapsed={collapsed} state={state} operator={operator} today={today} tasks={tasks} room={activeRoom}
+    <OfficePanels occupancy={occupancy} tab={tab} openDesk={setOverlay} state={state} operator={operator} today={today} tasks={tasks} room={activeRoom}
       chamberOpen={chamberOpen} dialogues={sceneDialogue} busy={busy} save={save} selectCharacter={inspect} refresh={() => void refresh()}
       roomControls={<div className="h4-toolbar" aria-label="Room view controls" role="group">
         <button type="button" onClick={() => setOverlay('map')}>Floor Map</button>
@@ -274,7 +275,7 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
         <button type="button" onClick={() => selectTab('today')}>Open Today Plan</button>
       </div>}
       onChamber={() => { if (chamberOpen) { setChamber(false); if (room === 'chamber_of_secrets') setRoom('overview'); } else if (state) setOverlay('chamber'); }} />
-    <aside className="h4-float h4-inspector" id="h4-inspector" aria-labelledby="h4-inspector-heading" hidden={collapsed || !inspectorOpen}
+    <aside className="h4-float h4-inspector" id="h4-inspector" aria-labelledby="h4-inspector-heading" hidden={!inspectorOpen}
       onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); closeInspector(); } }}>
       <CharacterDrawer activity={activity} key={selected} character={selected} tasks={tasks} operator={operator} revision={state?.revision}
         development={development} developmentWorking={selected === developmentCharacter}
@@ -291,7 +292,7 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
           setHandoff({ id: Date.now(), fromId, toId, label });
         }} />
     </aside>
-    <CastleControlDock room={activeRoom} selectRoom={selectRoom} chamberOpen={chamberOpen} collapsed={collapsed} toggle={toggleDock}>
+    <CastleControlDock room={activeRoom} selectRoom={selectRoom} chamberOpen={chamberOpen} collapsed={dockCollapsed} toggle={toggleDock}>
       <button type="button" onClick={() => void refresh()} disabled={!canReadRecords || busy}>Sync Secretary Plan</button>
       <button type="button" onClick={simulateHandoff} title="Animate a handoff without dispatching a run">Run Research → Dev → QA Handoff</button>
       <button type="button" aria-pressed={simOffline} onClick={() => setSimOffline(value => !value)}>Simulate Laptop Offline</button>
@@ -314,7 +315,10 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
     </div>
     <ProximityWarningBanner conflicts={conflicts} select={selectRoom} />
     {notice && <p className="h4-status" role="status">{notice}</p>}
-    <nav className="h4-footer" aria-label="Hogwarts office pages"><a href="/hogwarts?castle=legacy&mode=live">Legacy office</a><a href="/hogwarts/rooms">Castle Rooms</a><a href="/hogwarts/operator">Operator</a></nav>
+    <nav className="h4-footer" aria-label="Hogwarts office pages"><a href="/hogwarts/rooms">Castle Rooms</a><a href="/hogwarts/operator">Operator</a></nav>
+    {(overlay === 'planning' || overlay === 'projects') && <OfficeModal title={overlay === 'planning' ? 'Planning desk' : 'Project workspaces'} onClose={close}>
+      {canReadRecords ? <WorkspaceDesk projects={overlay === 'projects'} /> : <a href="/hogwarts/connect">Connect your owner session</a>}
+    </OfficeModal>}
     {overlay === 'task-tracker' && <TaskTracker snapshot={activity} onClose={close} />}
     {overlay === 'map' && <FloorMapModal activeRoom={activeRoom} chamberOpen={chamberOpen} select={value => { selectRoom(value); close(); }} onClose={close} />}
     {overlay === 'shortcuts' && <KeyboardShortcutsModal onClose={close} />}

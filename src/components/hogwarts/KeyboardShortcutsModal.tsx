@@ -6,7 +6,7 @@ import { OfficeModal } from './OfficeModal.tsx';
 export function KeyboardShortcutsModal({ onClose }: { onClose: () => void }) {
   return <OfficeModal title="Keyboard shortcuts" onClose={onClose}>
     <dl className="h4-shortcuts">
-      <div><dt><kbd>H</kbd></dt><dd>Show or hide the office HUD</dd></div>
+      <div><dt><kbd>H</kbd></dt><dd>Show or hide the bottom control dock</dd></div>
       <div><dt><kbd>0</kbd></dt><dd>Focus the castle overview</dd></div>
       <div><dt><kbd>1</kbd>–<kbd>8</kbd></dt><dd>Open a workspace tab</dd></div>
       <div><dt><kbd>?</kbd></dt><dd>Open this shortcut list</dd></div>

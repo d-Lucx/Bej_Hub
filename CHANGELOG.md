@@ -1,5 +1,10 @@
 # Changelog
 
+## Castle HUD v1.3 — 2026-12-14
+
+- Hide Controls and H collapse only the bottom dock. Room Briefing and Staff Inspector stay visible.
+- Retired the legacy office and walk views. Open the planning desk from Today and project workspaces from Tasks.
+
 ## Castle HUD v1.2 — 2026-12-14
 
 - Added an opt-in milestone-only mode to the scheduled Discord reader.

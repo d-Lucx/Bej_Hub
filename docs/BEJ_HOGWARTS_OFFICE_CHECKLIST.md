@@ -419,6 +419,8 @@ The adapter is gated by local configuration. The Windows broker passed live less
 
 ## 6. Hogwarts interface, rooms and assets — prompt §§10–11
 
+- [x] Retire the legacy office and walk views. Keep Room Briefing and the open Staff Inspector visible when H or Hide Controls collapses the bottom dock.
+
 - [x] Keep Next.js/React and the original Studio. Hogwarts now uses Three.js for the Great Hall and castle views. The owner-directed December 13 consolidation supersedes the earlier Hogwarts dual-renderer requirement and is live on build `vQyENrVVpJjUIyXS4qk3y`. Phaser remains a dependency of the separate Studio canvas.
 - [x] Interactive Great Hall uses the requested detailed isometric concept with three character hotspots/profiles.
 - [x] Dumbledore/McGonagall/Hermione visual sample, keyboard profile controls, reduced-motion/pause and offscreen cleanup.
@@ -552,6 +554,7 @@ All five `test_hub_outlook` fixture tests passed, including exact digest validat
 
 | Date | Change | Evidence / remaining work |
 | --- | --- | --- |
+| 2026-12-14 | Promoted Castle HUD v1.3 | Build `FRa9Tim7GIoKzhm8j-BHO` on PID 10764. Chrome verified dock-only toggling, focus and old bookmarks at 1440 and 390 px. Six live page checks and eight private API probes passed. Rollback in `tmp/v1-3-hud-cleanup-rollback`. |
 | 2026-12-14 | Promoted Castle HUD v1.2 | Room Briefing, Staff Inspector and Headmaster Briefing live on Hub PID 15588, build `ZdjmqAnwFpfzAoa4rwHke`. Six page checks returned 200 and eight anonymous API probes returned 401 with `private, no-store`. Rollback at `tmp/v1-2-design-rollback`. Reader PID 8080 connected with milestones enabled at project 43 and ledger 1006. No test message sent. |
 | 2026-12-14 | Promoted Office Front Door v1.1 | Ask Me, Office Memory and Capabilities are live on Hub PID 16948, build `uUuJvgMGXObyJIOplpfEO`. Six page checks returned 200 and seven anonymous API checks returned 401 with `private, no-store`. Rollback at `tmp/v1-1-office-rollback`. |
 | 2026-12-14 | Promoted Hogwarts Office v1.0 with live agent status, task tracking, private run logs and restored 3D characters | Hub PID 15000 serves `Eq1GmMjYEU4OaHdPgJxLX` on 127.0.0.1:3000. Six page checks returned 200 and six anonymous API checks returned 401 with `private, no-store`. Retained `WytWlSzhf7AhkF3EfUX-E` in `tmp/v1-release-rollback` (414 files, BUILD_ID SHA-256 `039c37c582f400075bc86c1c4fa899d52781472f4cffbaab6439d12787e46315`). Secretary 5940, reader 17648, project 43, idle ledger 1006 (`no_lock`), registry 54, heartbeat 4 and vault fingerprint stayed unchanged. |

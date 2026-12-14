@@ -61,7 +61,7 @@ export function TaskTriage({ state, tasks, save, busy }: { state: ProjectState |
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  if (!project) return <p>No project briefs available. <a href="/hogwarts?castle=legacy&mode=live#projects">Open project workspaces</a>.</p>;
+  if (!project) return <p>No project briefs available..</p>;
   return <div className="h4-triage">
     <div className="h4-toolbar">
       <label>Project <select value={project.id} onChange={event => { setProjectId(event.target.value); setChecked([]); setTags({}); setMacroId(''); setExpanded(undefined); }}>

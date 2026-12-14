@@ -20,7 +20,7 @@ export function CastleControlDock({ room, selectRoom, chamberOpen, collapsed, to
   const visible = castleRooms.filter(item => (floor === 'all' || floor === item.floor) && item.title.toLowerCase().includes(query));
   return <div className="h4-dock">
     <button className="h4-dock-toggle" type="button" aria-expanded={!collapsed}
-      aria-controls="h4-office-hud h4-dock-content h4-inspector" aria-keyshortcuts="H" onClick={toggle}>
+      aria-controls="h4-dock-content" aria-keyshortcuts="H" onClick={toggle}>
       {collapsed ? 'Show Controls' : 'Hide Controls'} <kbd>H</kbd>
     </button>
     <section id="h4-dock-content" className="h4-float h4-dock-content" aria-label="Castle controls" hidden={collapsed}>
