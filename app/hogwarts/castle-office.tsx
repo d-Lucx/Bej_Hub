@@ -5,6 +5,7 @@ import { Flame, Layers, Pause, Wind } from 'lucide-react';
 import { CreateWork, DirectMessage, ProjectSelector } from './direct-work.tsx';
 import dynamic from 'next/dynamic';
 import { assertProjectIdentities, type ProjectState } from '../../src/hogwarts/project-contracts.ts';
+import { readOfficeRecord, refreshedRecord, type OfficeRead } from './office-record';
 import type { OperatorSnapshot } from '../../src/hogwarts/operator-handler.ts';
 import type { CastleCameraPose, HandoffCommand } from '../../src/scene/CastleViewport.tsx';
 import type { PropInteractionEvent } from '../../src/scene/scene-types.ts';
@@ -45,13 +46,6 @@ function subscribeMotionPreference(onChange: () => void) {
   return () => media.removeEventListener('change', onChange);
 }
 
-async function readRecord<T>(path: string, signal: AbortSignal): Promise<T | null> {
-  try {
-    const response = await fetch(`/api/hogwarts/${path}`, { credentials: 'same-origin', cache: 'no-store', signal });
-    return response.ok ? await response.json() as T : null;
-  } catch { return null; }
-}
-
 export default function CastleOffice({ workspace, canReadRecords, initialRoom = 'overview' }: { workspace?: {title:string; content:React.ReactNode}; canReadRecords: boolean; initialRoom?: RoomId | 'overview' }) {
   const [tab, setTab] = useState<OfficeTab>('castle');
   const [dockCollapsed, setDockCollapsed] = useState(false);
@@ -73,6 +67,7 @@ export default function CastleOffice({ workspace, canReadRecords, initialRoom = 
   const [dynamicWalls, setDynamicWalls] = useState(true);
   const [chamberOptIn, setChamber] = useState(false);
   const [state, setState] = useState<ProjectState | null>(null);
+  const [operatorStatus, setOperatorStatus] = useState<OfficeRead<OperatorSnapshot>['status'] | 'loading'>('loading');
   const [operator, setOperator] = useState<OperatorSnapshot | null>(null);
   const [today, setToday] = useState<TodayRecords | null>(null);
   const [admissions, setAdmissions] = useState<number|null>(null);
@@ -111,9 +106,16 @@ export default function CastleOffice({ workspace, canReadRecords, initialRoom = 
     reading.current?.abort();
     const controller = new AbortController();
     reading.current = controller;
+    // Operator checks Windows storage ACLs. Do not hold up project saves or the plan.
+    const opsSignal = AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
+    void readOfficeRecord<OperatorSnapshot>('operator', opsSignal).then(result => {
+      if (controller.signal.aborted) return;
+      setOperatorStatus(result.status);
+      setOperator(previous => refreshedRecord(previous, result));
+    });
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]);
-    const [projects, ops, plan, admission] = await Promise.all([
-      readRecord<{ state: ProjectState }>('projects', signal), readRecord<OperatorSnapshot>('operator', signal), readRecord<TodayRecords>('today', signal),
+    const [projects, plan, admission] = await Promise.all([
+      readOfficeRecord<{ state: ProjectState }>('projects', signal), readOfficeRecord<TodayRecords>('today', signal),
       fetch('/api/discord/command', {signal,cache:'no-store'}).then(async response=>{
         if (!response.ok) return null;
         const { cards } = await response.json();
@@ -121,16 +123,15 @@ export default function CastleOffice({ workspace, canReadRecords, initialRoom = 
       }).catch(()=>null),
     ]);
     if (!controller.signal.aborted) {
-      let current: ProjectState | null = null;
-      if (projects) {
-        try { assertProjectIdentities(projects.state); current = projects.state; }
-        catch { /* Discard malformed or ambiguous project identities. */ }
+      if (projects.status === 'ready') {
+        try { assertProjectIdentities(projects.value.state); setState(projects.value.state); }
+        catch { setState(null); setChamber(false); }
+      } else if (projects.status === 'expired' || projects.status === 'denied') {
+        setState(null);
+        setChamber(false);
       }
-      setAdmissions(current ? admission : null);
-      setState(current);
-      setOperator(current ? ops : null);
-      setToday(current ? plan : null);
-      if (!current) setChamber(false);
+      setAdmissions(admission);
+      setToday(previous => refreshedRecord(previous, plan));
     }
   }, [canReadRecords]);
   useEffect(() => {
@@ -222,6 +223,7 @@ export default function CastleOffice({ workspace, canReadRecords, initialRoom = 
 
     requestAnimationFrame(() => {
       const button = document.querySelector<HTMLButtonElement>('.h4-close-inspector');
+      document.getElementById('h4-inspector')?.scrollTo(0, 0);
       button?.focus({ preventScroll: true });
       if (window.matchMedia('(max-width: 66.99rem)').matches) button?.scrollIntoView({block:'center'});
     });
@@ -245,9 +247,9 @@ export default function CastleOffice({ workspace, canReadRecords, initialRoom = 
   async function unlockChamber() {
     if (busy) return;
     setBusy(true);
-    const owner = await readRecord<{ state: ProjectState }>('projects', AbortSignal.timeout(8000));
+    const owner = await readOfficeRecord<{ state: ProjectState }>('projects', AbortSignal.timeout(8000));
     setBusy(false);
-    if (!owner?.state) { setNotice('Reconnect the local owner before unlocking the Chamber preview.'); await refresh(); return; }
+    if (owner.status !== 'ready' || !owner.value?.state) { setNotice('Reconnect the local owner before unlocking the Chamber preview.'); await refresh(); return; }
     setChamber(true);
     setRoom('chamber_of_secrets');
     close();
@@ -309,8 +311,8 @@ export default function CastleOffice({ workspace, canReadRecords, initialRoom = 
     <section popover="auto" id="operator-menu" className="h4-pop" aria-label="Operator">
       <header><h2>Operator</h2><button type="button" popoverTarget="operator-menu" popoverTargetAction="hide" aria-label="Close operator">×</button></header>
       <div className="h4-toolbar">{controls}</div>
-      <a href="/hogwarts?panel=research">Research launch</a>
-      <a href="/hogwarts?panel=operator">Open Operator console</a>
+      <footer className="h4-operator-links"><a href="/hogwarts?panel=research">Research launch</a>
+      <a href="/hogwarts?panel=operator">Open Operator console</a></footer>
     </section>
     <AgentStatusBanner snapshot={activity} unavailable={activityUnavailable} enabled={canReadRecords}
       onInspect={id => { const portrait = findCastlePortrait(id); if (portrait) inspect(portrait.id); }}
@@ -318,6 +320,14 @@ export default function CastleOffice({ workspace, canReadRecords, initialRoom = 
       <OfficeFront selector={selector} projectId={project?.id} reviewTask={id=>{setReviewTask(id);setOverlay('projects')}} reviewCount={reviewCount} activity={activity} operator={operator} projects={state} today={today} save={save} busy={busy} refresh={refresh}/>
     </AgentStatusBanner>
     <div className="h4-stage" data-renderer="three">
+    {canReadRecords && operatorStatus !== 'ready' && operatorStatus !== 'loading' &&
+      <div className="h4-refresh-alert" role="status">
+        {operatorStatus === 'expired' ? <a href="/hogwarts/connect">Reconnect owner session</a>
+          : operatorStatus === 'denied' ? 'Operator access denied.'
+          : (operatorStatus === 'timeout' ? 'Operator timed out.' : 'Operator unavailable.') +
+            (operator ? ' Showing last known status.' : '')}
+        <button type="button" disabled={busy} onClick={() => void refresh()}>Retry</button>
+      </div>}
     <ThreeCastle focusRequest={focusRequest} onAgentLocationsChange={sampleRooms} briefing={activeRoom==='great_hall' && tab==='castle' ? briefing : null}
       agents={agents} tasks={tasks} activeRoom={activeRoom} selectedCharacterId={selected}
       heatmapEnabled={heatmap} reducedMotion={reducedMotion} audible={audible} conflictRooms={conflictRooms}
@@ -337,7 +347,7 @@ export default function CastleOffice({ workspace, canReadRecords, initialRoom = 
       onChamber={() => { if (chamberOpen) { setChamber(false); if (room === 'chamber_of_secrets') setRoom('overview'); } else if (state) setOverlay('chamber'); }} />
     <aside className="h4-float h4-inspector" id="h4-inspector" aria-labelledby="h4-inspector-heading" hidden={!inspectorOpen}
       onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); closeInspector(); } }}>
-      <CharacterDrawer composer={state && <DirectMessage key={selected+project?.id} character={selected} project={project}
+      <CharacterDrawer operatorStatus={canReadRecords ? operatorStatus : 'expired'} composer={state && <DirectMessage key={selected+project?.id} character={selected} project={project}
         selector={selector} revision={state.revision} save={save} busy={busy} activity={activity} create={()=>create('project')}/>} activity={activity} key={selected} character={selected} tasks={tasks} operator={operator} revision={state?.revision}
         development={development} developmentWorking={selected === developmentCharacter}
         available={simAvailable && !simOffline && state?.agentsAvailable !== false} reducedMotion={reducedMotion} busy={busy} save={save} onClose={closeInspector}

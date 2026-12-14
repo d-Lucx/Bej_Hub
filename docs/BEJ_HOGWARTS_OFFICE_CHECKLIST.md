@@ -1,6 +1,6 @@
 # Bej Hub — Hogwarts implementation checklist
 
-Source: [master prompt](BEJ_HOGWARTS_OFFICE_MASTER_PROMPT.md). Last reviewed: **2026-12-14**.
+Source: [master prompt](BEJ_HOGWARTS_OFFICE_MASTER_PROMPT.md). Last reviewed: **2026-12-15**.
 
 This is the implementation progress record. `[x]` means the stated deliverable has evidence; `[ ]` means it still needs work or live verification. A decision, mock test, persona or approval form does not prove that an agent/connector runs. Completed code and live acceptance are separate items. No overall percentage is used because tasks differ greatly in size.
 
@@ -557,6 +557,7 @@ All five `test_hub_outlook` fixture tests passed, including exact digest validat
 
 | Date | Change | Evidence / remaining work |
 | --- | --- | --- |
+| 2026-12-15 | Promoted Castle HUD v1.7 | Desktop chat first, task-specific approvals, Operator retry and label spacing. Chrome at 1440 × 900 used synthetic responses including 9.1 s latency and 401. Both typechecks and 42 tests passed. Live build `gAckiC2UNoUy7y6Ye6HT8` on PID 1972 passed five page, 12 asset and nine private API checks. Secretary restored on PID 8240. Rollback in `tmp/v1-7-desktop-polish-rollback`. |
 | 2026-12-14 | Promoted Castle HUD v1.6 | Build `SjABJjTs_QE5LQ0UqeWvX` on PID 17236. Chrome verified unified navigation and assignment to Ask Me with synthetic data at 1440 and 390 px. Nine live private probes returned 401. Rollback in `tmp/v1-6-direct-chat-rollback`. |
 | 2026-12-14 | Promoted Castle HUD v1.5 | Build `kPeck_D0Xrh5Lf5BaEkfE` on PID 6868. Chrome verified six staff profiles and a single dock row at 1440 and 390 px. Three retired pages returned 404 and eight private API probes returned 401. Rollback in `tmp/v1-5-cleanup-rollback`. |
 | 2026-12-14 | Promoted Castle HUD v1.4 | Build `jSnHAh4aZlft9bjZvM48T` on PID 3600. Chrome checked the HUD at 1440 and 390 px. All 28 simulated walkers arrived with at least 0.83 units of separation. Six live page checks and eight private API probes passed. Rollback in `tmp/v1-4-ui-pathing-rollback`. |

@@ -36,7 +36,7 @@ export function OfficeMemory() {
     <div className="front-row"><input type="search" aria-label="Search office memory" placeholder="Search lessons, projects or agents"
       value={query} onChange={e=>setQuery(e.target.value)}/><button onClick={()=>reload(version+1)}>Refresh</button></div>
     <small role="status">{!data ? 'Reading office notes…' : data.source==='disabled' ? 'Vault access is turned off.' :
-      !matches ? 'Memory unavailable. Check your owner connection.' : matches.length+' matching notes'+(data.truncated?' · Limited scan':'')}</small>
+      !matches ? 'Memory unavailable. Check your owner connection.' : matches.length+(matches.length===1?' matching note':' matching notes')+(data.truncated?' · Limited scan':'')}</small>
     {matches?.map((note,i)=><article key={i}><small>{note.agent} · {note.date}</small>
       <h3>{note.title}</h3><p>{note.summary}</p></article>)}
   </section>;
@@ -126,7 +126,7 @@ export function OfficeFront({selector,projectId,reviewTask,reviewCount,activity,
           <AdmissionApprovalCards pendingOnly/>
           {today?.outlookEnabled&&today.snapshot?.plan&&<OutlookBatchApproval key={today.snapshot.snapshotVersion} snapshot={today.snapshot}/>}
           {projects?.projects.filter(p=>!projectId || p.id===projectId).map(project=><details key={project.id}><summary>{project.name} · Research approval</summary>
-            <LaunchDecisionPanel projectId={project.id}/></details>)}
+            <LaunchDecisionPanel projectId={project.id} tasks={project.tasks}/></details>)}
         </div>
       </OfficeModal>)}
   </>;

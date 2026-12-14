@@ -102,7 +102,7 @@ function ReviewDetails({preview}:{preview:Preview}){
  </>;
 }
 
-export default function LaunchDecisionPanel({projectId}:{projectId:string}){
+export default function LaunchDecisionPanel({projectId,tasks}:{projectId:string;tasks?:readonly {id:string;title:string}[]}){
  const title=useId();
  const [local,setLocal]=useState(false);
  const [review,setReview]=useState<Review|null>(null);
@@ -114,6 +114,7 @@ export default function LaunchDecisionPanel({projectId}:{projectId:string}){
  const [error,setError]=useState('');
  const pending=useRef<AbortController|null>(null);
  const preview=review?.status==='preview'?review:null;
+ const taskTitle=tasks?.find(task=>task.id===preview?.taskId)?.title;
  const approval=preview?.action==='approve_launch';
 
  useEffect(()=>{
@@ -185,7 +186,8 @@ export default function LaunchDecisionPanel({projectId}:{projectId:string}){
    {approval
     ?<label><input type="checkbox" checked={consent} disabled={busy||expired} onChange={event=>setConsent(event.target.checked)}/> I authorize Bej Hub to stage my existing Codex login at the private target above and start this exact Research run.</label>
     :<p>Withdrawing this approval removes launch authority for this run.</p>}
-   <button type="button" className={approval?'hw-primary':'hw-secondary'} disabled={busy||expired||(approval&&!consent)} onClick={()=>void run(async signal=>{
+   {approval && tasks && <p className="h4-approval-task"><strong>{taskTitle || 'Task unavailable. Refresh the project before approving.'}</strong></p>}
+   <button type="button" className={approval?'hw-primary':'hw-secondary'} disabled={busy||expired||(approval&&(!consent||!!tasks&&!taskTitle))} onClick={()=>void run(async signal=>{
     if(approval){
      await approveAndRunResearch(preview,consent,signal);
      setNotice('Research completed. The proposed result is saved in Hub.');

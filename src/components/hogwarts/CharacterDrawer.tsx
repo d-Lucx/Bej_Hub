@@ -16,8 +16,8 @@ import { castleCast } from '../../scene/castle-cast.ts';
 
 const planningAgents = ['hermione', 'harry', 'cedric'] as const;
 
-export function CharacterDrawer({ composer, activity, character, tasks, operator, revision, development, developmentWorking, available, reducedMotion, busy, save, handoff, onClose, locate, openTasks }: {
-  composer?:React.ReactNode; activity?: OfficeActivitySnapshot | null; character: CharacterId; tasks: readonly OfficeTask[]; operator: OperatorSnapshot | null; revision?: number;
+export function CharacterDrawer({ operatorStatus = 'expired', composer, activity, character, tasks, operator, revision, development, developmentWorking, available, reducedMotion, busy, save, handoff, onClose, locate, openTasks }: {
+  operatorStatus?: string; composer?:React.ReactNode; activity?: OfficeActivitySnapshot | null; character: CharacterId; tasks: readonly OfficeTask[]; operator: OperatorSnapshot | null; revision?: number;
   development?: CastleDevelopmentActivity | null; developmentWorking?: boolean;
   available: boolean; reducedMotion: boolean; busy: boolean; save: OfficeMutation;
   handoff: (from: CharacterId, to: CharacterId, label: string) => void; onClose: () => void;
@@ -58,13 +58,14 @@ export function CharacterDrawer({ composer, activity, character, tasks, operator
         <p>{character === 'ron' ? 'Operations & errands' : agent?.role ?? scene?.officeRole ?? 'Castle character'}{agent && ' · '+agent.teamHouse}</p></div>
       <button className="h4-close-inspector" aria-label="Close character inspector" type="button" onClick={onClose}>×</button>
     </div>
+    {(agent?.status === 'active' || (!agent && operator && character==='ron')) && composer}
     {agent && <dl className="h4-inspector-specs">
       <dt>Runtime Engine</dt><dd>{agent.engine==='codex'?'Codex CLI':agent.engine}</dd><dt>Model / Inference</dt><dd>{agent.model ?? 'Manual'}</dd>
       <dt>Memory Scope</dt><dd>{agent.memoryScope}</dd><dt>Allowed Tools</dt><dd>{agent.allowedTools.map(tool=>tool.replaceAll('_',' ')).join(', ')}</dd>
       <dt>Skills</dt><dd>{staffSkills(agent.agentId, agent).map(skill => skill.replaceAll('-', ' ')).join(' · ') || 'None configured'}</dd>
     </dl>}
     {!agent && operator && character === 'ron' && <p>Skills · {staffSkills('ron-weasley').map(skill => skill.replaceAll('-', ' ')).join(' · ')}</p>}
-    {!agent && <p className="h4-markers">{operator ? 'Castle profile · No worker manifest assigned' : 'Connect to view worker capabilities.'}</p>}
+    {!agent && <p className="h4-markers">{operator ? 'Castle profile · No worker manifest assigned' : operatorStatus === 'expired' ? 'Connect to view worker capabilities.' : operatorStatus === 'loading' ? 'Loading worker capabilities…' : 'Worker capabilities unavailable.'}</p>}
     <div className="h4-inspector-card"><h3>Current Assignment</h3><p>{current?.title ?? active?.title ?? assigned?.title ?? assignable[0]?.title ?? 'No saved assignment available.'}</p>
       <div className="h4-toolbar"><button type="button" onClick={locate}>Locate Station in 3D</button><button type="button" onClick={openTasks}>Task Ledger</button></div>
     </div>
@@ -73,14 +74,13 @@ export function CharacterDrawer({ composer, activity, character, tasks, operator
       const ok = await save(`agents/${agent.agentId}/rest`, { expectedRevision: operator!.roster.revision });
       setMessage(ok ? 'Rest recorded · stamina is simulated.' : 'Rest could not be saved. Review the latest roster.');
     }}>Record rest</button>}
-    {(agent?.status === 'active' || (!agent && operator && character==='ron')) && composer}
     <div className="h4-inspector-card"><h3>Quick Handoff</h3>
       {agent && assignable.length > 0 && options.length > 0 ? <form className="h4-form" onSubmit={event => void transfer(event)}>
         <p>From Agent · {agent.displayName}</p>
         <label>To Agent <select name="to">{options.map(id => <option value={id} key={id}>{findCastlePortrait(id)?.name}</option>)}</select></label>
         <label>Task to Transfer <select name="task">{assignable.map(task => <option value={task.id} key={task.id}>{task.title}</option>)}</select></label>
         <button type="submit" disabled={busy}>Quick Handoff</button>
-      </form> : <p>{operator ? 'No eligible task and recipient for this character.' : 'Connect the local owner to review eligible handoffs.'}</p>}
+      </form> : <p>{operator ? 'No eligible task and recipient for this character.' : operatorStatus === 'expired' ? 'Connect the local owner to review eligible handoffs.' : 'Waiting for Operator data…'}</p>}
     </div>
     {message && <p role="status">{message}</p>}
     <a href="/hogwarts?panel=operator#op-roster-heading">Open agent profiles</a>

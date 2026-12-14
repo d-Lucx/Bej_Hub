@@ -1,5 +1,11 @@
 # Changelog
 
+## Castle HUD v1.7 — 2026-12-15
+
+- Moved direct instructions and recent activity below the staff profile. Ask Me now identifies the reviewed task beside Approve & Run.
+- Gave Operator reads a separate 20-second timeout. Temporary failures retain the last known controls and offer Retry. Expired sessions prompt reconnection.
+- Staggered adjacent nameplates, separated the Operator links and corrected the Office Memory result count.
+
 ## Castle HUD v1.6 — 2026-12-14
 
 - Joined Rooms and Operator to the main navigation.

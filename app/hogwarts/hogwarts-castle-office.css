@@ -456,3 +456,14 @@ body:has(.h4-office) { margin: 0; padding: 0; overflow: hidden; background: #101
   .hw .h4-office > .h4-top { height: auto; grid-template-columns: minmax(0,1fr) auto; }
   .hw .h4-top nav { grid-column: 1/-1; grid-row: 2; min-inline-size: 0; }
 }
+
+.hw .h4-operator-links {
+  display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin-top: .75rem;
+  border-top: 1px solid rgba(201,164,92,.25); padding-top: .75rem;
+}
+.hw .h4-refresh-alert {
+  position: absolute; top: .5rem; left: 50%; transform: translateX(-50%); z-index: 5;
+  display: flex; align-items: center; gap: .75rem; background: #171b20; color: #f4ecd8;
+  padding: .4rem .75rem; border: 1px solid #c9a45c; border-radius: .6rem;
+}
+.hw .h4-approval-task { color: #f0d292; overflow-wrap: anywhere; margin-block: .75rem .35rem; }

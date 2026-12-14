@@ -1,5 +1,6 @@
 'use client';
 
+import { staggerNameplates } from './nameplate-layout';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Flame, X } from 'lucide-react';
@@ -151,6 +152,7 @@ export const CastleViewport: React.FC<CastleViewportProps> = ({
   conflictRef.current = conflictRooms;
   const savePose = useRef(onCameraDispose);
   savePose.current = onCameraDispose;
+  const plateNodes = useRef(new Map<string, HTMLButtonElement>());
   const [labels, setLabels] = useState<ProjectedLabel[]>([]);
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
   const [activeHandoffBanner, setActiveHandoffBanner] = useState<string | null>(null);
@@ -1009,7 +1011,7 @@ export const CastleViewport: React.FC<CastleViewportProps> = ({
             dialogue: recentMsg?.text,
           });
         });
-        setLabels(nextLabels);
+        setLabels(staggerNameplates(nextLabels, ch, id => plateNodes.current.get(id)?.offsetWidth || 145));
       }
 
       if (nowMs - lastLocationSync > 420) {
@@ -1094,7 +1096,7 @@ export const CastleViewport: React.FC<CastleViewportProps> = ({
       </aside>}
       <div className="h4-scene-labels">
         {labels.filter(label => label.visible).map(label => (
-          <button key={label.id} type="button" className="h4-scene-character"
+          <button key={label.id} ref={node => { if (node) plateNodes.current.set(label.id, node); else plateNodes.current.delete(label.id); }} type="button" className="h4-scene-character"
             aria-label={`Inspect ${agents.find(agent => agent.id === label.id)?.name ?? label.name}`}
             aria-pressed={selectedCharacterId === label.id} data-state={label.state}
             onClick={() => onSelectCharacter(label.id)}

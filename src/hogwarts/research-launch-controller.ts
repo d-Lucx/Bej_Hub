@@ -78,7 +78,7 @@ export function createResearchLaunchController(options:{
     const digest=ledgerDigest({action:'approve_and_run',previewId,candidateDigest:candidate.digest,registryRevision:state.revision,credentials:true,probe:true,cleanup:true});
     const pendingProbe={identity,digest,candidate,registryRevision:state.revision};
     prune();retainLaunchPreview(previews,previewId,{operator,expires,pendingProbe},false);
-    return {status:'preview' as const,projectId:run.projectId,runId:run.runId,action:'approve_launch' as const,previewId,commandDigest:digest,runCommandDigest:digest,expiresAt:new Date(expires).toISOString(),grantExpiresAt:candidate.parentApproval.expiresAt,review:details(candidate),probeIncluded:true as const,effects:effects(),registration:undefined,canStart:false,runState:null,startBlockReason:null};
+    return {status:'preview' as const,projectId:run.projectId,taskId:run.taskId,runId:run.runId,action:'approve_launch' as const,previewId,commandDigest:digest,runCommandDigest:digest,expiresAt:new Date(expires).toISOString(),grantExpiresAt:candidate.parentApproval.expiresAt,review:details(candidate),probeIncluded:true as const,effects:effects(),registration:undefined,canStart:false,runState:null,startBlockReason:null};
    }
    const p=await operator.preview(request),m=p.review.manifest;
    const ledger=p.registration&&options.executionDirectory
@@ -93,7 +93,7 @@ export function createResearchLaunchController(options:{
    const startBlockReason=available&&!canStart?'profile_changed':!hasAuthority&&!saved?'grant_inactive':null;
    const approveAndRun=p.action==='approve_launch'?{digest:ledgerDigest({action:'approve_and_run',approvalDigest:p.commandDigest,candidateDigest:candidate!.digest,cleanup:true}),approvalDigest:p.commandDigest}:undefined;
    prune();retainLaunchPreview(previews,p.previewId,{operator,expires:Date.parse(p.expiresAt),approveAndRun},p.action==='revoke_launch');
-   return {status:'preview' as const,projectId:run.projectId,runId:run.runId,action:p.action,previewId:p.previewId,commandDigest:p.commandDigest,expiresAt:p.expiresAt,
+   return {status:'preview' as const,projectId:run.projectId,taskId:run.taskId,runId:run.runId,action:p.action,previewId:p.previewId,commandDigest:p.commandDigest,expiresAt:p.expiresAt,
     runCommandDigest:approveAndRun?.digest,grantExpiresAt:p.command.action==='approve_launch'?p.command.expiresAt:p.registration!.expiresAt,
     probeIncluded:false as const,review:{launchDigest:p.review.digest,model:m.model,files:[...run.policy.allowedPaths],policy:structuredClone(run.policy),inputManifestRef:m.inputManifestRef,executable:m.executable,executableDigest:m.executableDigest,configurationDigest:m.configurationDigest,credentialSource:p.action==='approve_launch'?candidate!.launch.authFile:null,credentialTarget:join(m.launchDirectory,'home','auth.json'),
      ...(m.vaultMemory?{vaultMemory:m.vaultMemory}:{})},
