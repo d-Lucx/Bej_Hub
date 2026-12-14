@@ -214,3 +214,18 @@ test('allowed task context suppresses personal titles, note paths, secret text a
   assert.equal(liveDiscordEnabled({NODE_ENV:'test',BEJ_HUB_LIVE_DISCORD:'1'}),false);
   assert.equal(liveDiscordEnabled({NODE_ENV:'production',BEJ_HUB_LIVE_DISCORD:'1'}),true);
 });
+
+test('milestones-only delivery leaves ordinary progress and cards pending',()=>fixture(async directory=>{
+  await queue(directory,'fixture-ordinary-task',{kind:'task_progress',state:'planned'});
+  await queue(directory,'fixture-ordinary-progress',{kind:'agent_progress',state:'running',role:'research'});
+  await queue(directory,'fixture-admission-card',{kind:'approval_card',cardId:'a'.repeat(32),action:'pause',revision:1,ownerUrgent:false,expiresAt:'2030-12-01T00:00:00.000Z'});
+  await queue(directory,'fixture-milestone',{kind:'agent_progress',state:'running',role:'research',
+    milestone:{agent:'Hermione',title:'Check',files:[],check:'pending'}});
+  const sent:string[]=[];
+  await deliverPendingDiscordEvents(directory,async entry=>{
+    sent.push(entry.idempotencyKey);
+    return {messageId:responseId};
+  },{now:active,milestonesOnly:true,cards:()=>{throw Error('Unexpected admission card read');}});
+  assert.deepEqual(sent,['fixture-milestone']);
+  assert.equal((await readDiscordOutbox(directory)).entries.filter(entry=>entry.status==='pending').length,3);
+}));

@@ -44,10 +44,12 @@ export async function assignDiscordTask(
 /** Dedicated Gateway entrypoint: no Studio, providers, webhook, queue, cloud sync or scheduler. */
 export async function startReadOnlyDiscord(settings:OfficeDiscordSettings,options:{env?:NodeJS.ProcessEnv;client?:Client;directory?:string;statusPath?:string;rest?:{get:(path:`/${string}`)=>Promise<unknown>};readyTimeoutMs?:number;reconnectTimeoutMs?:number}={}) {
  if(hostedOffice(options.env??process.env))throw Error('Run the read-only office on the configured local laptop, not a hosted process.');
- const live=liveDiscordEnabled(options.env??process.env);
+ const env=options.env??process.env;
+ const live=liveDiscordEnabled(env);
+ const milestonesOnly=!live && liveDiscordEnabled({...env,BEJ_HUB_LIVE_DISCORD:env.BEJ_HUB_DISCORD_MILESTONES});
  const lease=await acquireGatewayLease({directory:options.directory,statusPath:options.statusPath,mode:'hogwarts-readonly'});
  const exitRelease=()=>lease.releaseSync();process.once('exit',exitRelease);
- const client=options.client??new Client({intents:[GatewayIntentBits.Guilds],...(live?{rest:{retries:0}}:{})});
+ const client=options.client??new Client({intents:[GatewayIntentBits.Guilds],...(live||milestonesOnly?{rest:{retries:0}}:{})});
  client.on(Events.Error,()=>console.error('Read-only Discord connection interrupted; inspect connectivity in the local office.'));
  let readyTimer:ReturnType<typeof setTimeout>|undefined;
  const ready=new Promise<void>((resolve,reject)=>{
@@ -130,18 +132,22 @@ export async function startReadOnlyDiscord(settings:OfficeDiscordSettings,option
     console.error('Hogwarts Discord interaction failed. Review the local office.');
    }
   });
-  if(live){
-   const send=guildDiscordDelivery(client,channel as BaseGuildTextChannel);
+  if(live||milestonesOnly){
+   let announced=false;
+   const send=guildDiscordDelivery(client,channel as BaseGuildTextChannel,undefined,{milestonesOnly});
    const updateCard=guildDiscordCardUpdate(client,channel as BaseGuildTextChannel);
    let recovered=false;
    const pump=()=>{
     if(stopped||pumping)return;
     pumping=(async()=>{
-     if(!recovered){await recoverDiscordDeliveryClaims(outboxDirectory);recovered=true;}
-     try{await projectDiscordUpdates(outboxDirectory);}catch{/* Existing receipts can still drain. */}
+     if(live&&!recovered){await recoverDiscordDeliveryClaims(outboxDirectory);recovered=true;}
+     if(milestonesOnly){
+      await projectDiscordUpdates(outboxDirectory,undefined,{milestonesOnly});
+      if(!announced){console.log('Hogwarts Discord milestones active.');announced=true;}
+     }else try{await projectDiscordUpdates(outboxDirectory);}catch{/* Existing receipts can still drain. */}
      if(!stopped&&client.isReady()){
-      await deliverPendingDiscordEvents(outboxDirectory,send);
-      await syncDiscordCardResolutions(outboxDirectory,updateCard);
+      await deliverPendingDiscordEvents(outboxDirectory,send,{milestonesOnly});
+      if(live)await syncDiscordCardResolutions(outboxDirectory,updateCard);
      }
     })().catch(()=>{console.error('Discord delivery is unavailable. Review the local outbox.');}).finally(()=>{pumping=undefined;});
    };

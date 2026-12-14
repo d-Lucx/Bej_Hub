@@ -44,10 +44,12 @@ function Wait-ForRetry([int]$seconds) {
     return $true
 }
 
-# The scheduled reader loads local overrides but never enables the outbound delivery pump.
+# Full delivery stays disabled. This local opt-in allows Headmaster milestones only.
+$env:BEJ_HUB_DISCORD_MILESTONES = if (Test-Path -LiteralPath (Join-Path $taskRepository 'data\discord-gateway\milestones.enabled') -PathType Leaf) { '1' } else { '0' }
 $env:BEJ_HUB_LIVE_DISCORD = '0'
 $backoff = @(5, 15, 30, 60)
 $safeDiagnostics = @(
+    'Discord delivery is unavailable. Review the local outbox.',
     'Read-only Discord connection interrupted; inspect connectivity in the local office.',
     'Hogwarts Discord Gateway shard disconnected. Waiting for automatic reconnect.',
     'Hogwarts Discord Gateway did not recover. Requesting a supervised restart.',
@@ -60,7 +62,7 @@ $safeDiagnostics = @(
 
 function Write-ChildDiagnostic([string]$line) {
     $line = $line.Trim()
-    if ($line -cin @('Read-only Hogwarts Discord reader connected.', 'Read-only Hogwarts Discord Gateway reconnected.')) {
+    if ($line -cin @('Hogwarts Discord milestones active.', 'Read-only Hogwarts Discord reader connected.', 'Read-only Hogwarts Discord Gateway reconnected.')) {
         Add-Content -LiteralPath $stdout -Value $line -ErrorAction Stop
     } elseif ($line -cin $safeDiagnostics) {
         Write-ReaderDiagnostic $line

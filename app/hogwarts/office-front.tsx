@@ -56,9 +56,9 @@ function Handoff({revision,refresh}:{revision:number;refresh:()=>void}) {
     }}>{state}</button></article>;
 }
 
-type Props = { activity:OfficeActivitySnapshot|null; operator:OperatorSnapshot|null; today:TodayRecords|null;
+type Props = { reviewCount?:number; activity:OfficeActivitySnapshot|null; operator:OperatorSnapshot|null; today:TodayRecords|null;
   projects:ProjectState|null; save:OfficeMutation; busy:boolean; refresh:()=>void };
-export function OfficeFront({activity,operator,today,projects,save,busy,refresh}:Props) {
+export function OfficeFront({reviewCount,activity,operator,today,projects,save,busy,refresh}:Props) {
   const [view,setView] = useState<'ask'|'skills'|'memory'>();
   const [hidden,setHidden] = useState<string[]>([]);
   const [message,setMessage] = useState('');
@@ -76,7 +76,7 @@ export function OfficeFront({activity,operator,today,projects,save,busy,refresh}
   const roster = operator && capabilities(activity,operator,!!today?.snapshot);
   return <>
     <nav className="front-actions" aria-label="Office shortcuts">
-      <button onClick={()=>setView('ask')}><Inbox size={16}/>Ask Me <b title="Task and QA reviews">{items.length+qa.length}</b></button>
+      <button onClick={()=>setView('ask')}><Inbox size={16}/>Ask Me <b title="Pending reviews, including dismissed items">{reviewCount ?? items.length+qa.length}</b></button>
       <button onClick={()=>setView('memory')}><BookOpen size={16}/>Office Memory</button>
       <button onClick={()=>setView('skills')}><Users size={16}/>Capabilities</button>
     </nav>

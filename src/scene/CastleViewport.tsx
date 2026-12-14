@@ -97,6 +97,8 @@ interface CastleViewportProps {
   onSelectRoom: (roomId: RoomId) => void;
   onToggleHeatmap: () => void;
   onPropInteract: (event: PropInteractionEvent) => void;
+  focusRequest?: number;
+  briefing?: { secretary:string; summary:string } | null;
   onAgentLocationsChange?: (locations: Partial<Record<CharacterId, AgentMapLocation>>) => void;
 }
 
@@ -130,8 +132,11 @@ export const CastleViewport: React.FC<CastleViewportProps> = ({
   onSelectRoom,
   onToggleHeatmap,
   onPropInteract,
+  focusRequest,
+  briefing,
   onAgentLocationsChange,
 }) => {
+  const briefingRef = useRef<HTMLElement>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [webglError, setWebglError] = useState(false);
   const [ready, setReady] = useState(false);
@@ -236,7 +241,7 @@ export const CastleViewport: React.FC<CastleViewportProps> = ({
         cameraGoalRef.current.active = true;
       }
     }
-  }, [activeRoom, audible, reducedMotion]);
+  }, [activeRoom, audible, reducedMotion, focusRequest]);
 
   useEffect(() => {
     const castle = castleRef.current;
@@ -956,6 +961,17 @@ export const CastleViewport: React.FC<CastleViewportProps> = ({
         lastLabelSync = nowMs;
         const cw = container.clientWidth;
         const ch = container.clientHeight;
+        // Anchor to the High Table dais in world space, including during orbit.
+        const bubble = briefingRef.current;
+        if (bubble) {
+          _projVec.set(0,3.45,-8.7).project(camera);
+          const x = (_projVec.x+1)*cw/2;
+          const y = (1-_projVec.y)*ch/2;
+          bubble.hidden = Math.abs(_projVec.z)>=1 || x<0 || x>cw || y<0 || y>ch;
+          const edge = Math.min(cw/2,155);
+          bubble.style.left = Math.max(edge,Math.min(cw-edge,x))+'px';
+          bubble.style.top = Math.max(94,y-12)+'px';
+        }
         const latestDlg = dialoguesRef.current;
         const nextLabels: ProjectedLabel[] = [];
         agentsRef.current.forEach((ag) => {
@@ -1062,6 +1078,9 @@ export const CastleViewport: React.FC<CastleViewportProps> = ({
     <div className="h4-viewport" role="region" aria-label="Castle scene" data-webgl={webglError ? 'unavailable' : ready ? 'ready' : 'loading'}>
       <div ref={mountRef} className="h4-canvas" role="img" aria-label="Three.js Hogwarts castle" />
       {!ready && <p className="h4-scene-notice" role="status">{webglError ? 'WebGL is unavailable. Use the floor map to navigate.' : 'Loading the connected castle…'}</p>}
+      {briefing && ready && <aside ref={briefingRef} className="h4-briefing" aria-label="Headmaster briefing">
+        <strong>Headmaster briefing</strong><span>{briefing.secretary}</span><span>{briefing.summary}</span>
+      </aside>}
       <div className="h4-scene-labels">
         {labels.filter(label => label.visible).map(label => (
           <button key={label.id} type="button" className="h4-scene-character"

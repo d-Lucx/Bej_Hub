@@ -10,7 +10,8 @@ import { officeAudio } from '../../src/scene/audio.ts';
 import { projectOfficeTasks } from '../../src/lib/hogwarts/office-projections.ts';
 import type { RoomId } from '../../src/lib/hogwarts/floor-map-layout.ts';
 import type { OfficeDialogue } from '../../src/lib/hogwarts/office-types.ts';
-import type { CharacterId } from '../../src/components/hogwarts/character-roster.ts';
+import { officeBriefing, sceneOccupancy, type Locations } from '../../src/components/hogwarts/office-briefing.ts';
+import { findCastlePortrait, type CharacterId } from '../../src/components/hogwarts/character-roster.ts';
 import { officeTabs, type OfficeTab } from '../../src/components/hogwarts/BottomDock.tsx';
 import { CastleSettings, TopBar } from '../../src/components/hogwarts/TopBar.tsx';
 import { CastleControlDock } from '../../src/components/hogwarts/CastleControlDock.tsx';
@@ -54,6 +55,7 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
   const [room, setRoom] = useState(initialRoom);
   const [selected, setSelected] = useState<CharacterId>('dumbledore');
   const [overlay, setOverlay] = useState<Overlay>();
+  const [focusRequest, requestFocus] = useState(0);
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [simSpeed, setSimSpeed] = useState(1);
   const [candles, setCandles] = useState(true);
@@ -67,6 +69,21 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
   const [state, setState] = useState<ProjectState | null>(null);
   const [operator, setOperator] = useState<OperatorSnapshot | null>(null);
   const [today, setToday] = useState<TodayRecords | null>(null);
+  const [admissions, setAdmissions] = useState<number|null>(null);
+  const [occupancy, setOccupancy] = useState<ReturnType<typeof sceneOccupancy>>([]);
+  const lastSample = useRef('');
+  const sampleRooms = useCallback((locations:Locations) => {
+    const now = new Date();
+    const values = sceneOccupancy(locations,now);
+    const minute = Math.floor(now.getTime()/60000);
+    const signature = minute + ':' + values.map(item=>item.value).join(',');
+    if (lastSample.current === signature) return;
+    lastSample.current = signature;
+    setOccupancy(previous => [...previous.filter(sample => {
+      const age = minute - Math.floor(Date.parse(sample.at)/60000);
+      return age > 0 && age < 1440;
+    }), ...values]);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [sceneDialogue, setSceneDialogue] = useState<OfficeDialogue[]>([]);
@@ -89,8 +106,13 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
     const controller = new AbortController();
     reading.current = controller;
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]);
-    const [projects, ops, plan] = await Promise.all([
+    const [projects, ops, plan, admission] = await Promise.all([
       readRecord<{ state: ProjectState }>('projects', signal), readRecord<OperatorSnapshot>('operator', signal), readRecord<TodayRecords>('today', signal),
+      fetch('/api/discord/command', {signal,cache:'no-store'}).then(async response=>{
+        if (!response.ok) return null;
+        const { cards } = await response.json();
+        return cards.filter((card:{status:string})=>card.status==='pending').length as number;
+      }).catch(()=>null),
     ]);
     if (!controller.signal.aborted) {
       let current: ProjectState | null = null;
@@ -98,13 +120,21 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
         try { assertProjectIdentities(projects.state); current = projects.state; }
         catch { /* Discard malformed or ambiguous project identities. */ }
       }
+      setAdmissions(current ? admission : null);
       setState(current);
       setOperator(current ? ops : null);
       setToday(current ? plan : null);
       if (!current) setChamber(false);
     }
   }, [canReadRecords]);
-  useEffect(() => { void refresh(); return () => reading.current?.abort(); }, [refresh]);
+  useEffect(() => {
+    if (!canReadRecords) return;
+    void refresh();
+    const sync = () => { if (!document.hidden && !saving.current) void refresh(); };
+    const timer = window.setInterval(sync,30000);
+    document.addEventListener('visibilitychange',sync);
+    return () => { reading.current?.abort(); clearInterval(timer); document.removeEventListener('visibilitychange',sync); };
+  }, [canReadRecords,refresh]);
   useEffect(() => {
     const destinations: Partial<Record<string, OfficeTab>> = { '#hall': 'castle', '#plan': 'today', '#projects': 'tasks', '#team': 'agents', '#connections': 'connections' };
     const selectHash = () => {
@@ -180,10 +210,15 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
   };
   const inspect = (id: CharacterId) => {
     inspectorTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    selectTab('castle');
     setSelected(id);
     setInspectorOpen(true);
     setCollapsed(false);
-    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.h4-close-inspector')?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      const button = document.querySelector<HTMLButtonElement>('.h4-close-inspector');
+      button?.focus({ preventScroll: true });
+      if (window.matchMedia('(max-width: 66.99rem)').matches) button?.scrollIntoView({block:'center'});
+    });
   };
   const closeInspector = () => {
     setInspectorOpen(false);
@@ -211,23 +246,26 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
     setRoom('chamber_of_secrets');
     close();
   }
-  const reviewCount = state ? tasks.filter(task => task.status === 'IN_REVIEW').length : undefined;
+  const briefing = officeBriefing(today,activity,operator,admissions);
+  const reviewCount = briefing?.count ?? (state ? tasks.filter(task => task.status === 'IN_REVIEW').length : undefined);
 
   return <main className="h4-office">
     <TopBar current={tab} select={selectTab} reviewCount={reviewCount} developmentWorking={development !== null} />
     <AgentStatusBanner snapshot={activity} unavailable={activityUnavailable} enabled={canReadRecords}
+      onInspect={id => { const portrait = findCastlePortrait(id); if (portrait) inspect(portrait.id); }}
       onTasks={() => setOverlay('task-tracker')}>
-      <OfficeFront activity={activity} operator={operator} projects={state} today={today} save={save} busy={busy} refresh={refresh}/>
+      <OfficeFront reviewCount={reviewCount} activity={activity} operator={operator} projects={state} today={today} save={save} busy={busy} refresh={refresh}/>
     </AgentStatusBanner>
     <div className="h4-stage" data-renderer="three">
-    <ThreeCastle agents={agents} tasks={tasks} activeRoom={activeRoom} selectedCharacterId={selected}
+    <ThreeCastle focusRequest={focusRequest} onAgentLocationsChange={sampleRooms} briefing={!collapsed && activeRoom==='great_hall' && tab==='castle' ? briefing : null}
+      agents={agents} tasks={tasks} activeRoom={activeRoom} selectedCharacterId={selected}
       heatmapEnabled={heatmap} reducedMotion={reducedMotion} audible={audible} conflictRooms={conflictRooms}
       initialPose={cameraPose.current} onCameraDispose={pose => { cameraPose.current = pose; }}
       simSpeed={simSpeed} candlesBright={candles} chamberSandboxEnabled={chamberOpen} dynamicWallsEnabled={dynamicWalls}
       dialogues={sceneDialogue.map(entry => ({ characterId: entry.agentId as CharacterId, text: entry.text }))}
       handoffCommand={handoffCommand} interactionCommand={null} laptopOffline={simOffline} globalAgentAvailability={simAvailable && state?.agentsAvailable !== false}
       onSelectCharacter={inspect} onSelectRoom={selectRoom} onToggleHeatmap={() => setHeatmap(false)} onPropInteract={prop} />
-    <OfficePanels tab={tab} collapsed={collapsed} state={state} operator={operator} today={today} tasks={tasks} room={activeRoom}
+    <OfficePanels occupancy={occupancy} tab={tab} collapsed={collapsed} state={state} operator={operator} today={today} tasks={tasks} room={activeRoom}
       chamberOpen={chamberOpen} dialogues={sceneDialogue} busy={busy} save={save} selectCharacter={inspect} refresh={() => void refresh()}
       roomControls={<div className="h4-toolbar" aria-label="Room view controls" role="group">
         <button type="button" onClick={() => setOverlay('map')}>Floor Map</button>
@@ -238,10 +276,15 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
       onChamber={() => { if (chamberOpen) { setChamber(false); if (room === 'chamber_of_secrets') setRoom('overview'); } else if (state) setOverlay('chamber'); }} />
     <aside className="h4-float h4-inspector" id="h4-inspector" aria-labelledby="h4-inspector-heading" hidden={collapsed || !inspectorOpen}
       onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); closeInspector(); } }}>
-      <CharacterDrawer key={selected} character={selected} tasks={tasks} operator={operator} revision={state?.revision}
+      <CharacterDrawer activity={activity} key={selected} character={selected} tasks={tasks} operator={operator} revision={state?.revision}
         development={development} developmentWorking={selected === developmentCharacter}
         available={simAvailable && !simOffline && state?.agentsAvailable !== false} reducedMotion={reducedMotion} busy={busy} save={save} onClose={closeInspector}
-        locate={() => selectRoom(agents.find(agent => agent.id === selected)?.workRoom ?? 'great_hall')}
+        locate={() => {
+          selectTab('castle');
+          selectRoom(agents.find(agent => agent.id === selected)?.workRoom ?? 'great_hall');
+          requestFocus(n=>n+1);
+          document.querySelector('.h4-viewport')?.scrollIntoView({block:'nearest'});
+        }}
         openTasks={() => selectTab('tasks')}
         handoff={(fromId, toId, label) => {
           window.clearTimeout(handoffTimer.current);

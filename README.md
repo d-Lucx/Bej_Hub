@@ -16,6 +16,14 @@ Bej Hub is a local-first AI agent office inspired by Munder Difflin. Open the Th
 
 The castle shows activity from the local run ledger. Select a task for its agent log. Use **Operator** for worker supervision and **Research** to review a launch. Ambient movement alone does not indicate a running job.
 
+## Castle workspace · v1.2
+
+- **Room Briefing** shows room details and a rolling 24-hour occupancy chart based on the current session’s simulated positions. Select a room or use the dock to change views.
+- **Staff Inspector** opens from a character or the live status strip. Inspect skills and assignments, locate a station, or use Quick Handoff for eligible tasks.
+- **Headmaster Briefing** shows Secretary sync status and pending Ask Me decisions above the High Table.
+
+The scheduled Discord reader defaults to read-only. To opt in to Dumbledore’s milestone notifications, create an empty `data/discord-gateway/milestones.enabled` file and restart the reader. Remove the file and restart to opt out. The first checkpoint skips historical runs. This mode leaves assignment confirmations, admission cards and thread creation disabled.
+
 ## Office Front Door · v1.1
 
 Once paired, open the shortcuts above the castle on [the office home page](http://127.0.0.1:3000/hogwarts).

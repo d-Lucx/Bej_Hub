@@ -1,5 +1,11 @@
 # Changelog
 
+## Castle HUD v1.2 — 2026-12-14
+
+- Added an opt-in milestone-only mode to the scheduled Discord reader.
+
+- Open staff profiles from the live status strip, follow Secretary and Ask Me at the High Table, and inspect observed session occupancy in each room. The castle uses locally bundled fonts, glass panels and a compact control dock.
+
 ## Hogwarts Office v1.1 — 2026-12-14
 
 - Added Ask Me, Office Memory and Capabilities above the castle. Replies use existing task comments and approvals retain their original scope.

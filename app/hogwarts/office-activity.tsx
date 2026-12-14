@@ -72,14 +72,15 @@ function Status({ state }: { state: string }) {
   return <span className="h4-work-status" data-state={state}>{state}</span>;
 }
 
-export function AgentStatusBanner({ snapshot, unavailable, enabled, onTasks, children }: {
-  snapshot: OfficeActivitySnapshot | null; unavailable: boolean; enabled: boolean; onTasks: () => void; children?: React.ReactNode;
+export function AgentStatusBanner({ snapshot, unavailable, enabled, onTasks, onInspect, children }: {
+  snapshot: OfficeActivitySnapshot | null; unavailable: boolean; enabled: boolean; onTasks: () => void; onInspect?: (id:string)=>void; children?: React.ReactNode;
 }) {
   return <section className="h4-activity-banner" aria-labelledby="h4-active-heading">
     <h2 id="h4-active-heading">Who’s working</h2>
     {snapshot ? <ul aria-label="Live agent status">{snapshot.agents.map(agent => <li key={agent.id}>
+      <button type="button" className="h4-agent-link" aria-label={'Inspect '+agent.name} onClick={()=>onInspect?.(agent.id)}>
       <strong>{agent.name}</strong> <Status state={agent.state} />
-      {agent.state === 'Working' && <Elapsed startedAt={agent.startedAt} live />}
+      {agent.state === 'Working' && <Elapsed startedAt={agent.startedAt} live />}</button>
     </li>)}</ul> : <p role="status">{!enabled ? 'Connect your local owner session to see live activity.' :
       unavailable ? 'Live activity is unavailable. Refresh or reconnect your owner session.' : 'Loading live activity…'}</p>}
     {children}

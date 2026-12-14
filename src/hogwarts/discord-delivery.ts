@@ -67,12 +67,12 @@ async function fetchPrivateDiscordChannel(client:Client,channel:BaseGuildTextCha
   return parent;
 }
 
-export function guildDiscordDelivery(client:Client,channel:BaseGuildTextChannel,now=()=>new Date()):DiscordDeliveryPort {
+export function guildDiscordDelivery(client:Client,channel:BaseGuildTextChannel,now=()=>new Date(),{milestonesOnly=false}={}):DiscordDeliveryPort {
   return async(entry,threadId)=>{
     const body=discordDeliveryMessage(entry);
     const parent=await fetchPrivateDiscordChannel(client,channel);
     let target:Awaited<ReturnType<Client['channels']['fetch']>>=parent;
-    if(threadId){
+    if(threadId&&!milestonesOnly){
       try{target=await client.channels.fetch(threadId,{force:true});}
       catch{throw new DiscordDeliveryRefusal('pending');}
       if(!target?.isThread()||target.parentId!==channel.id||target.guildId!==channel.guildId)throw new DiscordDeliveryRefusal('failed_exhausted');
@@ -91,6 +91,7 @@ export function guildDiscordDelivery(client:Client,channel:BaseGuildTextChannel,
       throw new DiscordDeliveryRefusal(status===429||error instanceof Error&&error.name==='RateLimitError'?'pending':
         status!==undefined&&[400,401,403,404].includes(status)?'failed_exhausted':'unknown_delivery');
     }
+    if(milestonesOnly)return {messageId:sent.id};
     if(threadId||!entry.correlation)return {messageId:sent.id,threadId:threadId??undefined};
     // One thread per root message. Failure here cannot undo a confirmed message.
     try{
@@ -135,7 +136,7 @@ export async function syncDiscordCardResolutions(directory:string,edit:(entry:Di
   }
 }
 
-export async function projectDiscordUpdates(directory:string,now=()=>new Date()){
+export async function projectDiscordUpdates(directory:string,now=()=>new Date(),{milestonesOnly=false}={}){
   const [state,ledger,outbox]=await Promise.all([readProjects(),readRunLedger(),readDiscordOutbox(directory)]);
   const tasks:Record<string,string>=Object.create(null);
   const activeStates=new Map<string,Extract<DiscordDeliveryEvent,{kind:'task_progress'}>['state']>();
@@ -153,7 +154,7 @@ export async function projectDiscordUpdates(directory:string,now=()=>new Date())
   const save=(id:string,event:DiscordDeliveryEvent,correlation:DiscordOutboxEntry['correlation'])=>
     enqueueDiscordOutbox({idempotencyKey:id,action:'event_notice',payload:null,event,correlation},{directory,now});
   if(outbox.checkpoint){
-    for(const [key,value] of Object.entries(tasks)){
+    if(!milestonesOnly)for(const [key,value] of Object.entries(tasks)){
       if(outbox.checkpoint.tasks[key]===value)continue;
       const [projectId,taskId]=key.split(':');
       // Revisions identify actual changes. Store only identifiers and the projected state.
@@ -183,19 +184,21 @@ export async function projectDiscordUpdates(directory:string,now=()=>new Date())
   if(!outbox.checkpoint||state.revision!==outbox.checkpoint.projectRevision||ledger.revision!==outbox.checkpoint.ledgerRevision){
     await saveDiscordCheckpoint({projectRevision:state.revision,ledgerRevision:ledger.revision,tasks},directory);
   }
+  if(milestonesOnly)return;
   for(const card of readAdmissionCards(undefined,now()).filter(card=>card.status==='pending')){
     await save('hub-approval-'+card.id,{kind:'approval_card',cardId:card.id,action:card.action,revision:card.revision,
       expiresAt:card.expiresAt,ownerUrgent:card.ownerUrgent},null);
   }
 }
 
-export async function deliverPendingDiscordEvents(directory:string,deliver:DiscordDeliveryPort,{now=()=>new Date(),cards=readAdmissionCards}={}){
+export async function deliverPendingDiscordEvents(directory:string,deliver:DiscordDeliveryPort,{milestonesOnly=false,now=()=>new Date(),cards=readAdmissionCards}={}){
   const snapshot=await readDiscordOutbox(directory);
-  const active=new Map(cards(undefined,now()).filter(card=>card.status==='pending').map(card=>[card.id,card]));
+  const active=new Map(milestonesOnly?[]:cards(undefined,now()).filter(card=>card.status==='pending').map(card=>[card.id,card]));
   let attempted=0;
   for(const entry of snapshot.entries){
     const event=entry.event;
     if(entry.status!=='pending'||!event)continue;
+    if(milestonesOnly && event.kind!=='release_milestone' && !(event.kind==='agent_progress' && event.milestone))continue;
     const card=event.kind==='approval_card'?active.get(event.cardId):undefined;
     const expired=event.kind==='approval_card'&&(!card||Date.parse(card.expiresAt)<=now().getTime()||
       card.revision!==event.revision||card.action!==event.action||card.expiresAt!==event.expiresAt||card.ownerUrgent!==event.ownerUrgent);

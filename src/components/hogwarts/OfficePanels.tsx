@@ -11,6 +11,7 @@ import { CharacterAvatar } from './CharacterAvatar.tsx';
 import { officeTabs, type OfficeTab } from './BottomDock.tsx';
 import type { OfficeMutation, TodayRecords } from './castle-office-data.ts';
 import { ROOM_DEFINITIONS } from '../../scene/castle-cast.ts';
+import type { RoomOccupancySample } from '../../lib/hogwarts/roomOccupancy.ts';
 import { RoomOccupancySparkline } from './RoomOccupancySparkline.tsx';
 import { SentimentDashboard } from './SentimentDashboard.tsx';
 import { TaskTriage } from './TaskTriage.tsx';
@@ -18,11 +19,11 @@ import { AdmissionApprovalCards } from './AdmissionApprovalCards.tsx';
 import { OfficeMemory } from '../../../app/hogwarts/office-front.tsx';
 import OutlookBatchApproval from '../../../app/hogwarts/outlook-batch-approval.tsx';
 
-export function OfficePanels({ tab, collapsed, state, operator, today, tasks, room, chamberOpen, dialogues, busy, save, selectCharacter, onChamber, refresh, roomControls }: {
+export function OfficePanels({ occupancy = [], tab, collapsed, state, operator, today, tasks, room, chamberOpen, dialogues, busy, save, selectCharacter, onChamber, refresh, roomControls }: {
   tab: OfficeTab; collapsed: boolean; state: ProjectState | null; operator: OperatorSnapshot | null; today: TodayRecords | null;
   tasks: OfficeTask[]; room: RoomId | 'overview'; chamberOpen: boolean; dialogues: OfficeDialogue[]; busy: boolean; save: OfficeMutation;
   selectCharacter: (id: CharacterId) => void; onChamber: () => void; refresh: () => void;
-  roomControls: React.ReactNode;
+  roomControls: React.ReactNode; occupancy?: readonly RoomOccupancySample[];
 }) {
   const [now, setNow] = useState<Date>();
   useEffect(() => setNow(new Date()), [dialogues]);
@@ -44,8 +45,9 @@ export function OfficePanels({ tab, collapsed, state, operator, today, tasks, ro
       case 'castle': return <>
         <p className="h4-eyebrow">{relevantRoom ? { main: 'Main Floor', upper: 'Upper Towers', dungeon: 'Dungeons' }[relevantRoom.floor] : 'All floors'}{roomDetails && ` · ${roomDetails.subtitle}`}</p>
         <h2>{relevantRoom?.title ?? 'Castle overview'}</h2>
-        {roomDetails && <p>{roomDetails.operationalFunction}</p>}
-        {room !== 'overview' && <RoomOccupancySparkline room={room} now={now ?? new Date(0)} samples={[]} />}
+        {roomDetails && <><p>{roomDetails.operationalFunction}</p>
+          <p className="h4-markers">{roomDetails.architecturalMarkers?.slice(0,3).join(' · ')}</p></>}
+        {room !== 'overview' && <RoomOccupancySparkline room={room} now={new Date(occupancy.at(-1)?.at ?? now ?? 0)} samples={occupancy} />}
         {roomControls}
         <div className="h4-toolbar">{relevantRoom && <a href={relevantRoom.route}>Open room workspace</a>}
         {state && <button type="button" onClick={onChamber}>{chamberOpen ? 'Lock Chamber preview' : 'Review Chamber preview'}</button>}</div>
@@ -84,7 +86,7 @@ export function OfficePanels({ tab, collapsed, state, operator, today, tasks, ro
           </form></details> : null}</>;
       case 'approvals': return <><h2>Approvals</h2>
         {!approvals.length ? <p>No saved execution approvals available.</p> : <ul className="h4-text-list">{approvals.map(({ project, task, approval }) => <li key={`${project.id}:${task.id}`}>
-          <strong>{project.name} · {task.title}</strong><span>{approval.state} · Version {approval.version}</span></li>)}</ul>}
+          <strong>{project.name} · {task.title}</strong><details><summary>{approval.state}</summary>Version {approval.version}</details></li>)}</ul>}
         {today?.outlookEnabled && snapshot?.plan && <OutlookBatchApproval key={snapshot.snapshotVersion} snapshot={snapshot}/>}
         {state && <AdmissionApprovalCards/>}<a href="/hogwarts/research">Review exact launch decisions</a></>;
       case 'connections': return <><h2>Connections</h2><dl className="h4-shortcuts">
