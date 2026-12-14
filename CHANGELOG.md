@@ -1,5 +1,11 @@
 # Changelog
 
+## Castle HUD v1.4 — 2026-12-14
+
+- Open Rooms and Operator from the top bar even when the bottom dock is hidden.
+- Kept the castle within the viewport and gave long panels their own scrolling areas and dark headers.
+- Routed walkers around furniture and walls, with separation and yielding at narrow doorways.
+
 ## Castle HUD v1.3 — 2026-12-14
 
 - Hide Controls and H collapse only the bottom dock. Room Briefing and Staff Inspector stay visible.

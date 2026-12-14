@@ -8,8 +8,8 @@ const manilaClock = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
 
-export function TopBar({ current, select, reviewCount, developmentWorking }: {
-  current: OfficeTab; select: (tab: OfficeTab) => void; reviewCount?: number; developmentWorking?: boolean;
+export function TopBar({ current, select, reviewCount, developmentWorking, children }: {
+  children?: React.ReactNode; current: OfficeTab; select: (tab: OfficeTab) => void; reviewCount?: number; developmentWorking?: boolean;
 }) {
   const [clock, setClock] = useState('--:--');
   useEffect(() => {
@@ -21,7 +21,7 @@ export function TopBar({ current, select, reviewCount, developmentWorking }: {
   return <header className="h4-top">
     <h1>Bej Hub · Hogwarts Office</h1>
     <OfficeTabs current={current} select={select} reviewCount={reviewCount} />
-    <div className="h4-top-meta"><span>Manila {clock}</span>
+    <div className="h4-top-meta">{children}<span>Manila {clock}</span>
       {developmentWorking && <span role="status">Development · Working</span>}
       <button type="button" onClick={() => select('approvals')}>Review Gates{reviewCount === undefined ? '' : ` (${reviewCount})`}</button>
     </div>

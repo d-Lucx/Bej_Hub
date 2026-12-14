@@ -32,6 +32,7 @@ import {
   setCharacterTargetState,
   updateCharacterRig,
 } from './characters.ts';
+import { CastleNavigation } from './navigation.ts';
 import { getClosestWaypoint, WAYPOINT_GRAPH } from './pathing.ts';
 import { officeAudio } from './audio.ts';
 import { adjustLightingBySystemTime, SceneLightingTargets } from './lighting.ts';
@@ -554,6 +555,7 @@ export const CastleViewport: React.FC<CastleViewportProps> = ({
     );
     castle.setStarVisibility(initialPreset.starOpacity);
 
+    const navigation = new CastleNavigation(castle.root);
     const rigs = new Map<CharacterId, CharacterRig>();
     const clickables = [...castle.clickables];
 
@@ -577,11 +579,20 @@ export const CastleViewport: React.FC<CastleViewportProps> = ({
         textures.priorityAura,
         initialPriority,
       );
+      const spawn = navigation.nearest(rig.currentPos, Array.from(rigs.values(), r => r.currentPos));
+      if (!spawn) throw Error('No free castle station for ' + agent.id);
+      rig.currentPos.copy(spawn);
+      rig.root.position.copy(spawn);
       rigs.set(agent.id, rig);
       scene.add(rig.root);
       clickables.push(rig.hitProxy);
     });
     rigsRef.current = rigs;
+    const positions = Array.from(rigs.values(), r => r.currentPos);
+    rigs.forEach(rig => {
+      rig.navigation = navigation;
+      rig.peers = positions.filter(p => p !== rig.currentPos);
+    });
 
     const hedwig = createHedwigRig(new THREE.Vector3(25.1, 6.4, -20.3));
     hedwigRef.current = hedwig;

@@ -14,7 +14,7 @@ import { officeBriefing, sceneOccupancy, type Locations } from '../../src/compon
 import { findCastlePortrait, type CharacterId } from '../../src/components/hogwarts/character-roster.ts';
 import { officeTabs, type OfficeTab } from '../../src/components/hogwarts/BottomDock.tsx';
 import { CastleSettings, TopBar } from '../../src/components/hogwarts/TopBar.tsx';
-import { CastleControlDock } from '../../src/components/hogwarts/CastleControlDock.tsx';
+import { CastleControlDock, RoomPicker } from '../../src/components/hogwarts/CastleControlDock.tsx';
 import { FloorMapModal } from '../../src/components/hogwarts/FloorMapModal.tsx';
 import { KeyboardShortcutsModal } from '../../src/components/hogwarts/KeyboardShortcutsModal.tsx';
 import { CharacterDrawer } from '../../src/components/hogwarts/CharacterDrawer.tsx';
@@ -250,8 +250,45 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
   const briefing = officeBriefing(today,activity,operator,admissions);
   const reviewCount = briefing?.count ?? (state ? tasks.filter(task => task.status === 'IN_REVIEW').length : undefined);
 
+  const controls = <>
+      <button type="button" onClick={() => void refresh()} disabled={!canReadRecords || busy}>Sync Secretary Plan</button>
+      <button type="button" onClick={simulateHandoff} title="Animate a handoff without dispatching a run">Run Research → Dev → QA Handoff</button>
+      <button type="button" aria-pressed={simOffline} onClick={() => setSimOffline(value => !value)}>Simulate Laptop Offline</button>
+      <button type="button" aria-pressed={simAvailable} onClick={() => setSimAvailable(value => !value)}>Global Agent Availability</button>
+      <div className="h4-speed" role="group" aria-label="Simulation speed">
+        <button type="button" aria-pressed={reducedMotion} onClick={() => setPaused(value => !value)} disabled={prefersReducedMotion}>Pause</button>
+        {[1, 2].map(speed => <button type="button" key={speed} aria-pressed={!reducedMotion && simSpeed === speed}
+          disabled={prefersReducedMotion} onClick={() => { setSimSpeed(speed); setPaused(false); }}>{speed}×</button>)}
+      </div>
+      <button type="button" aria-pressed={candles} onClick={() => setCandles(value => !value)}>Candles</button>
+      <button type="button" aria-pressed={reducedMotion} onClick={() => setPaused(value => !value)} disabled={prefersReducedMotion}>Reduced Motion</button>
+      <button type="button" aria-pressed={audible} onClick={() => {
+        const next = !audioOptIn && !reducedMotion;
+        officeAudio.enabled = next;
+        if (next) officeAudio.playChime();
+        setAudio(next);
+      }}>Audio {audible ? 'on' : 'off'}</button>
+      <button type="button" onClick={() => { document.getElementById('operator-menu')?.hidePopover(); setOverlay('settings'); }}>Settings</button>
+  </>;
+
   return <main className="h4-office">
-    <TopBar current={tab} select={selectTab} reviewCount={reviewCount} developmentWorking={development !== null} />
+    <TopBar current={tab} select={selectTab} reviewCount={reviewCount} developmentWorking={development !== null}>
+      <button type="button" popoverTarget="rooms-menu">Rooms</button>
+      <button type="button" popoverTarget="operator-menu">Operator</button>
+    </TopBar>
+    <section popover="auto" id="rooms-menu" className="h4-pop" aria-label="Rooms">
+      <header><h2>Rooms</h2><button type="button" popoverTarget="rooms-menu" popoverTargetAction="hide" aria-label="Close rooms">×</button></header>
+      <RoomPicker room={activeRoom} chamberOpen={chamberOpen} selectRoom={id => {
+        selectRoom(id);
+        document.getElementById('rooms-menu')?.hidePopover();
+      }} />
+      <a href="/hogwarts/rooms">Castle Rooms</a>
+    </section>
+    <section popover="auto" id="operator-menu" className="h4-pop" aria-label="Operator">
+      <header><h2>Operator</h2><button type="button" popoverTarget="operator-menu" popoverTargetAction="hide" aria-label="Close operator">×</button></header>
+      <div className="h4-toolbar">{controls}</div>
+      <a href="/hogwarts/operator">Open Operator console</a>
+    </section>
     <AgentStatusBanner snapshot={activity} unavailable={activityUnavailable} enabled={canReadRecords}
       onInspect={id => { const portrait = findCastlePortrait(id); if (portrait) inspect(portrait.id); }}
       onTasks={() => setOverlay('task-tracker')}>
@@ -293,29 +330,11 @@ export default function CastleOffice({ canReadRecords, initialRoom = 'overview' 
         }} />
     </aside>
     <CastleControlDock room={activeRoom} selectRoom={selectRoom} chamberOpen={chamberOpen} collapsed={dockCollapsed} toggle={toggleDock}>
-      <button type="button" onClick={() => void refresh()} disabled={!canReadRecords || busy}>Sync Secretary Plan</button>
-      <button type="button" onClick={simulateHandoff} title="Animate a handoff without dispatching a run">Run Research → Dev → QA Handoff</button>
-      <button type="button" aria-pressed={simOffline} onClick={() => setSimOffline(value => !value)}>Simulate Laptop Offline</button>
-      <button type="button" aria-pressed={simAvailable} onClick={() => setSimAvailable(value => !value)}>Global Agent Availability</button>
-      <div className="h4-speed" role="group" aria-label="Simulation speed">
-        <button type="button" aria-pressed={reducedMotion} onClick={() => setPaused(value => !value)} disabled={prefersReducedMotion}>Pause</button>
-        {[1, 2].map(speed => <button type="button" key={speed} aria-pressed={!reducedMotion && simSpeed === speed}
-          disabled={prefersReducedMotion} onClick={() => { setSimSpeed(speed); setPaused(false); }}>{speed}×</button>)}
-      </div>
-      <button type="button" aria-pressed={candles} onClick={() => setCandles(value => !value)}>Candles</button>
-      <button type="button" aria-pressed={reducedMotion} onClick={() => setPaused(value => !value)} disabled={prefersReducedMotion}>Reduced Motion</button>
-      <button type="button" aria-pressed={audible} onClick={() => {
-        const next = !audioOptIn && !reducedMotion;
-        officeAudio.enabled = next;
-        if (next) officeAudio.playChime();
-        setAudio(next);
-      }}>Audio {audible ? 'on' : 'off'}</button>
-      <button type="button" onClick={() => setOverlay('settings')}>Settings</button>
+      {controls}
     </CastleControlDock>
     </div>
     <ProximityWarningBanner conflicts={conflicts} select={selectRoom} />
-    {notice && <p className="h4-status" role="status">{notice}</p>}
-    <nav className="h4-footer" aria-label="Hogwarts office pages"><a href="/hogwarts/rooms">Castle Rooms</a><a href="/hogwarts/operator">Operator</a></nav>
+    {notice && <p className="h4-status" role="status">{notice} <button type="button" aria-label="Dismiss notice" onClick={() => setNotice('')}>×</button></p>}
     {(overlay === 'planning' || overlay === 'projects') && <OfficeModal title={overlay === 'planning' ? 'Planning desk' : 'Project workspaces'} onClose={close}>
       {canReadRecords ? <WorkspaceDesk projects={overlay === 'projects'} /> : <a href="/hogwarts/connect">Connect your owner session</a>}
     </OfficeModal>}

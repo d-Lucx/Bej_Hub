@@ -124,6 +124,7 @@ function buildStairFlight(
     );
     step.position.set(from[0] + dx * t, from[1] + dy * t - 0.13, from[2] + dz * t);
     step.rotation.y = yaw;
+    step.userData.walkSurface = true;
     step.receiveShadow = true;
     step.castShadow = true;
     group.add(step);
@@ -142,6 +143,7 @@ function buildStairFlight(
 
   const spine = new THREE.Mesh(new THREE.BoxGeometry(width * 0.88, 0.36, slopeLen + 0.15), balustradeMat);
   spine.position.y = -0.34;
+  spine.userData.underFloor = true;
   spine.rotation.x = pitch;
   frameHolder.add(spine);
 
@@ -164,6 +166,7 @@ function buildStairFlight(
     );
     pier.position.set(highEnd[0], highEnd[1] - pierH * 0.5, highEnd[2]);
     pier.rotation.y = yaw;
+    pier.userData.underFloor = true;
     group.add(pier);
   }
 
@@ -213,6 +216,7 @@ function buildViaductCorridor(
     floorMat,
   );
   deck.position.y = -0.19;
+  deck.userData.walkSurface = true;
   deck.receiveShadow = true;
   deck.castShadow = true;
   group.add(deck);
@@ -550,6 +554,7 @@ export function buildHogwartsCastle(textures: ProceduralTextureSet): CastleScene
       roomFloorMat,
     );
     slab.position.set(center[0], center[1] - 0.2, center[2]);
+    slab.userData.walkSurface = true;
     slab.receiveShadow = true;
     slab.castShadow = true;
     root.add(slab);
@@ -566,6 +571,7 @@ export function buildHogwartsCastle(textures: ProceduralTextureSet): CastleScene
     );
     trim.position.set(center[0], center[1] - 0.035, center[2]);
     trim.receiveShadow = true;
+    trim.userData.underFloor = true;
     root.add(trim);
 
     // Architectural masonry foundation so upper towers & ground rooms sit naturally in stone keeps
@@ -584,6 +590,7 @@ export function buildHogwartsCastle(textures: ProceduralTextureSet): CastleScene
         pillarMat,
       );
       belt.position.set(center[0], center[1] - 0.48, center[2]);
+      drum.userData.underFloor = belt.userData.underFloor = true;
       root.add(drum, belt);
     } else if (foundation === 'keep_square') {
       const keepHeight = center[1] + 3.2;
@@ -709,10 +716,13 @@ export function buildHogwartsCastle(textures: ProceduralTextureSet): CastleScene
     ghNorthWallGroup.add(seg);
   });
   const northDado = new THREE.Mesh(
-    new THREE.BoxGeometry(15.6, 1.15, 0.14),
+    new THREE.BoxGeometry(6.5, 1.15, 0.14),
     new THREE.MeshStandardMaterial({ map: textures.wainscotWood, roughness: 0.78 }),
   );
-  northDado.position.set(0, 0.58, -10.44);
+  northDado.position.set(-4.55, 0.58, -10.44);
+  const eastDado = northDado.clone();
+  eastDado.position.x = 4.55;
+  ghNorthWallGroup.add(eastDado);
   const northJambL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.7, 0.88), pillarMat);
   northJambL.position.set(-1.35, 1.35, -10.85);
   const northJambR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.7, 0.88), pillarMat);
@@ -726,7 +736,7 @@ export function buildHogwartsCastle(textures: ProceduralTextureSet): CastleScene
     new THREE.BoxGeometry(1.45, 1.45, 0.12),
     new THREE.MeshStandardMaterial({ map: textures.hogwartsCrest, roughness: 0.52, metalness: 0.2 }),
   );
-  crestPlaque.position.set(0, 2.1, -10.45);
+  crestPlaque.position.set(0, 3.8, -10.45);
   ghNorthWallGroup.add(northDado, northJambL, northJambR, northArchHeader, northCornice, crestPlaque);
   [-4.2, 0, 4.2].forEach((wx) => {
     const isCenter = wx === 0;
@@ -844,6 +854,7 @@ export function buildHogwartsCastle(textures: ProceduralTextureSet): CastleScene
   [-7.45, 7.45].forEach((px) => {
     const sign = px < 0 ? 1 : -1;
     [-9.2, -4.6, 0.2, 4.8, 9.2].forEach((pz) => {
+      if (px > 0 && pz === -9.2) return; // Keep the dungeon portal clear.
       const plinth = new THREE.Mesh(pillarPlinthGeo, trimStoneMat);
       plinth.position.set(px, 0.17, pz);
       const pillar = new THREE.Mesh(pillarGeo, pillarMat);
@@ -975,6 +986,7 @@ export function buildHogwartsCastle(textures: ProceduralTextureSet): CastleScene
   // High Staff Dais, Stepped Molding, Back Hearth, Owl Lectern & Framed House Hourglasses
   const dais = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.3, 3.2), trimStoneMat);
   dais.position.set(0, 0.15, -8.7);
+  dais.userData.walkSurface = true;
   dais.receiveShadow = true;
   const daisStep = new THREE.Mesh(new THREE.BoxGeometry(11.8, 0.14, 3.55), pillarMat);
   daisStep.position.set(0, 0.07, -8.62);
@@ -1334,6 +1346,7 @@ export function buildHogwartsCastle(textures: ProceduralTextureSet): CastleScene
     corridorFloorMat,
   );
   atriumSlab.position.set(0, -0.2, -15.5);
+  atriumSlab.userData.walkSurface = true;
   atriumSlab.receiveShadow = true;
   atriumSlab.castShadow = true;
   root.add(atriumSlab);

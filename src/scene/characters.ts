@@ -8,7 +8,11 @@ import {
   getClosestWaypoint,
 } from './pathing.ts';
 
-export interface CharacterRig {
+import { advanceWalker, type CastleNavigation, type Walker } from './navigation.ts';
+
+export interface CharacterRig extends Walker {
+  navigation?: CastleNavigation;
+  peers?: THREE.Vector3[];
   id: CharacterId;
   root: THREE.Group;
   bodyGroup: THREE.Group;
@@ -804,7 +808,7 @@ export function createCharacterRig(
         : initialState === 'error' || initialState === 'offline'
           ? stations.errorNode
           : stations.idleNode;
-  const startNode = WAYPOINT_GRAPH[startNodeId];
+  const startNode = WAYPOINT_GRAPH[startNodeId === 'restricted_vault' ? 'restricted_gate' : startNodeId];
   const startPos = new THREE.Vector3(...startNode.pos);
   root.position.copy(startPos);
 
@@ -897,14 +901,19 @@ export function setCharacterTargetState(rig: CharacterRig, nextState: AgentVisua
           : stations.idleNode);
 
   const startId = getClosestWaypoint(rig.currentPos);
-  const path = findWaypointPath(startId, goalId);
+  const path = findWaypointPath(startId, goalId === 'restricted_vault' ? 'restricted_gate' : goalId);
   const pathRooms = new Set(
     path.map((nodeId) => WAYPOINT_GRAPH[nodeId]?.room).filter(Boolean),
   );
   const crossesRooms =
     path.length > 1 && (pathRooms.has('corridor') || pathRooms.size > 1);
 
-  rig.targetPath = path;
+  rig.navigation?.release(rig.currentPos);
+  rig.detour = undefined;
+  rig.retryAt = 0;
+  // The graph authorizes the destination. Let A* choose the physical doors
+  // instead of forcing both directions of traffic through one corridor center.
+  rig.targetPath = path.slice(-1);
   rig.pathIndex = 0;
   rig.customGoalNode = overrideNode ?? null;
   rig.isTransitioningRooms = crossesRooms;
@@ -923,52 +932,42 @@ export function updateCharacterRig(
   const effectiveDt = dt * speedMultiplier;
   let isWalking = false;
 
-  if (!reducedMotion && rig.pathIndex < rig.targetPath.length) {
+  if (!reducedMotion && effectiveDt > 0 && rig.pathIndex < rig.targetPath.length &&
+      elapsed >= (rig.retryAt ?? 0) && rig.navigation) {
     const node = WAYPOINT_GRAPH[rig.targetPath[rig.pathIndex]];
-    if (node) {
-      _dir.set(
-        node.pos[0] - rig.currentPos.x,
-        node.pos[1] - rig.currentPos.y,
-        node.pos[2] - rig.currentPos.z,
-      );
-      const dist3d = _dir.length();
-      if (dist3d < 0.14) {
-        rig.currentPos.set(node.pos[0], node.pos[1], node.pos[2]);
-        rig.pathIndex += 1;
-        if (rig.pathIndex >= rig.targetPath.length) {
-          rig.isTransitioningRooms = false;
-          rig.trailAccumulator = 0;
-          if (node.lookAt) {
-            rig.targetYaw = Math.atan2(node.lookAt[0] - node.pos[0], node.lookAt[2] - node.pos[2]);
-          }
+    const peers = rig.peers ?? [];
+    const goal = new THREE.Vector3(...node.pos);
+    rig.detour ??= rig.navigation.plan(rig.currentPos, goal, peers);
+    const next = rig.detour[0];
+    if (next) {
+      _dir.subVectors(next, rig.currentPos);
+      if (advanceWalker(rig, next, peers, 2.65 * effectiveDt)) {
+        isWalking = true;
+        if (rig.currentPos.distanceToSquared(next) < 1e-8) rig.detour.shift();
+        const moveYaw = Math.atan2(_dir.x, _dir.z);
+        const diff = moveYaw - rig.facingYaw;
+        rig.facingYaw += Math.atan2(Math.sin(diff), Math.cos(diff)) * (1 - Math.exp(-10 * effectiveDt));
+        rig.targetYaw = null;
+      } else {
+        rig.detour = undefined;
+        rig.navigation.release(rig.currentPos);
+        rig.retryAt = elapsed + .35;
+      }
+    } else {
+      const stop = rig.navigation.nearest(goal, peers);
+      rig.detour = undefined;
+      if (stop && (rig.currentPos.distanceToSquared(stop) < .01 || (rig.currentPos.distanceToSquared(stop)<2.25 && peers.some(p=>p.distanceToSquared(stop)<4)))) {
+        rig.pathIndex++;
+        if (rig.pathIndex === rig.targetPath.length && node.lookAt) {
+          rig.targetYaw = Math.atan2(node.lookAt[0] - stop.x, node.lookAt[2] - stop.z);
         }
       } else {
-        isWalking = true;
-        _dir.normalize();
-        const speed = 2.65 * effectiveDt;
-        const step = Math.min(speed, dist3d);
-        rig.currentPos.addScaledVector(_dir, step);
-        const horizSq = _dir.x * _dir.x + _dir.z * _dir.z;
-        if (horizSq > 0.001) {
-          const moveYaw = Math.atan2(_dir.x, _dir.z);
-          let diff = moveYaw - rig.facingYaw;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          rig.facingYaw += diff * (1 - Math.exp(-10 * effectiveDt));
-        }
-        rig.targetYaw = null;
+        // Wait for a moving obstruction. Never snap across an unreachable wall.
+        rig.retryAt = elapsed + 1;
       }
     }
-  } else if (reducedMotion && rig.pathIndex < rig.targetPath.length) {
-    const lastId = rig.targetPath[rig.targetPath.length - 1];
-    const node = WAYPOINT_GRAPH[lastId];
-    if (node) {
-      rig.currentPos.set(node.pos[0], node.pos[1], node.pos[2]);
-      rig.pathIndex = rig.targetPath.length;
-    }
-    rig.isTransitioningRooms = false;
-    rig.trailAccumulator = 0;
-  } else if (rig.isTransitioningRooms && rig.pathIndex >= rig.targetPath.length) {
+  }
+  if (rig.pathIndex >= rig.targetPath.length) {
     rig.isTransitioningRooms = false;
     rig.trailAccumulator = 0;
   }

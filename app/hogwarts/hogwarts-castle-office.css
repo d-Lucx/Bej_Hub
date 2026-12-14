@@ -358,3 +358,74 @@
   }
   .hw .h4-stage :is(.h4-panel,.h4-inspector) { max-block-size: max(12rem,calc(100% - 13.8rem)); }
 }
+
+/* The scene owns the remaining viewport. Lists own their scroll positions. */
+body:has(.h4-office) { margin: 0; padding: 0; overflow: hidden; background: #101419; }
+.hw .h4-office {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr); height: 100dvh; min-height: 0;
+  overflow: hidden; color-scheme: dark;
+}
+.hw .h4-office .h4-stage { min-height: 0; overflow: hidden; }
+.hw .h4-office .h4-activity-banner { max-height: 18dvh; overflow-y: auto; }
+.hw .h4-office :is(.h4-panel,.h4-inspector,.h4-dialog-body,.h4-pop,.h4-dock-content) {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+}
+.hw .h4-office * { scrollbar-color: #88734e #101419; scrollbar-width: thin; }
+.hw .h4-office .h4-dialog[open] {
+  display: flex; flex-direction: column; overflow: hidden;
+  max-height: calc(100dvh - 2rem); border-color: rgba(201,164,92,.25);
+}
+.hw .h4-office .h4-dialog-body { max-height: calc(100dvh - 7rem); }
+.hw .h4-office :is(.h4-dialog,.h4-pop) > header,
+.hw .h4-office .h4-drawer-profile {
+  position: static; flex: none; background: rgba(23,27,32,.96);
+  border-bottom: 1px solid rgba(201,164,92,.25); color: #c9a45c;
+}
+.hw .h4-office :is(.h4-dialog,.h4-pop) > header {
+  display: flex; align-items: center; justify-content: space-between; padding: .65rem 1rem;
+}
+.hw .h4-office :is(.h4-dialog,.h4-pop) > header h2,
+.hw .h4-office :is(.h4-drawer-profile,.h4-panel) h2 {
+  color: #c9a45c; font-family: 'Cinzel Variable', Georgia, serif; margin: 0;
+}
+.hw .h4-office :is(.h4-dialog,.h4-pop) > header button,
+.hw .h4-office .h4-close-inspector, .hw .h4-office .h4-top-meta button[popovertarget] {
+  background: #101419; color: #e6c382; border: 1px solid rgba(201,164,92,.25);
+  min-width: 44px; min-inline-size: 44px;
+}
+.hw .h4-office .h4-top-meta button[popovertarget]:hover { background: #373024; }
+.hw .h4-office .h4-pop {
+  position: fixed; inset: 4rem .8rem auto auto; margin: 0; padding: 0 .9rem .9rem;
+  width: min(29rem, 94vw); max-height: calc(100dvh - 5rem);
+  border: 1px solid rgba(201,164,92,.25); border-radius: .8rem;
+  color: #f4ecd8; background: rgba(23,27,32,.96); backdrop-filter: blur(16px);
+  box-shadow: 0 18px 60px #0009;
+}
+.hw .h4-office .h4-pop > header { margin: 0 -.9rem .85rem; }
+.hw .h4-pop :is(.h4-dock-filters,.h4-dock-filters > div,.h4-room-jumps,.h4-toolbar) { display: flex; flex-wrap: wrap; gap: .4rem; }
+.hw .h4-pop .h4-room-jumps button { white-space: normal; }
+.hw .h4-pop .h4-shortcut-hints { display: none; }
+.hw .h4-pop > a { display: inline-flex; align-items: center; min-height: 44px; margin-top: .6rem; }
+.hw .h4-office > :is(.h4-status,.h4-warning) { position: absolute; z-index: 5; top: 20%; left: 25%; max-width: 50%; max-height: 25dvh; overflow: auto; background: #171b20; }
+@media (min-width: 67rem) {
+  .hw .h4-office .h4-stage #h4-office-hud { bottom: var(--dock-space); pointer-events: none; }
+  .hw .h4-office .h4-stage { --dock-space: min(45%, 16rem); }
+  .hw .h4-office .h4-stage:has(#h4-dock-content[hidden]) { --dock-space: 4rem; }
+  .hw .h4-office #h4-office-hud .h4-panel { max-block-size: 100%; pointer-events: auto; }
+  .hw .h4-office .h4-stage .h4-inspector { max-block-size: calc(100% - var(--dock-space) - 1rem); }
+  .hw .h4-office .h4-stage .h4-dock { max-height: calc(var(--dock-space) - 1rem); display: flex; flex-direction: column; align-items: center; }
+  .hw .h4-office .h4-dock-content { width: 100%; }
+  .hw .h4-office .h4-dock-toggle { flex: none; }
+}
+@media (max-width: 66.99rem) {
+  .hw .h4-office .h4-stage { overflow-y: auto; }
+  .hw .h4-stage > * { flex-shrink: 0; }
+  .hw .h4-office .h4-stage :is(.h4-panel,.h4-inspector,.h4-dock-content) { max-height: 48dvh; }
+  .hw .h4-office .h4-top-meta { gap: .25rem; }
+  .hw .h4-office .h4-top-meta button { min-inline-size: 44px; padding-inline: .45rem; }
+}
+@media (max-width: 36rem) {
+  .hw .h4-office .h4-top-meta > :last-child { display: none; }
+  .hw .h4-office .h4-top h1 { font-size: .8rem; }
+}
